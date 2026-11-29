@@ -13,7 +13,7 @@ const mk=(w,he,m,exs)=>({w,he,m,ex:exs[0]||"",exs,custom:1});
  check("the 🔊 button is at the left of the line, on the same line",say.x<he.x&&say.x<w.x&&Math.abs((say.y+say.height/2)-(w.y+w.height/2))<14,JSON.stringify([say,w,he]));
  check("the 🔊 button speaks the word",(await li.locator(".wc-say").getAttribute("data-say"))==="zzcard");
  const acts=await li.locator(".wc-acts button").evaluateAll(b=>b.map(x=>({t:x.textContent.trim(),k:["data-edit","data-hide","data-copy","data-delword"].find(a=>x.hasAttribute(a))})));
- check("the action bar has edit / known / copy / delete with text",JSON.stringify(acts.map(a=>a.k))===JSON.stringify(["data-edit","data-hide","data-copy","data-delword"])&&acts.every(a=>a.t.length>2),JSON.stringify(acts));
+ check("the action bar has edit / known / copy / delete with text",JSON.stringify(acts.map(a=>a.k))===JSON.stringify(["data-edit","data-hide","data-copy","data-delword"])&&acts.every(a=>a.t.length>0),JSON.stringify(acts));
  const act=await li.locator(".wc-acts").boundingBox(), top=await li.locator(".wc-top").boundingBox();
  check("the action bar is below the word line",act.y>top.y+top.height-1);
  // toggles

@@ -167,3 +167,12 @@ header .hd p{display:none}.hd h1{overflow:hidden;text-overflow:ellipsis;font-siz
 .wc-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #eee}
 .cl .wc-acts button,.cl .wc-acts button[data-copy]{flex:1;width:auto;height:auto;display:block;padding:8px 6px;font-size:13px;white-space:nowrap}
 .cl .wc-acts button.del{color:var(--red)}
+
+/* polish: icon-only action bar, right-to-left explanation, centered progress */
+.cl .wc-acts button{font-size:18px}
+.cl .wc-acts button.wide{flex:3;font-size:14px}
+.cl .wc-acts button.ok{color:var(--green);font-weight:700}
+.cl .mtxt .sent{direction:rtl;text-align:right;font-style:normal;line-height:1.5}
+.st2.ctr{justify-content:center;text-align:center}
+.cl li .st2.ctr span{flex:0 1 auto}
+.st2.lbl{font-size:13px;margin-top:2px}

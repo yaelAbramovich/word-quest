@@ -181,17 +181,19 @@ function groupChange(e){
 }
 function statLine(w){
  const t=wstat(w);
- if(!t.n) return `<div class="st2"><span>חדשה — עוד לא תורגלה בתשבץ או בחידון</span></div>`;
+ if(!t.n) return `<div class="st2 ctr"><span>חדשה — עוד לא תורגלה בתשבץ או בחידון</span></div>`;
  const dots=Array.from({length:WINDOW},(_,i)=>t.a[i]?`<i class="d ${t.a[i][0]?"ok":"no"}"></i>`:`<i class="d"></i>`).join("");
  let label;
- if(t.pct===null) label=`<span>בלמידה ${t.n}/${WINDOW}${t.n<WINDOW?` · עוד ${WINDOW-t.n===1?"ניסיון אחד":(WINDOW-t.n)+" ניסיונות"} לאחוז`:""}</span>`;
- else{
+ if(t.pct===null){
+  const left=WINDOW-t.n;
+  label=`<div class="st2 ctr lbl"><span>תרגלת ${t.n} מתוך ${WINDOW}</span></div><div class="st2 ctr lbl"><span>עוד ${left===1?"תרגול אחד":left+" תרגולים"} ונדע כמה המילה חזקה</span></div>`;
+ }else{
   const col=t.pct>=80?"#1f9d62":t.pct>=50?"#e6a100":"#d64c57";
-  label=`<b style="color:${col}">${t.pct}%</b>${t.capped?`<span>(עד 90% — צריך הצלחות ב-${DAYS_FOR_100} ימים שונים)</span>`:""}`;
+  label=`<div class="st2 ctr lbl"><b style="color:${col}">${t.pct}%</b>${t.capped?`<span>(עד 90% — צריך הצלחות ב-${DAYS_FOR_100} ימים שונים)</span>`:""}${t.mastered?`<span class="rec">💡 אפשר להסיר</span>`:""}</div>`;
  }
  const tt=S.totals[w.w]||{s:0,m:0,h:0};
- return `<div class="st2"><span class="dots" dir="ltr">${dots}</span>${label}${t.mastered?`<span class="rec">💡 אפשר להסיר</span>`:""}</div>
- <div class="st2 tot"><span class="g">✓ הצלחות: ${tt.s}</span><span class="r">✗ טעויות: ${tt.m}</span><span class="y">💡 עזרות: ${tt.h}</span></div>`;
+ return `<div class="st2 ctr"><span class="dots" dir="ltr">${dots}</span></div>${label}
+ <div class="st2 ctr tot"><span class="g">✓ הצלחות: ${tt.s}</span><span class="r">✗ טעויות: ${tt.m}</span><span class="y">💡 עזרות: ${tt.h}</span></div>`;
 }
 function drawCustom(){
  const gone=allWords.filter(w=>hidden.has(w.w)).sort(alpha);
@@ -204,8 +206,8 @@ function drawCustom(){
   :[...words].sort(alpha);
  const withPct=words.map(wstat).filter(t=>t.pct!==null);
  const avg=withPct.length?Math.round(withPct.reduce((x,t)=>x+t.pct,0)/withPct.length):null;
-const removedBtns=w=>`<button data-restore="${esc(w.w)}" class="wide" aria-label="החזרה">↩ החזרה</button><button class="del" data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">🗑 מחיקה</button>`;
-const mainBtns=w=>`<button data-edit="${esc(w.w)}" aria-label="עריכת משמעות ומשפטים">✏️ עריכה</button><button data-hide="${esc(w.w)}" aria-label="מכירה טוב" title="מכירה טוב">✓ מכירה טוב</button><button data-copy="${esc(w.w)}" aria-label="העתקת מילה">📋 העתקה</button><button class="del" data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">🗑 מחיקה</button>`;
+const removedBtns=w=>`<button data-restore="${esc(w.w)}" class="wide" aria-label="החזרה">↩ החזרה</button><button class="del" data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">🗑</button>`;
+const mainBtns=w=>`<button data-edit="${esc(w.w)}" aria-label="עריכת משמעות ומשפטים" title="עריכה">✏️</button><button class="ok" data-hide="${esc(w.w)}" aria-label="מכירה טוב" title="מכירה טוב">✓</button><button data-copy="${esc(w.w)}" aria-label="העתקת מילה" title="העתקה">📋</button><button class="del" data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">🗑</button>`;
 const row=(w,acts,extra)=>{ const g=group&&group.words.includes(w.w); return `<li class="wc${g?" ingrp":""}"><div class="wc-top">${g?`<span class="wc-g" title="בקבוצה">🎯</span>`:""}<b dir="ltr">${esc(w.w)}</b><span class="wc-he">${esc(w.he)}</span><button class="wc-say" data-say="${esc(w.w)}" aria-label="השמעה">🔊</button></div>${extra||""}<div class="wc-acts">${acts}</div></li>`; };
  const groupSection=()=>{
   if(!hasGroup) return `<div class="grp empty"><button class="next" style="display:block;margin:0" data-grpnew>🎯 בניית קבוצה</button><p class="tip">אפשר לבחור כמה מילים בלבד ללמוד עכשיו, לתת להן שם, ולשחק בהן בכל המשחקים.</p></div>`;

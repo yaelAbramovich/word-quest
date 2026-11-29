@@ -18,7 +18,7 @@ const {openApp,check,done}=require("./helpers");
  // expand
  await page.click("#grpBox > summary");
  check("tapping the card expands it",await page.$eval("#grpBox",e=>e.open)&&await page.isVisible("#grpBox .grpl"));
- check("every group word shows its progress details",(await page.$$eval("#grpBox .grpl li .st2",e=>e.length))>=5&&(await page.textContent("#grpBox .grpl")).includes("בלמידה"));
+ check("every group word shows its progress details",(await page.$$eval("#grpBox .grpl li .st2",e=>e.length))>=5&&(await page.textContent("#grpBox .grpl")).includes("תרגלת"));
  check("buttons: edit, finish group, and a 'finished learning' button on every word",!!(await page.$("[data-grpedit]"))&&!!(await page.$("[data-grpend]"))&&(await page.$$("[data-grpdone]")).length===5);
  check("the open state is remembered",(await page.evaluate(()=>store.get("wqGrpOpen")))==="1");
  await page.click("[data-filter=all]");
