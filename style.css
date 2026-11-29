@@ -90,7 +90,7 @@ header .hd p{display:none}.hd h1{overflow:hidden;text-overflow:ellipsis;font-siz
 .cwdet{background:#eaf8f0;border-radius:13px;padding:10px 12px;margin:-4px 0 10px;line-height:1.5;font-size:14.5px}.cwdet[hidden]{display:none}.cwdet .example{background:#fff;margin-top:6px;font-size:14px;padding:9px 11px}
 .win.cwwin{margin:0 0 8px;padding:8px 12px;font-size:14.5px}
 
-.wr textarea.ex{flex-basis:100%;min-width:0;border:2px solid #e3e3ee;border-radius:11px;padding:10px;font:inherit;font-size:16px;background:#fff;color:var(--dark);resize:vertical;box-sizing:border-box;direction:ltr;text-align:left}
+.wr textarea.mx{flex-basis:100%;min-width:0;border:2px solid #e3e3ee;border-radius:11px;padding:10px;font:inherit;font-size:16px;background:#fff;color:var(--dark);resize:vertical;box-sizing:border-box}
 
 /* edit-sentence button next to every sentence */
 .exwrap{display:flex;gap:6px;align-items:center;margin-top:6px}.exwrap .example{flex:1;min-width:0;margin:0}.exedit{flex:none;border:0;background:#eeebff;border-radius:10px;width:34px;height:34px;font-size:15px;padding:0}.feedback .exwrap{margin-top:10px}
@@ -143,3 +143,14 @@ header .hd p{display:none}.hd h1{overflow:hidden;text-overflow:ellipsis;font-siz
 /* back to default: a separate warning box at the bottom of the Words tab */
 .resetbox{margin:22px 0 6px;padding:12px;border:2px dashed #f0b6bb;border-radius:14px;background:#fff6f7}.resetbox h4{margin:0 0 4px;font-size:15px;color:#9b2c36}.resetbox .tip{margin:4px 0 10px}
 .resetbox button{display:block;width:100%;border:0;border-radius:12px;background:#f3c9ce;color:#9b2c36;font:inherit;font-weight:700;font-size:15px;padding:12px}
+/* fields with a ✕ (add form + edit box) */
+.fld{position:relative;flex:1;min-width:0;display:flex}
+.fld .fi{flex:1;min-width:0;width:100%;box-sizing:border-box;font:inherit;font-size:16px;border:2px solid #e3e3ee;border-radius:11px;padding:10px 10px 10px 34px;background:#fff;color:var(--dark);resize:none}
+.fld.l .fi{padding:10px 34px 10px 10px;direction:ltr;text-align:left}
+.fld .xclr{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:24px;height:24px;border:0;border-radius:50%;background:#ececf3;color:var(--muted);font-size:12px;line-height:1;padding:0;display:grid;place-items:center}
+.fld.l .xclr{left:auto;right:6px}
+.fld textarea+.xclr{top:10px;transform:none}
+.fld .sin{overflow:hidden;min-height:44px;line-height:1.35}
+.srow{margin-bottom:6px}.slist{flex-basis:100%}.exs{flex-basis:100%}
+.editbox .addsent,.exs .addsent{width:auto;height:auto;border:0;background:#ececf3;color:var(--dark);border-radius:11px;padding:8px 12px;font:inherit;font-size:14px;margin-top:2px}
+.editbox .wr{margin-bottom:0}

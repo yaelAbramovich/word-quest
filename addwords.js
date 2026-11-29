@@ -4,6 +4,19 @@ let rows=[];
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const customWords=()=>allWords.filter(w=>w.custom);
+// ---- fields with a ✕ that empties them, and one row per sentence (used by the add form and the edit box) ----
+const clr=`<button type="button" class="xclr" data-clr aria-label="ניקוי" title="ניקוי">✕</button>`;
+const sentRow=(t,attrs)=>`<div class="srow"><div class="fld l"><textarea class="fi sin" rows="1" dir="ltr" autocapitalize="none" placeholder="משפט באנגלית"${attrs||""}>${esc(t)}</textarea>${clr}</div></div>`;
+const sentList=list=>`<div class="slist">${(list&&list.length?list:[""]).map(t=>sentRow(t)).join("")}</div><button type="button" class="addsent" data-addsent>＋ משפט</button>`;
+const grow=t=>{ if(t.scrollHeight){ t.style.height="auto"; t.style.height=t.scrollHeight+"px"; } };   // a sentence field grows with its text (a hidden field has no height yet)
+const growAll=()=>document.querySelectorAll("#view .sin").forEach(grow);
+function clearClick(e){
+ const b=e.target.closest("[data-clr]"); if(!b) return false;
+ const f=b.closest(".fld").querySelector("input,textarea");
+ f.value=""; f.dispatchEvent(new Event("input",{bubbles:true})); grow(f); f.focus();
+ return true;
+}
+const sentKeys=e=>{ if(e.key==="Enter"&&e.target.classList.contains("sin")) e.preventDefault(); };   // one sentence = one line
 
 function loadTesseract(){
  return new Promise((ok,fail)=>{
@@ -17,7 +30,7 @@ const HE=/[\u0590-\u05FF][\u0590-\u05FF ,'"()\-]*/g;
 function parseText(text){
  const rows=text.split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>({
   en:(l.match(/[A-Za-z][A-Za-z' \-]*/g)||[]).join(" ").replace(/\s+/g," ").trim().toLowerCase(),
-  he:(l.match(HE)||[]).join(" ").trim(), ex:""
+  he:(l.match(HE)||[]).join(" ").trim(), exs:[""]
  })).filter(r=>r.en||r.he);
  // a label repeated after every English word (e.g. the book name "Alice's Adventu…") is not part of the word
  const toks=rows.map(r=>r.en.split(" ").filter(Boolean));
@@ -39,15 +52,16 @@ function parseText(text){
  const out=[];
  for(let i=0;i<rows.length;i++){
   const r=rows[i], n=rows[i+1];
-  if(r.en&&!r.he&&n&&n.he&&!n.en){ out.push({en:r.en,he:n.he,ex:""}); i++; }
+  if(r.en&&!r.he&&n&&n.he&&!n.en){ out.push({en:r.en,he:n.he,exs:[""]}); i++; }
   else out.push(r);
  }
  return out;
 }
 
 function drawRows(){
- $("awRows").innerHTML=rows.map((r,i)=>`<div class="wr"><input class="en" dir="ltr" data-i="${i}" data-f="en" placeholder="English" value="${esc(r.en)}" autocapitalize="none" autocorrect="off"><input data-i="${i}" data-f="he" placeholder="תרגום" value="${esc(r.he)}"><button data-del="${i}" aria-label="מחיקה">✕</button><input class="ex" data-i="${i}" data-f="m" placeholder="הסבר מורחב (לא חובה)" value="${esc(r.m||"")}"><textarea class="ex" rows="2" dir="ltr" data-i="${i}" data-f="ex" placeholder="משפטים באנגלית — כל משפט בשורה נפרדת (לא חובה — אם ריק אחפש לבד)" autocapitalize="none">${esc(r.ex||"")}</textarea></div>`).join("");
+ $("awRows").innerHTML=rows.map((r,i)=>`<div class="wr"><input class="en" dir="ltr" data-i="${i}" data-f="en" placeholder="English" value="${esc(r.en)}" autocapitalize="none" autocorrect="off"><input data-i="${i}" data-f="he" placeholder="תרגום" value="${esc(r.he)}"><button data-del="${i}" aria-label="מחיקה">✕</button><textarea class="mx" rows="2" data-i="${i}" data-f="m" placeholder="הסבר מורחב (לא חובה)">${esc(r.m||"")}</textarea><div class="exs"><div class="slist">${(r.exs&&r.exs.length?r.exs:[""]).map((t,s)=>sentRow(t,` data-i="${i}" data-s="${s}"`)).join("")}</div><button type="button" class="addsent" data-addsent data-i="${i}">＋ משפט</button></div></div>`).join("");
  $("awSave").style.display=rows.length?"block":"none";
+ growAll();
 }
 let editing=null;
 const openEx=new Set(), openM=new Set();
@@ -215,7 +229,11 @@ const row=(w,btns,extra,n)=>{ const g=group&&group.words.includes(w.w); return `
   if(openEx.has(w.w)) h+=w.exs.map(x=>`<div class="st2 ex-line"><span class="sent">${esc(x)}</span><button data-copy="${esc(x)}" aria-label="העתקת משפט">${copyIcon}</button></div>`).join("");
   return h;
  };
- const editBox=w=>`<div class="editbox"><label>המילה באנגלית</label><input id="edW" dir="ltr" value="${esc(w.w)}" autocapitalize="none" autocomplete="off" spellcheck="false"><label>משמעות (מה שמוצג במשחקים)</label><input id="edHe" value="${esc(w.he)}"><label>הסבר מורחב (לא חובה)</label><input id="edM" value="${esc(w.m||"")}"><label>משפטים באנגלית — כל משפט בשורה נפרדת. במשחקים נבחר משפט אקראי, בלי לחזור על אותו משפט פעמיים ברציפות.</label><textarea id="edEx" dir="ltr" rows="4" autocapitalize="none">${esc(w.exs.join("\n"))}</textarea><div class="tools"><button class="wide" data-edsave="${esc(w.w)}">💾 שמירה</button><button class="wide" data-edcancel>ביטול</button></div></div>`;
+ const editBox=w=>`<div class="editbox"><label>המילה באנגלית ותרגומה</label>
+  <div class="wr"><div class="fld l"><input class="fi" id="edW" dir="ltr" value="${esc(w.w)}" placeholder="English" autocapitalize="none" autocomplete="off" spellcheck="false">${clr}</div><div class="fld"><input class="fi" id="edHe" value="${esc(w.he)}" placeholder="תרגום">${clr}</div></div>
+  <label>הסבר מורחב (לא חובה)</label><div class="fld"><textarea class="fi" id="edM" rows="2" placeholder="הסבר מורחב (לא חובה)">${esc(w.m||"")}</textarea>${clr}</div>
+  <label>משפטים באנגלית</label>${sentList(w.exs)}
+  <div class="tools"><button class="wide" data-edsave="${esc(w.w)}">💾 שמירה</button><button class="wide" data-edcancel>ביטול</button></div></div>`;
  const rec=words.filter(w=>wstat(w).mastered);
  const fb=(k,t,n)=>`<button data-filter="${k}" class="${filt===k?"on":""}">${t} (${n})</button>`;
  const sv0=store.get("wqScopeSharedValue","all"), shared=isShared();
@@ -232,6 +250,7 @@ const row=(w,btns,extra,n)=>{ const g=group&&group.words.includes(w.w); return `
  <div class="tools sorts">${fb("all","הכל",cnt.all)}${fb("new","חדשות",cnt.new)}${fb("weak","חלשות",cnt.weak)}${fb("strong","חזקות",cnt.strong)}${fb("removed","מילים שהוסרו",gone.length)}</div>
  ${(filt==="removed"?gone.length:act.length)?"":`<p class="sub">${filt==="removed"?"אין מילים שהוסרו.":"אין מילים בקטגוריה הזו כרגע."}</p>`}
  <ul class="cl" id="awMain">${filt==="removed"?gone.map(w=>row(w,removedBtns(w))).join(""):act.map((w,i)=>row(w,`<button data-copy="${esc(w.w)}" aria-label="העתקת מילה"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></button><button data-say="${esc(w.w)}" aria-label="השמעה">🔊</button><button data-edit="${esc(w.w)}" aria-label="עריכת משמעות ומשפטים">✏️</button><button data-hide="${esc(w.w)}" aria-label="מכירה טוב" title="מכירה טוב">✓</button><button data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">🗑</button>`,editing===w.w?editBox(w):statLine(w)+exLine(w),i+1)).join("")}</ul>`;
+ growAll();
 }
 
 async function onImage(file){
@@ -260,7 +279,7 @@ function add(){
  for(const r of rows){
   const en=r.en.trim().toLowerCase(), he=r.he.trim();
   if(!en||!he||!/[a-z]/.test(en)||allWords.some(w=>w.w===en)){ skipped++; keep.push(r); continue; }
-  const exs=[...new Set((r.ex||"").split(/\n+/).map(x=>x.trim()).filter(Boolean))], ex=exs[0]||"", w={w:en,he,m:(r.m||"").trim(),ex,exs,custom:1}; allWords.push(w); added++;
+  const exs=[...new Set((r.exs||[]).map(x=>String(x).replace(/\s+/g," ").trim()).filter(Boolean))], ex=exs[0]||"", w={w:en,he,m:(r.m||"").trim(),ex,exs,custom:1}; allWords.push(w); added++;
  }
  rows=keep; saveCustom(); applyHidden(); renderStats();
  drawRows(); drawCustom();
@@ -308,12 +327,25 @@ games.addwords={render(c){
  $("vRate").onclick=e=>{ const b=e.target.closest("[data-rate]"); if(!b) return; store.set("wqRate",b.dataset.rate); markRate(); speak("She picked a daisy in the garden.",true); };
  $("vTry").onclick=()=>speak("She picked a daisy in the garden.",true);
  $("awFile").onchange=e=>{onImage(e.target.files[0]); e.target.value=""};
- $("awRow").onclick=()=>{rows.push({en:"",he:"",m:"",ex:""}); drawRows(); $("awRows").querySelector(".wr:last-child input")?.focus()};
+ $("awRow").onclick=()=>{rows.push({en:"",he:"",m:"",exs:[""]}); drawRows(); $("awRows").querySelector(".wr:last-child input")?.focus()};
  $("awSave").onclick=add;
- $("awRows").addEventListener("input",e=>{const i=e.target.dataset.i; if(i!=null) rows[+i][e.target.dataset.f]=e.target.value});
- $("awRows").addEventListener("click",e=>{const d=e.target.closest("[data-del]"); if(d){rows.splice(+d.dataset.del,1); drawRows()}});
+ $("awRows").addEventListener("input",e=>{
+  const t=e.target, i=t.dataset.i; if(i==null) return;
+  if(t.dataset.s!=null){ rows[+i].exs[+t.dataset.s]=t.value; grow(t); } else rows[+i][t.dataset.f]=t.value;
+ });
+ $("awRows").addEventListener("keydown",sentKeys);
+ $("awRows").addEventListener("click",e=>{
+  if(clearClick(e)) return;
+  const d=e.target.closest("[data-del]"); if(d){ rows.splice(+d.dataset.del,1); drawRows(); return; }
+  const a=e.target.closest("[data-addsent]");
+  if(a){ const r=rows[+a.dataset.i]; r.exs=(r.exs&&r.exs.length?r.exs:[""]).concat(""); drawRows(); const l=$("awRows").querySelectorAll(`.sin[data-i="${a.dataset.i}"]`); l[l.length-1].focus(); }
+ });
+ document.querySelector("details.adder:not(.vbox)").addEventListener("toggle",growAll);   // fields inside a closed section have no height until it opens
  $("awList").addEventListener("click",e=>{
   if(groupClick(e)) return;
+  if(clearClick(e)) return;
+  const as=e.target.closest("[data-addsent]");
+  if(as){ const box=as.closest(".editbox"); box.querySelector(".slist").insertAdjacentHTML("beforeend",sentRow("")); const l=box.querySelectorAll(".sin"); l[l.length-1].focus(); return; }
   const xt=e.target.closest("[data-extoggle]");
   if(xt){ const k=xt.dataset.extoggle; openEx.has(k)?openEx.delete(k):openEx.add(k); drawCustom(); return; }
   const mt=e.target.closest("[data-mtoggle]");
@@ -327,7 +359,7 @@ games.addwords={render(c){
    const he=$("edHe").value.trim(); if(!he){ toast("צריך לכתוב משמעות"); return; }
    const oldName=w.w, nw=renameWord(w,$("edW").value); if(!nw) return;   // empty / taken name: the message is shown and the box stays open
    if(nw.w!==oldName&&builder&&builder.picked.has(oldName)){ builder.picked.delete(oldName); builder.picked.add(nw.w); }
-   nw.he=he; nw.m=$("edM").value.trim(); setSentences(nw,$("edEx").value.split("\n"));
+   nw.he=he; nw.m=$("edM").value.trim(); setSentences(nw,[...sv.closest(".editbox").querySelectorAll(".sin")].map(t=>t.value.replace(/\s+/g," ")));
    editing=null; renderStats(); drawCustom(); toast("נשמר ✓"); return; }
   const cp=e.target.closest("[data-copy]"); if(cp){ copyText(cp.dataset.copy); return; }
   if(e.target.closest("[data-removerec]")){
@@ -356,6 +388,8 @@ games.addwords={render(c){
   if(e.target.id==="shSel"){ store.set("wqScopeSharedValue",e.target.value); drawCustom(); return; }
  });
  $("awList").addEventListener("input",groupInput);
+ $("awList").addEventListener("input",e=>{ if(e.target.classList.contains("sin")) grow(e.target); });
+ $("awList").addEventListener("keydown",sentKeys);
  $("awList").addEventListener("toggle",e=>{ if(e.target.id==="grpBox") setGrpOpen(e.target.open); },true);   // "toggle" does not bubble
  document.addEventListener("sentencechanged",()=>{ if($("awList")) drawCustom(); },{once:false});
  drawRows(); drawCustom();
