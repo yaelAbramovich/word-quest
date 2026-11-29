@@ -208,7 +208,7 @@ function drawCustom(){
  const avg=withPct.length?Math.round(withPct.reduce((x,t)=>x+t.pct,0)/withPct.length):null;
 const removedBtns=w=>`<button data-restore="${esc(w.w)}" class="wide" aria-label="החזרה">↩ החזרה</button><button class="del" data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">🗑</button>`;
 const mainBtns=w=>`<button data-edit="${esc(w.w)}" aria-label="עריכת משמעות ומשפטים" title="עריכה">✏️</button><button class="ok" data-hide="${esc(w.w)}" aria-label="מכירה טוב" title="מכירה טוב">✓</button><button data-copy="${esc(w.w)}" aria-label="העתקת מילה" title="העתקה">📋</button><button class="del" data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">🗑</button>`;
-const row=(w,acts,extra)=>{ const g=group&&group.words.includes(w.w); return `<li class="wc${g?" ingrp":""}"><div class="wc-top">${g?`<span class="wc-g" title="בקבוצה">🎯</span>`:""}<b dir="ltr">${esc(w.w)}</b><span class="wc-he">${esc(w.he)}</span><button class="wc-say" data-say="${esc(w.w)}" aria-label="השמעה">🔊</button></div>${extra||""}<div class="wc-acts">${acts}</div></li>`; };
+const row=(w,acts,extra)=>{ const g=group&&group.words.includes(w.w); return `<li class="wc${g?" ingrp":""}"><div class="wc-top"><b dir="ltr">${esc(w.w)}</b><span class="wc-he">${esc(w.he)}</span></div>${extra||""}<div class="wc-acts">${acts}</div></li>`; };
  const groupSection=()=>{
   if(!hasGroup) return `<div class="grp empty"><button class="next" style="display:block;margin:0" data-grpnew>🎯 בניית קבוצה</button><p class="tip">אפשר לבחור כמה מילים בלבד ללמוד עכשיו, לתת להן שם, ולשחק בהן בכל המשחקים.</p></div>`;
   const gw=groupWords().sort(alpha), n={strong:0,weak:0,new:0}; gw.forEach(w=>n[category(w)]++);
@@ -227,7 +227,8 @@ const row=(w,acts,extra)=>{ const g=group&&group.words.includes(w.w); return `<l
   const bits=[];
   if(w.exs.length) bits.push(`<button class="extoggle" data-extoggle="${esc(w.w)}" aria-expanded="${openEx.has(w.w)}">📝 משפטים (${w.exs.length}) ${openEx.has(w.w)?"▴":"▾"}</button>`);
   if(w.m) bits.push(`<button class="extoggle" data-mtoggle="${esc(w.w)}" aria-expanded="${openM.has(w.w)}">💬 הסבר ${openM.has(w.w)?"▴":"▾"}</button>`);
-  let h=bits.length?`<div class="togs">${bits.join("")}</div>`:(w.custom?`<div class="st2 ex-line"><span class="sent">אין עדיין משפט</span></div>`:"");
+  bits.push(`<button class="extoggle wc-say" data-say="${esc(w.w)}" aria-label="השמעה" title="השמעה">🔊</button>`);   // next to the toggles, so the title line has room for the translation
+  let h=`<div class="togs">${bits.join("")}</div>`+(!w.exs.length&&!w.m&&w.custom?`<div class="st2 ex-line"><span class="sent">אין עדיין משפט</span></div>`:"");
   if(w.m&&openM.has(w.w)) h+=`<div class="st2 ex-line mtxt"><span class="sent">${esc(w.m)}</span></div>`;
   if(openEx.has(w.w)) h+=w.exs.map(x=>`<div class="st2 ex-line"><span class="sent">${esc(x)}</span><button data-copy="${esc(x)}" aria-label="העתקת משפט">${copyIcon}</button></div>`).join("");
   return h;

@@ -8,9 +8,10 @@ const mk=(w,he,m,exs)=>({w,he,m,ex:exs[0]||"",exs,custom:1});
  await p.click("[data-tab=addwords]");
  const li=p.locator('#awMain > li:has(b[dir=ltr]:text-is("zzcard"))');
  check("no numbering in the list",(await p.$$("#awMain .num")).length===0);
- const w=await li.locator(".wc-top b[dir=ltr]").boundingBox(), he=await li.locator(".wc-top .wc-he").boundingBox(), say=await li.locator(".wc-top .wc-say").boundingBox();
+ const w=await li.locator(".wc-top b[dir=ltr]").boundingBox(), he=await li.locator(".wc-top .wc-he").boundingBox();
  check("the translation is on the same line as the English word",Math.abs((w.y+w.height/2)-(he.y+he.height/2))<8,JSON.stringify([w,he]));
- check("the 🔊 button is at the left of the line, on the same line",say.x<he.x&&say.x<w.x&&Math.abs((say.y+say.height/2)-(w.y+w.height/2))<14,JSON.stringify([say,w,he]));
+ const say=await li.locator(".togs .wc-say").boundingBox(), tg=await li.locator(".togs [data-extoggle]").boundingBox();
+ check("the 🔊 button is in the same row as the toggles, next to them",Math.abs((say.y+say.height/2)-(tg.y+tg.height/2))<6&&(await li.locator(".wc-top .wc-say").count())===0&&Math.abs(say.x-tg.x)<200,JSON.stringify([say,tg]));
  check("the 🔊 button speaks the word",(await li.locator(".wc-say").getAttribute("data-say"))==="zzcard");
  const acts=await li.locator(".wc-acts button").evaluateAll(b=>b.map(x=>({t:x.textContent.trim(),k:["data-edit","data-hide","data-copy","data-delword"].find(a=>x.hasAttribute(a))})));
  check("the action bar has edit / known / copy / delete with text",JSON.stringify(acts.map(a=>a.k))===JSON.stringify(["data-edit","data-hide","data-copy","data-delword"])&&acts.every(a=>a.t.length>0),JSON.stringify(acts));
@@ -25,7 +26,7 @@ const mk=(w,he,m,exs)=>({w,he,m,ex:exs[0]||"",exs,custom:1});
  // group card rows use the same card and the same toggles
  await p.evaluate(()=>{ const g=document.querySelector("#grpBox"); if(g) g.open=true; });
  const gli=p.locator('#grpBox li:has(b[dir=ltr]:text-is("zzcard"))');
- check("the group card shows the same word card with a ✓ סיימתי ללמוד button and the toggles",(await gli.locator(".wc-top .wc-say").count())===1&&(await gli.locator("[data-grpdone]").count())===1&&(await gli.locator("[data-mtoggle]").count())===1&&(await gli.locator("[data-extoggle]").count())===1);
+ check("the group card shows the same word card with a ✓ סיימתי ללמוד button and the toggles",(await gli.locator(".togs .wc-say").count())===1&&(await gli.locator("[data-grpdone]").count())===1&&(await gli.locator("[data-mtoggle]").count())===1&&(await gli.locator("[data-extoggle]").count())===1);
  // removed words
  await p.click("[data-filter=removed]");
  const rli=p.locator("#awMain > li").first();
