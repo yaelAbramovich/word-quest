@@ -215,9 +215,8 @@ const row=(w,btns,extra,n)=>{ const g=group&&group.words.includes(w.w); return `
   if(openEx.has(w.w)) h+=w.exs.map(x=>`<div class="st2 ex-line"><span class="sent">${esc(x)}</span><button data-copy="${esc(x)}" aria-label="העתקת משפט">${copyIcon}</button></div>`).join("");
   return h;
  };
- const editBox=w=>`<div class="editbox"><label>המילה באנגלית</label><input id="edW" dir="ltr" value="${esc(w.w)}" autocapitalize="none" autocomplete="off" spellcheck="false"><label>משמעות (מה שמוצג במשחקים)</label><input id="edHe" value="${esc(w.he)}"><label>הסבר מורחב (לא חובה)</label><input id="edM" value="${esc(w.m||"")}"><label>משפטים באנגלית — כל משפט בשורה נפרדת. במשחקים נבחר משפט אקראי, בלי לחזור על אותו משפט פעמיים ברציפות.</label><textarea id="edEx" dir="ltr" rows="4" autocapitalize="none">${esc(w.exs.join("\n"))}</textarea><div class="tools"><button class="wide" data-edsave="${esc(w.w)}">💾 שמירה</button><button class="wide" data-edfind="${esc(w.w)}">🔍 הוספת משפט</button><button class="wide" data-edcancel>ביטול</button></div></div>`;
+ const editBox=w=>`<div class="editbox"><label>המילה באנגלית</label><input id="edW" dir="ltr" value="${esc(w.w)}" autocapitalize="none" autocomplete="off" spellcheck="false"><label>משמעות (מה שמוצג במשחקים)</label><input id="edHe" value="${esc(w.he)}"><label>הסבר מורחב (לא חובה)</label><input id="edM" value="${esc(w.m||"")}"><label>משפטים באנגלית — כל משפט בשורה נפרדת. במשחקים נבחר משפט אקראי, בלי לחזור על אותו משפט פעמיים ברציפות.</label><textarea id="edEx" dir="ltr" rows="4" autocapitalize="none">${esc(w.exs.join("\n"))}</textarea><div class="tools"><button class="wide" data-edsave="${esc(w.w)}">💾 שמירה</button><button class="wide" data-edcancel>ביטול</button></div></div>`;
  const rec=words.filter(w=>wstat(w).mastered);
- const missing=customWords().filter(w=>!w.ex&&!hidden.has(w.w)).length;
  const fb=(k,t,n)=>`<button data-filter="${k}" class="${filt===k?"on":""}">${t} (${n})</button>`;
  const sv0=store.get("wqScopeSharedValue","all"), shared=isShared();
  const shCur=!SCOPES.includes(sv0)||sv0==="missed"||(sv0==="group"&&!hasGroup)?"all":sv0;
@@ -227,7 +226,6 @@ const row=(w,btns,extra,n)=>{ const g=group&&group.words.includes(w.w); return `
  $("awList").innerHTML=`${builder?builderHTML():groupSection()}
  <h4>${filt==="removed"?`מילים שהוסרו (${gone.length})`:`המילים במשחקים (${words.length})`}</h4>
  <p class="sub">חדשה = עוד לא תורגלה. חלשה = תורגלה ועדיין אין אחוז, או שהאחוז מתחת ל-80%. חזקה = יש אחוז (אחרי ${WINDOW} ניסיונות) ו-80% ומעלה. האחוז נמדד רק בתשבץ ובחידון, ומופיע אחרי ${WINDOW} ניסיונות. הוא מבוסס על ${WINDOW} הניסיונות האחרונים. 100% = כל הניסיונות נכונים, עם הצלחות ב-${DAYS_FOR_100} ימים שונים. בפחות ימים — המקסימום 90%. רמז או "גלי מילה" נחשבים כאילו לא ידעת. מילים חדשות וחלשות יופיעו יותר. בנוסף, מתחת לכל מילה מוצגת הספירה הכוללת מאז ומעולם: הצלחות, טעויות וכמה פעמים נעזרת ברמז.</p>
- ${missing?`<button class="next" style="display:block;margin:8px 0" data-fillall>🔍 חיפוש משפטים ל-${missing} מילים שחסר להן</button>`:""}${fillMsg?`<div class="sub fillmsg">${fillMsg}</div>`:""}
  <div class="sum">${cnt.new} חדשות · ${cnt.weak} חלשות · ${cnt.strong} חזקות${avg===null?"":` · ממוצע ${avg}%`}${rec.length?` · 💡 ${rec.length} מומלצות להסרה`:""}</div>
  ${rec.length?`<div class="recl">המילים המומלצות להסרה: ${rec.map(w=>`<b dir="ltr">${esc(w.w)}</b>`).join(" · ")}</div><button class="next" style="display:block;margin:8px 0;background:var(--green)" data-removerec>💡 הסרת ${rec.length} המילים המומלצות להסרה</button>`:""}
  ${sharedBox}
@@ -257,42 +255,17 @@ async function onImage(file){
  }
 }
 
-async function add(){
- let added=0, skipped=0; const keep=[], fresh=[];
+function add(){
+ let added=0, skipped=0; const keep=[];
  for(const r of rows){
   const en=r.en.trim().toLowerCase(), he=r.he.trim();
   if(!en||!he||!/[a-z]/.test(en)||allWords.some(w=>w.w===en)){ skipped++; keep.push(r); continue; }
-  const exs=[...new Set((r.ex||"").split(/\n+/).map(x=>x.trim()).filter(Boolean))], ex=exs[0]||"", w={w:en,he,m:(r.m||"").trim(),ex,exs,custom:1}; allWords.push(w); fresh.push(w); added++;
+  const exs=[...new Set((r.ex||"").split(/\n+/).map(x=>x.trim()).filter(Boolean))], ex=exs[0]||"", w={w:en,he,m:(r.m||"").trim(),ex,exs,custom:1}; allWords.push(w); added++;
  }
  rows=keep; saveCustom(); applyHidden(); renderStats();
  drawRows(); drawCustom();
  $("awSt").textContent=added?`✅ נוספו ${added} מילים למשחקים!${skipped?` (${skipped} שורות דולגו: חסר תרגום, או שהמילה כבר קיימת)`:""}`:"לא נוספו מילים — צריך גם מילה באנגלית וגם תרגום בכל שורה.";
  if(added) celebrate(`נוספו ${added} מילים! 🎉`);
- const todo=fresh.filter(w=>!w.ex);
- if(todo.length) await fillSentences(todo);
-}
-let fillMsg="", fillBusy=false;   // the result of the last sentence search is shown under the button (the old status line is inside a collapsed section)
-async function fillSentences(list){
- if(fillBusy) return;
- fillBusy=true; fillMsg="";
- let got=0, fails=0;
- try{
-  for(let i=0;i<list.length;i++){
-   const txt=`מחפשת משפטים… ${i+1}/${list.length}`;
-   $("awSt").textContent=txt;
-   const btn=document.querySelector("[data-fillall]"); if(btn){ btn.disabled=true; btn.textContent="⏳ "+txt; }   // progress on the button itself
-   const x=await findSentence(list[i].w);
-   if(x){ setSentences(list[i],[x]); got++; } else if(exFailed[list[i].w]) fails++;
-  }
- }finally{ fillBusy=false; }
- const n=list.length;
- fillMsg=got===n?`✓ נמצאו משפטים לכל ${n} המילים.`
-  :got>0?`נמצאו משפטים ל-${got} מתוך ${n} מילים. לשאר אפשר לכתוב משפט ידנית עם ✏️ ברשימה למטה.${fails?` (ל-${fails} מילים לא הצלחתי להתחבר — אפשר ללחוץ שוב)`:""}`
-  :fails?"לא הצלחתי להתחבר לשירות המשפטים (אולי אין חיבור לאינטרנט). נסי שוב בעוד רגע."
-  :"לא מצאתי משפטים למילים האלה. אפשר לכתוב משפט ידנית עם ✏️ ברשימה למטה.";
- drawCustom();
- $("awSt").textContent=fillMsg;
- toast(got===n?`נמצאו משפטים לכל ${n} המילים`:got>0?`נמצאו משפטים ל-${got} מתוך ${n}`:fails?"אין חיבור לשירות המשפטים":"לא נמצאו משפטים");
 }
 
 // ---- voice settings ----
@@ -304,7 +277,7 @@ function fillVoices(){
 }
 function markRate(){ document.querySelectorAll("[data-rate]").forEach(b=>b.classList.toggle("on",+b.dataset.rate===getRate())); }
 
-games.addwords={render(c){ fillMsg="";
+games.addwords={render(c){
  c.innerHTML=`
  <details class="adder vbox"><summary>🗣️ קול והגייה</summary>
  <div class="st" id="vNow"></div>
@@ -314,7 +287,7 @@ games.addwords={render(c){ fillMsg="";
  <p class="tip">לקול טבעי יותר באייפון: הגדרות ← נגישות ← תוכן מדובר ← קולות ← English, והורידי קול שכתוב לידו Enhanced או Premium (למשל Ava או Samantha). אחרי ההורדה הוא ייבחר אוטומטית, או שאפשר לבחור אותו כאן.</p>
  </details>
  <details class="adder"><summary>➕ הוספת מילים חדשות (מתמונה או ידנית)</summary>
- <p class="sub">העלי תמונה עם מילים (למשל צילום של רשימה), ואני אזהה את הטקסט. אפשר לתקן, ולהוסיף הסבר מורחב ומשפטים באנגלית בכל שורה (כל משפט בשורה נפרדת, עם Enter) — אם משאירים ריק, אחפש משפט אוטומטית. התמונה נשארת במכשיר שלך.</p>
+ <p class="sub">העלי תמונה עם מילים (למשל צילום של רשימה), ואני אזהה את הטקסט. אפשר לתקן, ולהוסיף הסבר מורחב ומשפטים באנגלית בכל שורה (כל משפט בשדה נפרד, וכפתור ＋ משפט מוסיף עוד שדה). התמונה נשארת במכשיר שלך.</p>
  <label class="up">📷 העלאת תמונה<input type="file" accept="image/*" id="awFile"></label>
  <img class="pv" id="awPv" alt="" style="display:none">
  <div class="st" id="awSt"></div>
@@ -356,24 +329,11 @@ games.addwords={render(c){ fillMsg="";
    if(nw.w!==oldName&&builder&&builder.picked.has(oldName)){ builder.picked.delete(oldName); builder.picked.add(nw.w); }
    nw.he=he; nw.m=$("edM").value.trim(); setSentences(nw,$("edEx").value.split("\n"));
    editing=null; renderStats(); drawCustom(); toast("נשמר ✓"); return; }
-  const fd=e.target.closest("[data-edfind]");
-  if(fd){
-   const w=allWords.find(x=>x.w===fd.dataset.edfind); if(!w) return;
-   fd.disabled=true; fd.textContent="מחפשת…";
-   const have=$("edEx").value.split("\n").map(x=>x.trim());
-   sentenceCandidates(w.w).then(c=>{
-    fd.disabled=false; fd.textContent="🔍 הוספת משפט";
-    const n=c.find(x=>!have.includes(x));
-    if(!n){ toast("לא מצאתי עוד משפטים. אפשר לכתוב ידנית"); return; }
-    $("edEx").value=($("edEx").value.trim()?$("edEx").value.trim()+"\n":"")+n;
-   });
-   return; }
   const cp=e.target.closest("[data-copy]"); if(cp){ copyText(cp.dataset.copy); return; }
   if(e.target.closest("[data-removerec]")){
    const rec=words.filter(w=>wstat(w).mastered);
    if(confirm(`להסיר ${rec.length} מילים שאת מכירה היטב מהמשחקים?\n\n${rec.map(w=>w.w).join(", ")}\n\nאפשר להחזיר אותן בהמשך.`)){ for(const w of rec) if(!hideWord(w)) break; drawCustom(); }
    return; }
-  if(e.target.closest("[data-fillall]")){ fillSentences(customWords().filter(w=>!w.ex&&!hidden.has(w.w))); return; }
   const fl=e.target.closest("[data-filter]");
   if(fl){ filt=fl.dataset.filter; store.set("wqFilter",filt); drawCustom(); return; }
   const h=e.target.closest("[data-hide]");

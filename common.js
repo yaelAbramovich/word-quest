@@ -289,17 +289,6 @@ document.addEventListener("click",e=>{
  if(hp){ showHelp(HELP[hp.dataset.help]||""); return; }
  const m=e.target.closest("#mute");
  if(m){ muted=!muted; store.set("wqMuted",muted?"1":"0"); if(muted){try{speechSynthesis.cancel()}catch(x){}} renderMute(); return; }
- const an=e.target.closest("[data-another]");
- if(an){
-  const w=allWords.find(x=>x.w===an.dataset.another); if(!w) return;
-  an.disabled=true; an.textContent="מחפשת…";
-  anotherSentence(w).then(x=>{
-   an.disabled=false; an.textContent="➕ עוד משפט";
-   const ex=an.closest(".wcard")?.querySelector(".example");
-   if(x&&ex){ ex.textContent=x; const wr=ex.closest(".exwrap"); if(wr) wr.style.display=""; say([w.w,w.ex]); }
-  });
-  return;
- }
  const k=e.target.closest("[data-known]");
  if(k){ const w=allWords.find(x=>x.w===k.dataset.known); if(w&&hideWord(w)){ k.textContent="✓ הוסרה. אפשר להחזיר בלשונית מילים"; k.disabled=true; } return; }
  const f=e.target.closest("[data-sw]");
@@ -340,8 +329,7 @@ function wordCard(w,title,noKnown){
   <div>${title?`<div class="wtitle">${title}</div>`:""}
    <b class="en" dir="ltr">${w.w}</b> — ${w.he}
    ${noKnown?"":`<button class="known" data-known="${w.w}">✓ מכירה טוב — להסיר מהמשחקים</button>`}
-   ${w.m?`<div class="mean">${w.m}</div>`:""}${w.ex||w.custom?exBlock(w):""}
-   ${w.custom?`<button class="known" data-another="${w.w}">➕ עוד משפט</button>`:""}</div></div>`;
+   ${w.m?`<div class="mean">${w.m}</div>`:""}${w.ex||w.custom?exBlock(w):""}</div></div>`;
 }
 
 function celebrate(msg){
@@ -361,7 +349,7 @@ async function copyText(t){
  toast("הועתק ✓");
 }
 
-// ---- example sentences for words you add (Wiktionary: works from a web page, but does not know every word) ----
+// ---- saving the sentences of a word ----
 const saveCustom=()=>store.set("wqCustom",JSON.stringify(allWords.filter(w=>w.custom)));
 function persistWord(w){
  if(w.custom) return saveCustom();
@@ -371,40 +359,6 @@ function setSentences(w,list){
  w.exs=[...new Set(list.map(x=>x.trim()).filter(Boolean))];
  if(!w.exs.includes(w.ex)) w.ex=w.exs[0]||"";
  persistWord(w);
-}
-const exCache={}, exFailed={};   // exFailed[word]: the last lookup failed (no connection / service busy). Failures are NOT remembered, so clicking again tries again
-function cleanEx(t){
- const d=document.createElement("textarea"); d.innerHTML=t.replace(/<[^>]+>/g,"");
- let x=d.value.replace(/\s+/g," ").trim();
- if(/^[A-Z]/.test(x)&&x.split(" ").length>=4&&!/[.!?"”]$/.test(x)) x+=".";
- return x;
-}
-async function sentenceCandidates(word){
- if(exCache[word]) return exCache[word];
- let good=[], failed=false;
- try{
-  const r=await fetch("https://en.wiktionary.org/api/rest_v1/page/definition/"+encodeURIComponent(word));
-  if(!r.ok&&r.status!==404) failed=true;   // 404 = the service does not know the word: a real answer
-  if(r.ok){
-   const j=await r.json(), ex=[];
-   for(const sec of (j.en||[])) for(const d of sec.definitions) for(const e of (d.examples||[])) ex.push(cleanEx(e));
-   const first=word.split(" ")[0], stem=first.length>4?first.replace(/(ing|ed|es|ly|s|e)$/,""):first;
-   const re=new RegExp("\\b"+stem.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i");
-   good=[...new Set(ex.filter(x=>x.length>=15&&x.length<=140&&re.test(x)))];
-   good.sort((a,b)=>(/^[A-Z].*[.!?]$/.test(b)-/^[A-Z].*[.!?]$/.test(a))||Math.abs(a.length-60)-Math.abs(b.length-60));
-  }
- }catch(e){ failed=true; }
- exFailed[word]=failed;
- return failed?good:(exCache[word]=good);
-}
-async function findSentence(word){ return (await sentenceCandidates(word))[0]||null; }
-// add one more sentence from Wiktionary (one the word does not have yet) and use it; returns it, or null when there is none
-async function anotherSentence(w){
- const c=await sentenceCandidates(w.w);
- const next=c.find(x=>!w.exs.includes(x));
- if(!next){ toast(c.length?"אין עוד משפטים שמצאתי למילה הזו. אפשר לכתוב משפטים ב-✏️ בלשונית מילים":"לא מצאתי משפטים למילה הזו. אפשר לכתוב משפטים ב-✏️ בלשונית מילים"); return null; }
- setSentences(w,[...w.exs,next]); w.ex=next; document.dispatchEvent(new Event("sentencechanged"));
- return next;
 }
 
 document.addEventListener("change",e=>{
