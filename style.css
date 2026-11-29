@@ -78,7 +78,6 @@ header .hd p{display:none}.hd h1{overflow:hidden;text-overflow:ellipsis;font-siz
 .cl .extoggle{width:auto;height:auto;flex-basis:auto;padding:5px 10px;font:inherit;font-size:13px;color:var(--dark);background:#ececf3}
 .cl .togs{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap}.cl .mtxt{color:var(--dark)}
 .recl{font-size:13px;background:#e9f8f0;border-radius:12px;padding:8px 10px;margin:8px 0;line-height:1.9}
-.cl .num{display:inline;flex:none;color:var(--muted);font-size:13px;font-weight:700;margin-inline-end:2px}
 
 /* game bar: scope switch + help button */
 .gbar{display:flex;gap:8px;align-items:center;margin:0 0 10px}.seg{flex:1;display:flex;background:#ececf3;border-radius:13px;padding:3px;gap:3px}.seg button{flex:1;border:0;border-radius:10px;background:transparent;color:var(--dark);font:inherit;font-size:13.5px;padding:8px 4px;white-space:nowrap}.seg button.on{background:var(--dark);color:#fff}
@@ -154,3 +153,17 @@ header .hd p{display:none}.hd h1{overflow:hidden;text-overflow:ellipsis;font-siz
 .srow{margin-bottom:6px}.slist{flex-basis:100%}.exs{flex-basis:100%}
 .editbox .addsent,.exs .addsent{width:auto;height:auto;border:0;background:#ececf3;color:var(--dark);border-radius:11px;padding:8px 12px;font:inherit;font-size:14px;margin-top:2px}
 .editbox .wr{margin-bottom:0}
+
+/* word cards */
+.cl li.wc{display:block;background:#fff;border:1px solid #ececf3;border-radius:14px;padding:12px;margin:0 0 10px;box-shadow:0 1px 3px rgba(34,34,59,.05)}
+.cl li.wc.ingrp{border-inline-start:4px solid #6c5ce7}
+.wc-top{display:flex;align-items:center;gap:8px}
+.wc-top b{font-size:18px;color:var(--dark);flex:none;max-width:55%;overflow-wrap:anywhere}
+.cl li .wc-he{flex:1;min-width:0;color:var(--muted);font-size:15px;overflow-wrap:anywhere}
+.wc-he::before{content:"— ";color:#c4c4d4}
+.cl li .wc-g{flex:none}
+.cl .wc-top .wc-say{flex:none;width:38px;height:36px;font-size:17px;margin-inline-start:auto}
+.wc .st2{margin-top:6px}.wc .togs{margin-top:8px}.wc .ex-line{margin-top:6px}.wc .editbox{margin-top:8px}
+.wc-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #eee}
+.cl .wc-acts button,.cl .wc-acts button[data-copy]{flex:1;width:auto;height:auto;display:block;padding:8px 6px;font-size:13px;white-space:nowrap}
+.cl .wc-acts button.del{color:var(--red)}

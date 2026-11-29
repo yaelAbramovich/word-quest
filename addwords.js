@@ -204,8 +204,9 @@ function drawCustom(){
   :[...words].sort(alpha);
  const withPct=words.map(wstat).filter(t=>t.pct!==null);
  const avg=withPct.length?Math.round(withPct.reduce((x,t)=>x+t.pct,0)/withPct.length):null;
-const removedBtns=w=>`<button data-restore="${esc(w.w)}" class="wide" aria-label="החזרה">↩ החזרה</button><button data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">🗑</button>`;
-const row=(w,btns,extra,n)=>{ const g=group&&group.words.includes(w.w); return `<li${g?' class="ingrp"':""}><span>${n?`<span class="num">${n}.</span> `:""}${g?"🎯 ":""}<b dir="ltr">${esc(w.w)}</b> — ${esc(w.he)}</span>${btns}${extra||""}</li>`; };
+const removedBtns=w=>`<button data-restore="${esc(w.w)}" class="wide" aria-label="החזרה">↩ החזרה</button><button class="del" data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">🗑 מחיקה</button>`;
+const mainBtns=w=>`<button data-edit="${esc(w.w)}" aria-label="עריכת משמעות ומשפטים">✏️ עריכה</button><button data-hide="${esc(w.w)}" aria-label="מכירה טוב" title="מכירה טוב">✓ מכירה טוב</button><button data-copy="${esc(w.w)}" aria-label="העתקת מילה">📋 העתקה</button><button class="del" data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">🗑 מחיקה</button>`;
+const row=(w,acts,extra)=>{ const g=group&&group.words.includes(w.w); return `<li class="wc${g?" ingrp":""}"><div class="wc-top">${g?`<span class="wc-g" title="בקבוצה">🎯</span>`:""}<b dir="ltr">${esc(w.w)}</b><span class="wc-he">${esc(w.he)}</span><button class="wc-say" data-say="${esc(w.w)}" aria-label="השמעה">🔊</button></div>${extra||""}<div class="wc-acts">${acts}</div></li>`; };
  const groupSection=()=>{
   if(!hasGroup) return `<div class="grp empty"><button class="next" style="display:block;margin:0" data-grpnew>🎯 בניית קבוצה</button><p class="tip">אפשר לבחור כמה מילים בלבד ללמוד עכשיו, לתת להן שם, ולשחק בהן בכל המשחקים.</p></div>`;
   const gw=groupWords().sort(alpha), n={strong:0,weak:0,new:0}; gw.forEach(w=>n[category(w)]++);
@@ -216,7 +217,7 @@ const row=(w,btns,extra,n)=>{ const g=group&&group.words.includes(w.w); return `
    <div class="gleg"><span><b class="s"></b>חזקות ${n.strong}</span><span><b class="k"></b>חלשות ${n.weak}</span><span><b class="n"></b>חדשות ${n.new}</span></div>
   </summary>
   ${n.strong===gw.length?`<div class="win">🎉 כל המילים בקבוצה חזקות! אפשר לסיים ולבנות קבוצה חדשה.</div>`:""}
-  <ul class="cl grpl">${gw.map(w=>row(w,done(w),(category(w)==="strong"?`<div class="st2"><span class="g">✓ חזקה</span></div>`:"")+statLine(w),0)).join("")}</ul>
+  <ul class="cl grpl">${gw.map(w=>row(w,done(w),(category(w)==="strong"?`<div class="st2"><span class="g">✓ חזקה</span></div>`:"")+statLine(w)+exLine(w))).join("")}</ul>
   <div class="tools"><button data-grpedit>✏️ עריכת הקבוצה</button><button data-grpend>סיום קבוצה</button></div></details>`;
  };
  const copyIcon=`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>`;
@@ -249,7 +250,7 @@ const row=(w,btns,extra,n)=>{ const g=group&&group.words.includes(w.w); return `
  ${sharedBox}
  <div class="tools sorts">${fb("all","הכל",cnt.all)}${fb("new","חדשות",cnt.new)}${fb("weak","חלשות",cnt.weak)}${fb("strong","חזקות",cnt.strong)}${fb("removed","מילים שהוסרו",gone.length)}</div>
  ${(filt==="removed"?gone.length:act.length)?"":`<p class="sub">${filt==="removed"?"אין מילים שהוסרו.":"אין מילים בקטגוריה הזו כרגע."}</p>`}
- <ul class="cl" id="awMain">${filt==="removed"?gone.map(w=>row(w,removedBtns(w))).join(""):act.map((w,i)=>row(w,`<button data-copy="${esc(w.w)}" aria-label="העתקת מילה"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></button><button data-say="${esc(w.w)}" aria-label="השמעה">🔊</button><button data-edit="${esc(w.w)}" aria-label="עריכת משמעות ומשפטים">✏️</button><button data-hide="${esc(w.w)}" aria-label="מכירה טוב" title="מכירה טוב">✓</button><button data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">🗑</button>`,editing===w.w?editBox(w):statLine(w)+exLine(w),i+1)).join("")}</ul>`;
+ <ul class="cl" id="awMain">${filt==="removed"?gone.map(w=>row(w,removedBtns(w),exLine(w))).join(""):act.map(w=>row(w,mainBtns(w),editing===w.w?editBox(w):statLine(w)+exLine(w))).join("")}</ul>`;
  growAll();
 }
 
