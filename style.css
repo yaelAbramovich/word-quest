@@ -183,3 +183,13 @@ header .hd p{display:none}.hd h1{overflow:hidden;text-overflow:ellipsis;font-siz
 .cdback .exwrap{align-items:flex-start;margin-top:8px}
 .cdback .exwrap .example{margin-top:2px}
 .tools.top #cdDir,.tools.top #cdSent{font-size:13.5px;padding:11px 4px}
+
+/* flashcards: 3 answer buttons + end summary */
+.cdans{grid-template-columns:repeat(3,1fr);gap:8px}
+.cdans button{font-size:15px;padding:14px 4px}
+.cdmid{background:#fff1d0;color:#8a5a00}
+.cdsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px}
+.cdsum div{border-radius:14px;padding:10px 4px;text-align:center}
+.cdsum b{display:block;font-size:26px}.cdsum span{font-size:13px}
+.cdsum .ok{background:#d9f5e6;color:#1f7a4d}.cdsum .mid{background:#fff1d0;color:#8a5a00}.cdsum .no{background:#ffe0e3;color:#b3303b}
+.next.alt{background:#ececf3;color:var(--dark)}
