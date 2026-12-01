@@ -1,9 +1,9 @@
 (function(){
 // Flashcards: a round is EVERY word of the chosen selection (also removed words when the selection is "הכל").
 // A "✗ לא ידעתי" card comes back later in the same round; its day/box are still stored (S.cards) and mark the word as "missed".
-const GAPS=[0,1,2,4,7,14,30], MAX_PASSES=3;
+const GAPS=[0,1,2,4,7,14,30];
 const dayNum=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
-let dir=store.get("wqCardDir","en"), queue=[], again=[], pass=1, cur=null, shown=false, retried=new Set(), first=new Map();   // first: word name -> {w, kind} of its first answer in this run
+let dir=store.get("wqCardDir","en"), queue=[], cur=null, shown=false, retried=new Set(), first=new Map();   // retried: words missed in this visit (they do not climb when answered right soon after); first: word name -> {w, kind} of its first answer in this run
 
 const pool=()=>poolFor("cards");
 let sentSound=store.get("wqCardSent","1")!=="0";   // read the example sentence aloud when a card is revealed (flashcards only)
@@ -14,20 +14,13 @@ function start(){ begin(shuffle(pool())); }
 function refreshMissedLabel(){
  const o=document.querySelector('#scopeSel option[value="missed"]'); if(o) o.textContent=scopeLabel("missed","cards");
 }
-function begin(list){ queue=list; again=[]; pass=1; retried=new Set(); first=new Map(); next(); }
-// cards you missed are not shown again right away: they come back in another round after all the other cards
-function next(){
- if(!queue.length&&again.length&&pass<MAX_PASSES){
-  const last=cur; queue=shuffle(again); again=[]; pass++;
-  if(queue.length>1&&queue[0]===last) queue.push(queue.shift());
- }
- cur=queue.shift(); shown=false;
- cur?card():summary();
-}
+function begin(list){ queue=list; first=new Map(); next(); }
+// one pass through the cards, then the summary right away (the words you missed can be practiced again from the summary)
+function next(){ cur=queue.shift(); shown=false; cur?card():summary(); }
 function front(w){ return dir==="en"?`<div class="word" dir="ltr">${w.w}</div>`:`<div class="word he">${w.he}</div>`; }
 function card(){
  const w=cur;
- $("cdBody").innerHTML=`<div class="cdleft">${pass>1?"סבב חוזר — מילים שלא ידעת · ":""}נשארו ${queue.length+1} כרטיסים</div>
+ $("cdBody").innerHTML=`<div class="cdleft">נשארו ${queue.length+1} כרטיסים</div>
  <div class="cdcard" id="cdTap">${front(w)}
   ${dir==="en"?`<button class="sound" data-say="${w.w}" aria-label="השמעת מילה">🔊</button>`:""}
   <div class="cdback" id="cdBack" hidden></div></div>
@@ -58,7 +51,7 @@ function grade(kind){
   c.d=dn+1;   // a small mistake: keeps its level, is not "missed" (d > l) and does not come back in this round
  } else {
   c.b=Math.max(0,c.b-2); c.d=dn;
-  retried.add(w.w); again.push(w);
+  retried.add(w.w);
  }
  c.l=dn; S.cards[w.w]=c; save(); refreshMissedLabel();
  next();
@@ -70,11 +63,11 @@ function summary(){
  $("cdBody").innerHTML=`<div class="win">🎉 סיימת סבב של ${all.length} מילים</div>
  <div class="cdsum"><div class="ok"><b>${ok.length}</b><span>✓ ידעתי</span></div><div class="mid"><b>${mid.length}</b><span>≈ כמעט</span></div><div class="no"><b>${no.length}</b><span>✗ לא ידעתי</span></div></div>
  ${missedSel?`<p class="sub">${left?`נשארו עוד ${left} כרטיסים ב״לא ידעתי״.`:"אין יותר כרטיסים ב״לא ידעתי״ 🎉"}</p>`:""}
- ${no.length?`<button class="next top" id="cdRepNo">▶ לתרגל שוב את ${no.length} שלא ידעתי</button>`:""}
- ${mid.length?`<button class="next top alt" id="cdRepMid">▶ ${no.length?`לתרגל שוב גם את ${mid.length} שכמעט ידעתי (${no.length+mid.length} יחד)`:`לתרגל שוב את ${mid.length} שכמעט ידעתי`}</button>`:""}
- <button class="next top alt" id="cdMore">▶ סבב נוסף</button>`;
+ ${no.length||mid.length?`<div class="sub cdcap">לתרגל שוב:</div><div class="cdrep">${no.length?`<button class="primary" id="cdRepNo">▶ לא ידעתי (${no.length})</button>`:""}${mid.length?`<button id="cdRepMid">▶ כמעט ידעתי (${mid.length})</button>`:""}${no.length&&mid.length?`<button id="cdRepBoth">▶ לא ידעתי + כמעט ידעתי (${no.length+mid.length})</button>`:""}</div>`:""}
+ <button class="cdmore" id="cdMore">▶ סבב נוסף</button>`;
  if(no.length) $("cdRepNo").onclick=()=>begin(shuffle(no));
- if(mid.length) $("cdRepMid").onclick=()=>begin(shuffle(no.length?[...no,...mid]:mid));
+ if(mid.length) $("cdRepMid").onclick=()=>begin(shuffle(mid));
+ if(no.length&&mid.length) $("cdRepBoth").onclick=()=>begin(shuffle([...no,...mid]));
  $("cdMore").onclick=()=>pool().length?start():intro();
 }
 function intro(){
@@ -86,7 +79,7 @@ function intro(){
  $("cdStart").onclick=start;
 }
 
-HELP.cards=`<h3>🃏 כרטיסיות</h3><p>רואים מילה, מנסים להיזכר בתרגום, ואז לוחצים ״הצגת תשובה״ ומסמנים אם ידעתם. מילה שלא ידעתם תחזור בהמשך הסבב.</p><p>״כמעט ידעתי״ — לטעות קטנה: המילה נשארת ברמה שלה, לא נחשבת ״לא ידעתי״ ולא חוזרת באותו סבב.</p><p>הכפתור ״🔊 משפטים״ למעלה מכבה או מדליק את הקראת המשפט בכל כרטיס — כבוי מאפשר לעבור מהר.</p><p>בסוף הסבב רואים כמה מילים ידעת, כמעט ידעת ולא ידעת, ואפשר לתרגל שוב את אלה שלא ידעת.</p><p>🔁 הכפתור למעלה מחליף כיוון (אנגלית ← עברית או להפך).</p><p>למעלה בוחרים אילו מילים לתרגל: <b>הכל</b> (גם מילים שהסרתם), <b>לא ידעתי</b> (מילים שבפעם האחרונה סימנתם ״לא ידעתי״ — הן יוצאות מהרשימה כשתסמנו ״ידעתי״), <b>חדשות</b>, <b>חלשות</b>, <b>חזקות</b> והקבוצה שלי.</p>`;
+HELP.cards=`<h3>🃏 כרטיסיות</h3><p>רואים מילה, מנסים להיזכר בתרגום, ואז לוחצים ״הצגת תשובה״ ומסמנים אם ידעתם. בסוף הסבב רואים סיכום, ואפשר לתרגל שוב את המילים שלא ידעתם.</p><p>״כמעט ידעתי״ — לטעות קטנה: המילה נשארת ברמה שלה, לא נחשבת ״לא ידעתי״ ולא חוזרת באותו סבב.</p><p>הכפתור ״🔊 משפטים״ למעלה מכבה או מדליק את הקראת המשפט בכל כרטיס — כבוי מאפשר לעבור מהר.</p><p>בסוף הסבב רואים כמה מילים ידעת, כמעט ידעת ולא ידעת, ואפשר לתרגל שוב את אלה שלא ידעת.</p><p>🔁 הכפתור למעלה מחליף כיוון (אנגלית ← עברית או להפך).</p><p>למעלה בוחרים אילו מילים לתרגל: <b>הכל</b> (גם מילים שהסרתם), <b>לא ידעתי</b> (מילים שבפעם האחרונה סימנתם ״לא ידעתי״ — הן יוצאות מהרשימה כשתסמנו ״ידעתי״), <b>חדשות</b>, <b>חלשות</b>, <b>חזקות</b> והקבוצה שלי.</p>`;
 games.cards={render(c){
  c.innerHTML=gameBar("cards")+`<div class="tools top"><button id="cdDir"></button><button id="cdSent"></button></div><div id="cdBody"></div>`;
  const mark=()=>$("cdDir").textContent=dir==="en"?"🔁 אנגלית ← עברית":"🔁 עברית ← אנגלית";
