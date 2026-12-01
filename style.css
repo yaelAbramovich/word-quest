@@ -202,3 +202,11 @@ header .hd p{display:none}.hd h1{overflow:hidden;text-overflow:ellipsis;font-siz
 .awbar button{flex:1;border:0;border-radius:13px;background:#ececf3;color:var(--dark);font:inherit;font-size:15px;font-weight:700;padding:12px 6px}
 .awbar button.primary{background:var(--purple);color:#fff}
 .awbar button:disabled{opacity:.4}
+
+/* a gentle line between different words in the add form */
+#awRows .wr+.wr{margin-top:14px;padding-top:14px;border-top:1px solid #e3e3ee}
+
+/* flashcards: the small ✏️ and 🔊 are a centered row under the sentence */
+.exwrap.exstack{flex-direction:column;align-items:stretch;gap:2px}
+.exstack .exside{flex-direction:row;justify-content:center;gap:12px}
+.cdback .exwrap.exstack .example{margin-top:8px}

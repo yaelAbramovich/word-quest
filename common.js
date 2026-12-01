@@ -302,7 +302,7 @@ function exBlock(w,opts){
  const o=opts||{};
  const edit=`<button class="exedit" data-exedit="${w.w}" aria-label="עריכת המשפט" title="עריכת המשפט">✏️</button>`;
  const side=o.sound?`<div class="exside">${edit}<button class="exedit exsay" data-sw="${w.w}" aria-label="השמעה" title="השמעה">🔊</button></div>`:edit;
- return `<div class="exwrap"${w.ex?"":' style="display:none"'}><div class="example" data-exfor="${w.w}"${o.blank?" data-blank":""}>${o.text!==undefined?o.text:w.ex}</div>${side}</div>`;
+ return `<div class="exwrap${o.sound?" exstack":""}"${w.ex?"":' style="display:none"'}><div class="example" data-exfor="${w.w}"${o.blank?" data-blank":""}>${o.text!==undefined?o.text:w.ex}</div>${side}</div>`;
 }
 function editSentence(w){
  document.querySelectorAll(".helpov").forEach(x=>x.remove());

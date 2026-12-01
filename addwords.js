@@ -280,9 +280,12 @@ async function onImage(file){
  }
 }
 
+// a row nobody typed in is thrown away (when you come back to the tab, or when you save), so ＋ always opens exactly one fresh row
+const emptyRow=r=>!(r.en||"").trim()&&!(r.he||"").trim()&&!(r.m||"").trim()&&!(r.exs||[]).some(x=>String(x).trim());
 function add(){
  let added=0, skipped=0; const keep=[];
  for(const r of rows){
+  if(emptyRow(r)) continue;
   const en=r.en.trim().toLowerCase(), he=r.he.trim();
   if(!en||!he||!/[a-z]/.test(en)||allWords.some(w=>w.w===en)){ skipped++; keep.push(r); continue; }
   const exs=[...new Set((r.exs||[]).map(x=>String(x).replace(/\s+/g," ").trim()).filter(Boolean))], ex=exs[0]||"", w={w:en,he,m:(r.m||"").trim(),ex,exs,custom:1}; allWords.push(w); added++;
@@ -302,7 +305,7 @@ function fillVoices(){
 }
 function markRate(){ document.querySelectorAll("[data-rate]").forEach(b=>b.classList.toggle("on",+b.dataset.rate===getRate())); }
 
-games.addwords={render(c){
+games.addwords={render(c){ rows=rows.filter(r=>!emptyRow(r));
  c.innerHTML=`
  <details class="adder vbox"><summary>🗣️ קול והגייה</summary>
  <div class="st" id="vNow"></div>

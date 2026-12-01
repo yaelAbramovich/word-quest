@@ -27,6 +27,19 @@ const {openApp,check,done}=require("./helpers");
  check("saving adds the word with its sentence",await p.evaluate(()=>{ const w=allWords.find(x=>x.w==="zzlayout"); return !!w&&w.exs.length===1&&w.exs[0]==="First sentence."; }));
  await p.click("#awRow"); await p.click("#awRow");
  check("＋ הוספת מילה חדשה adds one row each time",(await p.$$("#awRows .wr")).length===2);
+ const sep=await p.evaluate(()=>{ const r=document.querySelectorAll("#awRows .wr"); return {first:getComputedStyle(r[0]).borderTopWidth,second:getComputedStyle(r[1]).borderTopWidth,gap:Math.round(r[1].getBoundingClientRect().y-r[0].getBoundingClientRect().bottom)}; });
+ check("a gentle separator line sits between different words (not above the first)",sep.first==="0px"&&sep.second==="1px"&&sep.gap>=14,JSON.stringify(sep));
+ // empty rows are not kept: leave the tab and come back, or save
+ await p.click("[data-tab=quiz]"); await p.click("[data-tab=addwords]"); await p.click("details.adder:not(.vbox) summary");
+ check("after leaving the tab, the rows nobody typed in are gone",(await p.$$("#awRows .wr")).length===0);
+ await p.click("#awRow");
+ check("＋ then opens exactly ONE new row",(await p.$$("#awRows .wr")).length===1);
+ await p.click("#awRow"); await p.click("#awSave");
+ check("saving throws the empty rows away (no 'skipped' leftovers)",(await p.$$("#awRows .wr")).length===0&&!(await p.textContent("#awSt")).includes("דולגו"),await p.textContent("#awSt"));
+ await p.click("#awRow"); await p.fill("#awRows [data-f=en]","zzpartial");
+ await p.click("[data-tab=quiz]"); await p.click("[data-tab=addwords]"); await p.click("details.adder:not(.vbox) summary");
+ check("a row you started typing in is kept when you come back",(await p.$$("#awRows .wr")).length===1&&(await p.inputValue("#awRows [data-f=en]"))==="zzpartial");
+ await p.click("#awRows [data-del]");
  // the edit box uses the same sentence row
  await p.click('[data-edit="zzlayout"]'); await p.waitForSelector("#edW");
  check("the edit box: ＋ at the left of the last sentence, none under the list",(await p.$$(".editbox [data-addsent]")).length===1&&!(await p.$(".editbox > button.addsent")));
