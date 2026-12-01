@@ -6,6 +6,8 @@ const dayNum=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e
 let dir=store.get("wqCardDir","en"), queue=[], again=[], pass=1, cur=null, shown=false, okN=0, noN=0, retried=new Set();
 
 const pool=()=>poolFor("cards");
+let sentSound=store.get("wqCardSent","1")!=="0";   // read the example sentence aloud when a card is revealed (flashcards only)
+const sentLabel=()=>sentSound?"🔊 משפטים: פועל":"🔇 משפטים: כבוי";
 
 function start(){ begin(shuffle(pool())); }
 // keeps the "❌ לא ידעתי (n)" option up to date while you answer
@@ -40,10 +42,10 @@ function reveal(){
  rotateSentence(w);
  $("cdBack").hidden=false;
  $("cdBack").innerHTML=(dir==="en"?`<div class="ans">${w.he}</div>`:`<div class="ans" dir="ltr">${w.w}</div>`)
-  +(w.m?`<div class="mean">${w.m}</div>`:"")+(w.ex?exBlock(w):"")
-  +`<button class="sound sm" data-sw="${w.w}" aria-label="השמעה">🔊</button>`;
+  +(w.m?`<div class="mean">${w.m}</div>`:"")+(w.ex?exBlock(w,{sound:true}):"");
  $("cdShow").hidden=true; $("cdAns").hidden=false;
- say(dir==="en"?[w.ex]:[w.w,w.ex]);
+ const out=dir==="en"?(sentSound?[w.ex]:[]):(sentSound?[w.w,w.ex]:[w.w]);   // with the switch off the sentence is never read, so you can move fast
+ if(out.filter(Boolean).length) say(out);
 }
 function grade(ok){
  const w=cur, c=S.cards[w.w]||{b:0,d:0,l:0}, dn=dayNum();
@@ -76,9 +78,11 @@ function intro(){
 
 HELP.cards=`<h3>🃏 כרטיסיות</h3><p>רואים מילה, מנסים להיזכר בתרגום, ואז לוחצים ״הצגת תשובה״ ומסמנים אם ידעתם. מילה שלא ידעתם תחזור בהמשך הסבב.</p><p>🔁 הכפתור למעלה מחליף כיוון (אנגלית ← עברית או להפך).</p><p>למעלה בוחרים אילו מילים לתרגל: <b>הכל</b> (גם מילים שהסרתם), <b>לא ידעתי</b> (מילים שבפעם האחרונה סימנתם ״לא ידעתי״ — הן יוצאות מהרשימה כשתסמנו ״ידעתי״), <b>חדשות</b>, <b>חלשות</b>, <b>חזקות</b> והקבוצה שלי.</p>`;
 games.cards={render(c){
- c.innerHTML=gameBar("cards")+`<div class="tools top"><button id="cdDir"></button></div><div id="cdBody"></div>`;
+ c.innerHTML=gameBar("cards")+`<div class="tools top"><button id="cdDir"></button><button id="cdSent"></button></div><div id="cdBody"></div>`;
  const mark=()=>$("cdDir").textContent=dir==="en"?"🔁 אנגלית ← עברית":"🔁 עברית ← אנגלית";
  mark();
+ $("cdSent").textContent=sentLabel();
+ $("cdSent").onclick=()=>{ sentSound=!sentSound; store.set("wqCardSent",sentSound?"1":"0"); $("cdSent").textContent=sentLabel(); };
  $("cdDir").onclick=()=>{ dir=dir==="en"?"he":"en"; store.set("wqCardDir",dir); mark(); if(cur&&!$("cdBody").querySelector(".win")) card(); else intro(); };
  cur=null; intro();
 }};

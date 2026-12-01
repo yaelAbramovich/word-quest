@@ -175,3 +175,11 @@ header .hd p{display:none}.hd h1{overflow:hidden;text-overflow:ellipsis;font-siz
 .st2.ctr{justify-content:center;text-align:center}
 .cl li .st2.ctr span{flex:0 1 auto}
 .st2.lbl{font-size:13px;margin-top:2px}
+
+/* flashcards: small buttons beside the sentence */
+.exside{display:flex;flex-direction:column;gap:4px;flex:none}
+.exside .exedit{width:34px;height:34px}
+.exedit.exsay{background:#e9e6ff}
+.cdback .exwrap{align-items:flex-start;margin-top:8px}
+.cdback .exwrap .example{margin-top:2px}
+.tools.top #cdDir,.tools.top #cdSent{font-size:13.5px;padding:11px 4px}
