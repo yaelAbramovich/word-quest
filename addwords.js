@@ -6,8 +6,10 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const customWords=()=>allWords.filter(w=>w.custom);
 // ---- fields with a ✕ that empties them, and one row per sentence (used by the add form and the edit box) ----
 const clr=`<button type="button" class="xclr" data-clr aria-label="ניקוי" title="ניקוי">✕</button>`;
-const sentRow=(t,attrs)=>`<div class="srow"><div class="fld l"><textarea class="fi sin" rows="1" dir="ltr" autocapitalize="none" placeholder="משפט באנגלית"${attrs||""}>${esc(t)}</textarea>${clr}</div></div>`;
-const sentList=list=>`<div class="slist">${(list&&list.length?list:[""]).map(t=>sentRow(t)).join("")}</div><button type="button" class="addsent" data-addsent>＋ משפט</button>`;
+// one sentence per row; the LAST row has a small ＋ at the left of the field (adds another sentence), the other rows a spacer of the same width
+const addBtn=attrs=>`<button type="button" class="addsent" data-addsent${attrs||""} aria-label="הוספת משפט" title="הוספת משפט">＋</button>`;
+const sentRow=(t,attrs,add)=>`<div class="srow"><div class="fld l"><textarea class="fi sin" rows="1" dir="ltr" autocapitalize="none" placeholder="משפט באנגלית"${attrs||""}>${esc(t)}</textarea>${clr}</div>${add!=null?addBtn(add):`<span class="addsp"></span>`}</div>`;
+const sentList=list=>{ const l=list&&list.length?list:[""]; return `<div class="slist">${l.map((t,i)=>sentRow(t,"",i===l.length-1?"":null)).join("")}</div>`; };
 const grow=t=>{ if(t.scrollHeight){ t.style.height="auto"; t.style.height=t.scrollHeight+"px"; } };   // a sentence field grows with its text (a hidden field has no height yet)
 const growAll=()=>document.querySelectorAll("#view .sin").forEach(grow);
 function clearClick(e){
@@ -59,8 +61,8 @@ function parseText(text){
 }
 
 function drawRows(){
- $("awRows").innerHTML=rows.map((r,i)=>`<div class="wr"><input class="en" dir="ltr" data-i="${i}" data-f="en" placeholder="English" value="${esc(r.en)}" autocapitalize="none" autocorrect="off"><input data-i="${i}" data-f="he" placeholder="תרגום" value="${esc(r.he)}"><button data-del="${i}" aria-label="מחיקה">✕</button><textarea class="mx" rows="2" data-i="${i}" data-f="m" placeholder="הסבר מורחב (לא חובה)">${esc(r.m||"")}</textarea><div class="exs"><div class="slist">${(r.exs&&r.exs.length?r.exs:[""]).map((t,s)=>sentRow(t,` data-i="${i}" data-s="${s}"`)).join("")}</div><button type="button" class="addsent" data-addsent data-i="${i}">＋ משפט</button></div></div>`).join("");
- $("awSave").style.display=rows.length?"block":"none";
+ $("awRows").innerHTML=rows.map((r,i)=>`<div class="wr"><input class="en" dir="ltr" data-i="${i}" data-f="en" placeholder="English" value="${esc(r.en)}" autocapitalize="none" autocorrect="off"><input data-i="${i}" data-f="he" placeholder="תרגום" value="${esc(r.he)}"><button data-del="${i}" aria-label="מחיקה">✕</button><textarea class="mx" rows="2" data-i="${i}" data-f="m" placeholder="הסבר מורחב (לא חובה)">${esc(r.m||"")}</textarea><div class="exs"><div class="slist">${(r.exs&&r.exs.length?r.exs:[""]).map((t,s,a)=>sentRow(t,` data-i="${i}" data-s="${s}"`,s===a.length-1?` data-i="${i}"`:null)).join("")}</div></div></div>`).join("");
+ $("awSave").disabled=!rows.length;
  growAll();
 }
 let editing=null;
@@ -310,13 +312,13 @@ games.addwords={render(c){
  <p class="tip">לקול טבעי יותר באייפון: הגדרות ← נגישות ← תוכן מדובר ← קולות ← English, והורידי קול שכתוב לידו Enhanced או Premium (למשל Ava או Samantha). אחרי ההורדה הוא ייבחר אוטומטית, או שאפשר לבחור אותו כאן.</p>
  </details>
  <details class="adder"><summary>➕ הוספת מילים חדשות (מתמונה או ידנית)</summary>
- <p class="sub">העלי תמונה עם מילים (למשל צילום של רשימה), ואני אזהה את הטקסט. אפשר לתקן, ולהוסיף הסבר מורחב ומשפטים באנגלית בכל שורה (כל משפט בשדה נפרד, וכפתור ＋ משפט מוסיף עוד שדה). התמונה נשארת במכשיר שלך.</p>
+ <p class="sub">העלי תמונה עם מילים (למשל צילום של רשימה), ואני אזהה את הטקסט. אפשר לתקן, ולהוסיף הסבר מורחב ומשפטים באנגלית בכל שורה (כל משפט בשדה נפרד, וכפתור ＋ משמאל לשדה המשפט מוסיף עוד שדה). התמונה נשארת במכשיר שלך.</p>
  <label class="up">📷 העלאת תמונה<input type="file" accept="image/*" id="awFile"></label>
  <img class="pv" id="awPv" alt="" style="display:none">
  <div class="st" id="awSt"></div>
  <div id="awRows"></div>
- <div class="tools"><button id="awRow">＋ הוספת שורה ידנית</button></div>
- <button class="next" id="awSave" style="display:none">💾 הוספה למשחקים</button>
+ <hr class="awsep">
+ <div class="awbar"><button type="button" id="awRow">＋ הוספת מילה חדשה</button><button type="button" id="awSave" class="primary" disabled>💾 שמירה</button></div>
  </details>
  <div id="awList"></div>
  <div class="resetbox"><h4>↩ חזרה לברירת מחדל</h4>
@@ -349,7 +351,9 @@ games.addwords={render(c){
   if(groupClick(e)) return;
   if(clearClick(e)) return;
   const as=e.target.closest("[data-addsent]");
-  if(as){ const box=as.closest(".editbox"); box.querySelector(".slist").insertAdjacentHTML("beforeend",sentRow("")); const l=box.querySelectorAll(".sin"); l[l.length-1].focus(); return; }
+  if(as){ const box=as.closest(".editbox"), vals=[...box.querySelectorAll(".sin")].map(t=>t.value);
+   box.querySelector(".slist").innerHTML=[...vals,""].map((t,i,a)=>sentRow(t,"",i===a.length-1?"":null)).join(""); growAll();
+   const l=box.querySelectorAll(".sin"); l[l.length-1].focus(); return; }
   const xt=e.target.closest("[data-extoggle]");
   if(xt){ const k=xt.dataset.extoggle; openEx.has(k)?openEx.delete(k):openEx.add(k); drawCustom(); return; }
   const mt=e.target.closest("[data-mtoggle]");

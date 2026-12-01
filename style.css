@@ -150,8 +150,7 @@ header .hd p{display:none}.hd h1{overflow:hidden;text-overflow:ellipsis;font-siz
 .fld.l .xclr{left:auto;right:6px}
 .fld textarea+.xclr{top:10px;transform:none}
 .fld .sin{overflow:hidden;min-height:44px;line-height:1.35}
-.srow{margin-bottom:6px}.slist{flex-basis:100%}.exs{flex-basis:100%}
-.editbox .addsent,.exs .addsent{width:auto;height:auto;border:0;background:#ececf3;color:var(--dark);border-radius:11px;padding:8px 12px;font:inherit;font-size:14px;margin-top:2px}
+.slist{flex-basis:100%}.exs{flex-basis:100%}
 .editbox .wr{margin-bottom:0}
 
 /* word cards */
@@ -193,3 +192,13 @@ header .hd p{display:none}.hd h1{overflow:hidden;text-overflow:ellipsis;font-siz
 .cdsum b{display:block;font-size:26px}.cdsum span{font-size:13px}
 .cdsum .ok{background:#d9f5e6;color:#1f7a4d}.cdsum .mid{background:#fff1d0;color:#8a5a00}.cdsum .no{background:#ffe0e3;color:#b3303b}
 .next.alt{background:#ececf3;color:var(--dark)}
+/* sentence rows: small ＋ at the left of the field; add-form bottom bar */
+.srow{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px}
+.srow .fld{flex:1;min-width:0}
+.srow .addsent,.srow .addsp{flex:none;width:40px}
+.srow .addsent{height:44px;border:0;border-radius:11px;background:#ececf3;color:var(--dark);font-size:20px;line-height:1;padding:0}
+.awsep{border:0;border-top:1px solid #dcdcea;margin:14px 0 10px}
+.awbar{display:flex;gap:8px;margin-bottom:6px}
+.awbar button{flex:1;border:0;border-radius:13px;background:#ececf3;color:var(--dark);font:inherit;font-size:15px;font-weight:700;padding:12px 6px}
+.awbar button.primary{background:var(--purple);color:#fff}
+.awbar button:disabled{opacity:.4}
