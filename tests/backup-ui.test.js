@@ -19,6 +19,7 @@ const fs=require("fs");
  const text=fs.readFileSync(await dl.path(),"utf8"); const obj=JSON.parse(text);
  const c=JSON.parse(obj.data.wqCustom)[0];
  check("the file holds the word with translation, explanation and sentences, and the pack",obj.app==="word-quest"&&c.he==="בדיקה"&&c.m==="הסבר מורחב של המילה"&&c.exs.length===2&&obj.data.wqPack==="legacy");
+ check("the file contains the group",JSON.parse(obj.data.wqGroup).name==="מילים של השבוע");
 
  // ---- save through the share sheet ----
  await page.evaluate(()=>{ window.__shared=null; navigator.canShare=()=>true; navigator.share=async d=>{ window.__shared={name:d.files[0].name,text:await d.files[0].text()}; }; });
@@ -41,9 +42,12 @@ const fs=require("fs");
  const old={pack:"raw",storage:{wqPack:"starter",wqMuted:"0",wqVoice:"old",wqCustom:[{w:"zzold",he:"ישן",m:"",ex:"A zzold word.",exs:["A zzold word."],custom:1}]}};
  let dst=await openApp(old); let p2=dst.page;
  await p2.click("[data-tab=addwords]");
- let msg=""; p2.once("dialog",d=>{ msg=d.message(); d.accept(); });
- await Promise.all([p2.waitForEvent("load"),p2.setInputFiles("#bkFile",{name:"backup.json",mimeType:"application/json",buffer:Buffer.from(text)})]);
- check("the question shows what is in the file and warns that it replaces",msg.includes("לשחזר את הגיבוי")&&msg.includes("מילים של השבוע")&&msg.includes("19 המילים המקוריות")&&msg.includes("יחליף")&&msg.includes("אי אפשר לבטל"),msg);
+ await p2.setInputFiles("#bkFile",{name:"backup.json",mimeType:"application/json",buffer:Buffer.from(text)});
+ await p2.waitForSelector(".bksheet");
+ const sheet=await p2.textContent(".bksheet");
+ check("the window shows what is in the file and writes out both choices",sheet.includes("לשחזר את הגיבוי")&&sheet.includes("מילים של השבוע")&&sheet.includes("19 המילים המקוריות")&&sheet.includes("הוספה למילים הקיימות")&&sheet.includes("יישארו בדיוק כמו שהן כאן")&&sheet.includes("החלפת הכול")&&sheet.includes("אי אפשר לבטל"),sheet);
+ check("it explains what happens to the group",sheet.includes("הקבוצה")&&sheet.includes("מילים של השבוע"),sheet);
+ await Promise.all([p2.waitForEvent("load"),p2.click("#bkRep")]);
  let st=await p2.evaluate(()=>({pack:localStorage.getItem("wqPack"),old:allWords.some(w=>w.w==="zzold"),custom:allWords.find(w=>w.w==="zzcustom"),list:!!document.querySelector("#awList"),n:allWords.length}));
  check("after restoring: the Words tab is open, the old data is gone, the added word is there with its sentences",st.pack==="legacy"&&!st.old&&st.list&&st.custom&&st.custom.exs.length===2,JSON.stringify(st));
  check("the restored list shows the added word",(await p2.textContent("#awList")).includes("zzcustom"));
@@ -55,17 +59,47 @@ const fs=require("fs");
  await p2.click("#bkPasteBtn");
  check("the paste field opens",await p2.isVisible("#bkText"));
  await p2.fill("#bkText",text);
- p2.once("dialog",d=>d.accept());
- await Promise.all([p2.waitForEvent("load"),p2.click("#bkGo")]);
+ await p2.click("#bkGo"); await p2.waitForSelector(".bksheet");
+ await Promise.all([p2.waitForEvent("load"),p2.click("#bkRep")]);
  check("pasted text restores the same data",(await p2.evaluate(()=>allWords.some(w=>w.w==="zzcustom")&&!allWords.some(w=>w.w==="zzold"))));
  await dst.close();
 
  // ---- cancel: nothing changes, no reload ----
  dst=await openApp(old); p2=dst.page; await p2.click("[data-tab=addwords]");
  await p2.evaluate(()=>{ window.__marker=1; });
- p2.once("dialog",d=>d.dismiss());
- await p2.setInputFiles("#bkFile",{name:"backup.json",mimeType:"application/json",buffer:Buffer.from(text)}); await p2.waitForTimeout(400);
- check("cancel changes nothing and does not reload",await p2.evaluate(()=>window.__marker===1&&localStorage.getItem("wqVoice")==="old"&&allWords.some(w=>w.w==="zzold")));
+ const openSheet=()=>p2.setInputFiles("#bkFile",{name:"backup.json",mimeType:"application/json",buffer:Buffer.from(text)});
+ const untouched=()=>p2.evaluate(()=>window.__marker===1&&localStorage.getItem("wqVoice")==="old"&&allWords.some(w=>w.w==="zzold")&&!allWords.some(w=>w.w==="zzcustom"));
+ await openSheet(); await p2.waitForSelector(".bksheet");
+ await p2.click("#bkNo");
+ check("the cancel button closes the window, changes nothing and does not reload",(await p2.$(".bksheet"))===null&&await untouched());
+ await openSheet(); await p2.waitForSelector(".bksheet");
+ await p2.keyboard.press("Escape");
+ check("Escape closes the window and changes nothing",(await p2.$(".bksheet"))===null&&await untouched());
+ await openSheet(); await p2.waitForSelector(".bksheet");
+ await p2.mouse.click(5,5);
+ check("a tap on the dark area outside the panel closes the window and changes nothing",(await p2.$(".bksheet"))===null&&await untouched());
+
+ // ---- add instead of replace: the device keeps its own words, settings and set, and gets the new words ----
+ const addDev=await openApp(old); const p3=addDev.page; await p3.click("[data-tab=addwords]");
+ await p3.setInputFiles("#bkFile",{name:"backup.json",mimeType:"application/json",buffer:Buffer.from(text)});
+ await p3.waitForSelector(".bksheet");
+ await Promise.all([p3.waitForEvent("load"),p3.click("#bkAdd")]);
+ const ad=await p3.evaluate(()=>({old:allWords.some(w=>w.w==="zzold"),custom:allWords.find(w=>w.w==="zzcustom"),pack:localStorage.getItem("wqPack"),voice:localStorage.getItem("wqVoice"),tab:localStorage.getItem("wqTab")}));
+ check("adding keeps this device's own word and brings in the backup's word with its sentences",ad.old&&ad.custom&&ad.custom.exs.length===2,JSON.stringify(ad));
+ check("adding keeps this device's word set and settings",ad.pack==="starter"&&ad.voice==="old",JSON.stringify(ad));
+ check("adding opens the Words tab",ad.tab==="addwords"&&await p3.evaluate(()=>!!document.querySelector("#awList")));
+ check("no page errors after adding",addDev.errors.length===0,addDev.errors.join("|"));
+ await addDev.close();
+
+ // ---- nothing to add: a backup of the device itself ----
+ const selfDev=await openApp(old); const p4=selfDev.page; await p4.click("[data-tab=addwords]");
+ const selfText=JSON.stringify(await p4.evaluate(()=>buildBackup()));
+ await p4.click("#bkPasteBtn"); await p4.fill("#bkText",selfText); await p4.click("#bkGo");
+ await p4.waitForSelector(".bksheet");
+ check("when the backup has no new words the add button is greyed out and the window says so",await p4.isDisabled("#bkAdd")&&(await p4.textContent(".bksheet")).includes("אין מה להוסיף"));
+ await p4.click("#bkNo");
+ check("closing it leaves no window",(await p4.$(".bksheet"))===null&&selfDev.errors.length===0,selfDev.errors.join("|"));
+ await selfDev.close();
 
  // ---- a wrong file: a message, nothing changes ----
  let alertMsg=""; p2.once("dialog",d=>{ alertMsg=d.message(); d.accept(); });

@@ -116,22 +116,47 @@ async function saveBackupFile(){
  return "downloaded";
 }
 
-// asks, then replaces what is on this device and reloads. false = nothing changed
+// ---- the question after a file/text was chosen: add to what is here, or replace everything ----
+function closeSheet(){ document.querySelectorAll(".bksheet").forEach(x=>x.remove()); }
 function askRestore(text){
+ closeSheet();
  const r=parseBackup(text);
  if(!r.ok){ alert(r.error); return false; }
- const s=r.summary;
- const base=s.pack==="legacy"?"\nמילות הבסיס: 19 המילים המקוריות.":s.pack==="starter"?"\nמילות הבסיס: 10 מילות ההתחלה.":"";
- const msg=`לשחזר את הגיבוי?\nבגיבוי: ${s.added} מילים שהוספת, ${s.edited} מילים שערכת, התקדמות ב-${s.progress} מילים${s.group?`, הקבוצה "${s.group}"`:""}.${base}\nזה יחליף את כל מה שנשמר במכשיר הזה עכשיו. אי אפשר לבטל.`;
- if(!confirm(msg)) return false;
- if(!restoreBackup(r.data)){ alert("השחזור נכשל, ושום דבר לא השתנה."); return false; }
- location.reload();
+ const s=r.summary, plan=mergePlan(r.data), g=groupToAdopt(r.data,plan.fresh);
+ const base=s.pack==="legacy"?"<br>מילות הבסיס בגיבוי: 19 המילים המקוריות.":s.pack==="starter"?"<br>מילות הבסיס בגיבוי: 10 מילות ההתחלה.":"";
+ const groupLine=!s.group?"אין קבוצה בגיבוי."
+  :g?`הקבוצה "${s.group}" מהגיבוי תתווסף.`
+  :group?`הקבוצה "${s.group}" מהגיבוי לא תתווסף, כי יש כאן כבר קבוצה ("${group.name}"). אפשר לשמור רק קבוצה אחת.`
+  :`הקבוצה "${s.group}" מהגיבוי לא תתווסף, כי חסרות בה מילים.`;
+ const addInfo=plan.fresh.length
+  ?`<p>שום דבר שיש כאן לא נמחק:</p><ul>
+    <li>${plan.fresh.length} מילים מהגיבוי שאין כאן יתווספו, עם התרגום, ההסבר, המשפטים וההתקדמות שלהן. מילים של המשחק שמופיעות בגיבוי יתווספו כמילים רגילות, שאפשר לערוך ולמחוק.</li>
+    <li>${plan.same} מילים שכבר יש כאן יישארו בדיוק כמו שהן כאן, כולל ההתקדמות שלהן.</li>
+    <li>מילים שנמחקו בגיבוי לא יתווספו. מילים שסומנו שם כידועות יתווספו כידועות.</li>
+    <li>${escHtml(groupLine)}</li>
+    <li>ההגדרות (קול, מהירות, השתקה) ומילות הבסיס נשארים כמו שהם כאן.</li></ul>`
+  :`<p>אין בגיבוי מילים שחסרות כאן, אז אין מה להוסיף.</p>`;
+ const d=document.createElement("div"); d.className="bksheet";
+ d.innerHTML=`<div class="bkpanel" role="dialog" aria-modal="true" aria-labelledby="bkQ">
+  <h3 id="bkQ">לשחזר את הגיבוי?</h3>
+  <p class="bkin">בגיבוי: ${s.added} מילים שהוספת, ${s.edited} מילים שערכת, התקדמות ב-${s.progress} מילים${s.group?`, הקבוצה "${escHtml(s.group)}"`:""}.${base}</p>
+  <div class="bkopt"><button type="button" id="bkAdd" class="primary"${plan.fresh.length?"":" disabled"}>➕ הוספה למילים הקיימות</button>${addInfo}</div>
+  <div class="bkopt"><button type="button" id="bkRep" class="danger">♻️ החלפת הכול</button>
+   <p>מתאים למעבר למכשיר או לכתובת חדשים. כל מה שנשמר במכשיר הזה יימחק ויוחלף בגיבוי: מילים, עריכות, הקבוצה, ההתקדמות וההגדרות. אי אפשר לבטל.</p></div>
+  <button type="button" id="bkNo">ביטול</button></div>`;
+ d.onclick=e=>{ if(e.target===d) closeSheet(); };
+ d.addEventListener("keydown",e=>{ if(e.key==="Escape") closeSheet(); });
+ document.body.appendChild(d);
+ $("bkAdd").onclick=()=>{ closeSheet(); if(mergeBackup(r.data)) location.reload(); else alert("ההוספה נכשלה, ושום דבר לא השתנה."); };
+ $("bkRep").onclick=()=>{ closeSheet(); if(restoreBackup(r.data)) location.reload(); else alert("השחזור נכשל, ושום דבר לא השתנה."); };
+ $("bkNo").onclick=closeSheet;
+ $("bkNo").focus();
  return true;
 }
 
 function backupBoxHtml(){
  return `<div class="bkbox"><h4>💾 גיבוי והעברה למכשיר אחר</h4>
-  <p class="tip">שומר בקובץ אחד את כל מה שבמכשיר הזה: מילים שהוספת (עם תרגום, הסבר מורחב ומשפטים), עריכות, הקבוצה, ההתקדמות וההגדרות. אפשר לשחזר אותו במכשיר אחר או בכתובת חדשה של המשחק. השחזור מחליף את כל מה שנשמר במכשיר שעליו משחזרים.</p>
+  <p class="tip">שומר בקובץ אחד את כל מה שבמכשיר הזה: מילים שהוספת (עם תרגום, הסבר מורחב ומשפטים), עריכות, הקבוצה, ההתקדמות וההגדרות. אפשר לשחזר אותו במכשיר אחר או בכתובת חדשה של המשחק. בשחזור שואלים אם להוסיף למילים הקיימות או להחליף הכול.</p>
   <div class="tools"><button type="button" id="bkSave">📤 שמירת גיבוי</button><button type="button" id="bkCopy">📋 העתקה כטקסט</button></div>
   <div class="tools"><label class="bkfile">📥 שחזור מקובץ<input type="file" id="bkFile" accept=".json,application/json,text/plain"></label><button type="button" id="bkPasteBtn">📝 שחזור מטקסט</button></div>
   <div id="bkPaste" hidden><textarea id="bkText" rows="4" dir="ltr" aria-label="טקסט הגיבוי" placeholder="הדביקו כאן את הטקסט של הגיבוי"></textarea><button type="button" id="bkGo">שחזור</button></div>

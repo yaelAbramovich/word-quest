@@ -226,3 +226,11 @@ header .hd p{display:none}.hd h1{overflow:hidden;text-overflow:ellipsis;font-siz
 .bkbox textarea{display:block;width:100%;box-sizing:border-box;font:13px/1.4 ui-monospace,Menlo,monospace;border:2px solid #e3e3ee;border-radius:11px;padding:10px;margin:6px 0;background:#fff;color:var(--dark);resize:vertical}
 .bkbox #bkGo{display:block;width:100%;border:0;border-radius:12px;background:var(--purple);color:#fff;font:inherit;font-weight:700;font-size:15px;padding:12px}
 .bkbox textarea:placeholder-shown{direction:rtl}
+/* import choice window */
+.bksheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(34,34,59,.5)}
+.bkpanel{box-sizing:border-box;width:min(100%,560px);max-height:92vh;overflow:auto;background:#fff;color:var(--dark);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.bkpanel h3{margin:0 0 6px;font-size:18px}.bkpanel p,.bkpanel li{font-size:14px;line-height:1.5;overflow-wrap:anywhere}.bkpanel p{margin:6px 0}.bkpanel ul{margin:4px 0 0;padding-inline-start:20px}.bkpanel li{margin:3px 0}
+.bkin{color:var(--muted)}
+.bkopt{border:2px solid #e3e3ee;border-radius:14px;padding:10px;margin:10px 0}
+.bkpanel button{display:block;width:100%;border:0;border-radius:12px;font:inherit;font-weight:700;font-size:15px;padding:12px;background:#ececf3;color:var(--dark)}
+.bkpanel button.primary{background:var(--purple);color:#fff}.bkpanel button.danger{background:#f3c9ce;color:#9b2c36}.bkpanel button:disabled{opacity:.45}
