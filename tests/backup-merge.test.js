@@ -80,6 +80,15 @@ const {openApp,check,done,starterNames}=require("./helpers");
   return {res,custom:JSON.parse(localStorage.getItem("wqCustom")).map(w=>w.w),stats:Object.keys(JSON.parse(localStorage.getItem("wqStats")))};
  },{x:data,e0});
  check("a failed add returns false and leaves the device as it was",rb.res===false&&rb.custom.join()==="zzold,zzcustom"&&rb.stats.join()==="zzcustom",JSON.stringify(rb));
+ // all or nothing, also when the LAST write fails after everything else was already written
+ const rb2=await p.evaluate(x=>{
+  const before=JSON.stringify(buildBackup().data);
+  const orig=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(k,v){ if(k==="wqTab"&&v==="addwords") throw new Error("full"); return orig.call(this,k,v); };
+  let res; try{ res=mergeBackup(x); } finally { Storage.prototype.setItem=orig; }
+  return {res,same:JSON.stringify(buildBackup().data)===before};
+ },data);
+ check("a failure on the very last write also leaves the device exactly as it was",rb2.res===false&&rb2.same===true,JSON.stringify(rb2));
  check("no page errors",d.errors.length===0,d.errors.join("|"));
  await d.close();
  done();
