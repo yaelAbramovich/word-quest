@@ -31,7 +31,7 @@
 
 ## What the user must do (outside the code)
 
-1. Create the Firebase project with their Google account, switch to the pay-as-you-go (Blaze) plan, add a card, set a budget alert of $1–$5. (Needed from Step 1; I guide step by step.)
+1. Create the Firebase project with their Google account (free, no card; Analytics off; the project ID becomes the address `<id>.web.app` and cannot be changed). Needed for Step 1. The pay-as-you-go (Blaze) plan, the card and a $1–$5 budget alert are needed only at Step 3, because Hosting and sign-in run on the free plan but server code (Cloud Functions) does not. I guide step by step.
 2. Run `firebase login` once in their own Terminal (Step 1).
 3. Give family names and emails (Step 2).
 4. Create a new Anthropic key and store it with a command (Step 3). Delete the key that was pasted in chat earlier, in the Anthropic Console.
