@@ -44,6 +44,60 @@ function restoreBackup(data){
  catch(e){ try{ put(old); }catch(x){} return false; }
 }
 
+// ---- "add to existing": bring in only the words this device does not have, and leave everything else as it is ----
+// the words a backup holds: its own built-in set (minus what it deleted, with its edits) plus the words added by hand
+function backupWords(data){
+ const j=(k,d)=>{ try{ const v=JSON.parse(data[k]); return v==null?d:v; }catch(e){ return d; } };
+ const list=k=>{ const v=j(k,[]); return Array.isArray(v)?v:[]; };
+ const deleted=new Set(list("wqDeleted")), edits=j("wqEdits",{}), seen=new Set(), out=[];
+ const add=w=>{ const key=String(w.w).trim().toLowerCase(); if(!key||seen.has(key)) return; seen.add(key); out.push(w); };
+ (data.wqPack==="legacy"?legacyWords:starterWords).forEach(b=>{
+  if(deleted.has(b.w)) return;
+  const w={w:b.w,he:b.he,m:b.m||"",exs:b.exs||(b.ex?[b.ex]:[])}, o=edits&&edits[b.w];
+  if(o){ if(o.he) w.he=o.he; if(o.m!==undefined) w.m=o.m; if(o.exs) w.exs=o.exs; }
+  add(w);
+ });
+ list("wqCustom").forEach(c=>{ if(c&&typeof c.w==="string") add({w:c.w,he:c.he||"",m:c.m||"",exs:c.exs||(c.ex?[c.ex]:[])}); });
+ return out;
+}
+// which words of the backup are new here, and how many are already here (same spelling, capitals ignored; removed words count as here)
+function mergePlan(data){
+ const have=new Set(allWords.map(w=>w.w.trim().toLowerCase()));
+ const incoming=backupWords(data), fresh=incoming.filter(w=>!have.has(w.w.trim().toLowerCase()));
+ return {fresh,same:incoming.length-fresh.length};
+}
+// the game keeps ONE group: the backup's group comes along only when this device has none and enough of its words will be here
+function groupToAdopt(data,fresh){
+ if(group) return null;
+ let g; try{ g=JSON.parse(data.wqGroup); }catch(e){ return null; }
+ if(!g||typeof g.name!=="string"||!Array.isArray(g.words)) return null;
+ const here=new Set([...allWords.map(w=>w.w),...fresh.map(w=>w.w)]), ws=g.words.filter(n=>here.has(n));
+ return ws.length>=GROUP_MIN?{name:g.name,words:ws}:null;
+}
+// all or nothing, like restoreBackup
+function mergeBackup(data){
+ const old=buildBackup().data;
+ const put=d=>{ wqKeys().forEach(k=>localStorage.removeItem(k)); Object.entries(d).forEach(([k,v])=>localStorage.setItem(k,v)); };
+ const j=(src,k,d)=>{ try{ const v=JSON.parse(src[k]); return v==null?d:v; }catch(e){ return d; } };
+ try{
+  const {fresh}=mergePlan(data), names=new Set(fresh.map(w=>w.w));
+  const custom=j(old,"wqCustom",[]); fresh.forEach(w=>custom.push({w:w.w,he:w.he,m:w.m,ex:w.exs[0]||"",exs:w.exs,custom:1}));
+  localStorage.setItem("wqCustom",JSON.stringify(custom));
+  ["wqStats","wqTotals","wqMistakes","wqCards"].forEach(k=>{      // progress, per word: only for the new words
+   const mine=j(old,k,{}), theirs=j(data,k,{});
+   Object.keys(theirs).forEach(n=>{ if(names.has(n)) mine[n]=theirs[n]; });
+   localStorage.setItem(k,JSON.stringify(mine));
+  });
+  ["wqLearned","wqHidden"].forEach(k=>{                            // lists of words: only the new ones
+   const mine=j(old,k,[]); j(data,k,[]).forEach(n=>{ if(names.has(n)&&!mine.includes(n)) mine.push(n); });
+   localStorage.setItem(k,JSON.stringify(mine));
+  });
+  const g=groupToAdopt(data,fresh); if(g) localStorage.setItem("wqGroup",JSON.stringify(g));
+  localStorage.setItem("wqTab","addwords");
+  return true;
+ }catch(e){ try{ put(old); }catch(x){} return false; }
+}
+
 // ---- the box in the Words tab ----
 const backupName=()=>`word-quest-backup-${new Date().toISOString().slice(0,10)}.json`;
 const backupText=()=>JSON.stringify(buildBackup(),null,1);

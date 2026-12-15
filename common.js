@@ -18,6 +18,7 @@ const S={
 // Which built-in words does this device get? Decided once and remembered (wqPack):
 // people who already used the app keep their original 19 words (legacy); a brand-new device gets the 10 starter words.
 const EXISTING_USER_KEYS=["wqTab","wqStats","wqCustom","wqHidden","wqCards","wqEdits"];
+const starterWords=words.map(w=>({...w}));   // the 10 starter words, kept because a legacy device replaces `words` below (backup.js needs both sets)
 let pack=store.get("wqPack","");
 if(!pack){ pack=EXISTING_USER_KEYS.some(k=>store.get(k,null)!==null)?"legacy":"starter"; store.set("wqPack",pack); }
 if(pack==="legacy") words.splice(0,words.length,...legacyWords);
