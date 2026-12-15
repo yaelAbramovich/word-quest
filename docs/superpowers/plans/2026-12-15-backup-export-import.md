@@ -14,7 +14,7 @@
 
 - Everything the user sees is **Hebrew, right to left**. Use noun-style labels (no gendered verbs) for new buttons.
 - Backup covers **every `localStorage` key that starts with `wq`**, stored as the exact raw text. Never include other keys.
-- **Import replaces** what is on the device (it does not merge). It always asks first (`confirm`) and shows what is in the file. It must be all-or-nothing: if writing fails halfway, the old data is put back.
+- **Import always asks which mode** (added by the user after Tasks 1-2; see Tasks 3-4): **add to existing** (keeps everything on the device, brings in only the words it does not have) or **replace everything**. The question is a real window that WRITES OUT the rules of each mode in Hebrew, so the user understands what will happen. Both modes are all-or-nothing: if writing fails halfway, the old data is put back.
 - The file name is `word-quest-backup-YYYY-MM-DD.json`. File format: `{"app":"word-quest","version":1,"saved":"<ISO date>","data":{"<key>":"<raw text>",…}}`.
 - After a successful restore the page reloads and opens the Words tab (`wqTab` = `addwords`).
 - Ways to save: share sheet (iPhone: Save to Files / WhatsApp) → fallback download → "copy as text". Ways to restore: pick a file → paste text.
@@ -404,6 +404,323 @@ Also add `backup.js` to the code-structure list (section "מבנה הקוד") in
 ```bash
 git add backup.js addwords.js style.css README.md tests/backup-ui.test.js
 git commit -m "Words tab: backup box (save as file or text, restore from file or text)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+```
+
+---
+
+## Added after review: import asks "add to existing" or "replace everything" (Tasks 3 and 4)
+
+The user's request: "Importing should ask if the user wants to replace all words or adding to the existing ones. It is very important." and "write these rules down when importing and choosing adding, so the user will understand what is going to happen" and "make sure my backup saves also groups". The game keeps ONE group at a time (`group`, stored in `wqGroup`); it is already part of every backup, and Task 3 adds an explicit test.
+
+**Rules of "add to existing" (agreed with the user):**
+1. Words of the backup that are not on this device are added, with translation, extended explanation, sentences and progress (stats, totals, mistakes, cards, learned). Built-in words of the backup's own set (19 original or 10 starter, minus the ones it deleted, with its edits applied) that this device lacks are added as ordinary words (`custom:1`).
+2. Words already on this device (same English spelling, ignoring capitals, counting removed/"known" words too) stay exactly as they are here, including their progress.
+3. Words the backup deleted are not added. Words the backup marked as removed/known (`wqHidden`) are added as removed/known.
+4. The group: if this device has no group, the backup's group comes along (only when at least `GROUP_MIN` of its words will exist here); if this device has a group it stays and the backup's group is not added (only one group is possible).
+5. Settings (voice, speed, mute, filters, scopes), the built-in word set (`wqPack`) and the device's own group stay as they are here.
+
+### Task 3: "Add to existing" logic + tests
+
+**Files:**
+- Modify: `common.js` (one line: keep a copy of the 10 starter words, because a legacy device overwrites `words`)
+- Modify: `backup.js` (append logic)
+- Create: `tests/backup-merge.test.js`
+
+**Interfaces:**
+- Consumes: globals `allWords`, `group`, `GROUP_MIN`, `legacyWords`, `starterWords` (new), and Task 1 functions `buildBackup`, `wqKeys`.
+- Produces: `backupWords(data): {w,he,m,exs}[]`, `mergePlan(data): {fresh:{w,he,m,exs}[], same:number}`, `groupToAdopt(data,fresh): {name,words}|null`, `mergeBackup(data): boolean`.
+
+- [ ] **Step 1: Keep the starter words (common.js)**
+
+Insert one line directly above `let pack=store.get("wqPack","");` (currently line 21 of `common.js`):
+
+```js
+const starterWords=words.map(w=>({...w}));   // the 10 starter words, kept because a legacy device replaces `words` below (backup.js needs both sets)
+```
+
+- [ ] **Step 2: Write the failing test `tests/backup-merge.test.js`**
+
+```js
+const {openApp,check,done,starterNames}=require("./helpers");
+(async()=>{
+ const probe=await openApp(); const names=probe.names; await probe.close();
+ const starter=starterNames();
+ const notStarter=names.filter(n=>!starter.includes(n));
+ check("the test setup: 19 original words, at least 8 of them not starter words",names.length===19&&notStarter.length>=8,String(notStarter.length));
+ const e0=notStarter[0], del=notStarter[1], rem=notStarter.slice(2,4), grp=notStarter.slice(4,8);
+
+ // ---- the backup: an old phone with the 19 original words ----
+ const srcCustom={w:"zzcustom",he:"בדיקה",m:"הסבר מהגיבוי",ex:"A zzcustom test.",exs:["A zzcustom test.","Another zzcustom sentence."],custom:1};
+ const src=await openApp({storage:{
+  wqCustom:[srcCustom],wqEdits:{[e0]:{he:"שונה",m:"הסבר שונה",exs:["I edited this."]}},wqDeleted:[del],wqHidden:rem,
+  wqGroup:{name:"מילים של השבוע",words:grp},wqMuted:"1",wqVoice:"x",
+  wqStats:{[e0]:[[1,"2026-11-01"]],zzcustom:[[1,"2026-11-01"]],[rem[0]]:[[1,"2026-11-01"]]},
+  wqTotals:{[e0]:{s:1,m:0,h:0}},wqCards:{[e0]:{b:2,d:9,l:3}},wqLearned:[e0],wqMistakes:{[e0]:2}}});
+ const data=await src.page.evaluate(()=>buildBackup().data);
+ check("the backup keeps the group (name and words)",(()=>{ const g=JSON.parse(data.wqGroup); return g.name==="מילים של השבוע"&&JSON.stringify(g.words)===JSON.stringify(grp); })());
+ await src.close();
+
+ // ---- a new device: 10 starter words + its own words ----
+ const devCustom={w:"zzcustom",he:"במכשיר",m:"הסבר במכשיר",ex:"A device sentence.",exs:["A device sentence."],custom:1};
+ const oldWord={w:"zzold",he:"ישן",m:"",ex:"A zzold word.",exs:["A zzold word."],custom:1};
+ const dest=(extra={},custom=devCustom)=>openApp({pack:"raw",storage:Object.assign({wqPack:"starter",wqMuted:"0",wqVoice:"old",wqCustom:[oldWord,custom],wqStats:{zzcustom:[[0,"2026-11-02"]]}},extra)});
+
+ // the plan: which words are new here?
+ let d=await dest(); let p=d.page;
+ const incoming=names.filter(n=>n!==del).concat("zzcustom");
+ const here=new Set([...starter,"zzold","zzcustom"]);
+ const wantFresh=incoming.filter(n=>!here.has(n)).sort();
+ const plan=await p.evaluate(x=>{ const r=mergePlan(x); return {fresh:r.fresh.map(w=>w.w).sort(),same:r.same}; },data);
+ check("the plan lists exactly the words this device does not have",JSON.stringify(plan.fresh)===JSON.stringify(wantFresh)&&plan.same===incoming.length-wantFresh.length,JSON.stringify(plan));
+ check("a word the backup deleted is not in the plan",!plan.fresh.includes(del));
+ check("the 10 starter words are known here, so a backup with them adds nothing for them",starter.every(n=>!plan.fresh.includes(n)));
+
+ // add
+ check("mergeBackup returns true",await p.evaluate(x=>mergeBackup(x),data)===true);
+ await p.reload();
+ const a=await p.evaluate(({e0,del,rem,grp})=>{
+  const w=n=>allWords.find(x=>x.w===n);
+  return {pack:localStorage.getItem("wqPack"),tab:localStorage.getItem("wqTab"),n:allWords.length,old:!!w("zzold"),dev:w("zzcustom"),e0:w(e0),del:!!w(del),
+   rem:rem.map(n=>!!w(n)&&hidden.has(n)),group:group&&group.name,gw:group&&group.words,muted,voice:localStorage.getItem("wqVoice"),
+   stE0:S.stats[e0],stZ:S.stats.zzcustom,card:S.cards[e0],learned:S.learned.has(e0),mist:S.mistakes[e0],tot:S.totals[e0]};
+ },{e0,del,rem,grp});
+ check("this device keeps its own set and its own words",a.pack==="starter"&&a.old&&a.n===12+wantFresh.length,JSON.stringify([a.pack,a.old,a.n,12+wantFresh.length]));
+ check("a word that exists on both keeps THIS device's version",a.dev&&a.dev.m==="הסבר במכשיר"&&a.dev.exs.length===1,JSON.stringify(a.dev));
+ check("a new word comes in as an ordinary word, with the backup's edits applied",a.e0&&a.e0.custom&&a.e0.he==="שונה"&&a.e0.m==="הסבר שונה"&&a.e0.exs[0]==="I edited this.",JSON.stringify(a.e0));
+ check("a word the backup deleted does not come in",a.del===false);
+ check("words the backup marked as removed come in as removed",a.rem.every(Boolean),JSON.stringify(a.rem));
+ check("progress of a new word comes along (stats, cards, totals, mistakes, learned)",JSON.stringify(a.stE0)===JSON.stringify([[1,"2026-11-01"]])&&a.card&&a.card.b===2&&a.learned===true&&a.mist===2&&a.tot&&a.tot.s===1,JSON.stringify([a.stE0,a.card,a.learned,a.mist,a.tot]));
+ check("progress of a word that exists on both stays as on this device",a.stZ&&a.stZ[0][0]===0,JSON.stringify(a.stZ));
+ check("this device had no group, so the backup's group comes along",a.group==="מילים של השבוע"&&JSON.stringify(a.gw)===JSON.stringify(grp),JSON.stringify([a.group,a.gw]));
+ check("settings stay as on this device",a.muted===false&&a.voice==="old");
+ check("the Words tab is opened",a.tab==="addwords");
+ check("no page errors",d.errors.length===0,d.errors.join("|"));
+ await d.close();
+
+ // a device that already has a group keeps it
+ d=await dest({wqGroup:{name:"קבוצה כאן",words:starter.slice(0,4)}}); p=d.page;
+ await p.evaluate(x=>mergeBackup(x),data); await p.reload();
+ const g2=await p.evaluate(()=>({name:group&&group.name,words:group&&group.words}));
+ check("a device with its own group keeps it (only one group is possible)",g2.name==="קבוצה כאן"&&JSON.stringify(g2.words)===JSON.stringify(starter.slice(0,4)),JSON.stringify(g2));
+ await d.close();
+
+ // same spelling with other capital letters counts as the same word
+ d=await dest({},Object.assign({},devCustom,{w:"ZzCustom"})); p=d.page;
+ const plan2=await p.evaluate(x=>mergePlan(x).fresh.map(w=>w.w),data);
+ check("words are matched ignoring capital letters",!plan2.includes("zzcustom"),JSON.stringify(plan2));
+ await d.close();
+
+ // nothing to add: a backup of the device itself
+ d=await dest(); p=d.page;
+ const self=await p.evaluate(()=>mergePlan(buildBackup().data));
+ check("a backup of the device itself has nothing to add",self.fresh.length===0&&self.same===12,JSON.stringify(self));
+
+ // all or nothing
+ const rb=await p.evaluate(({x,e0})=>{
+  const orig=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(k,v){ if(k==="wqCustom"&&String(v).includes(e0)) throw new Error("full"); return orig.call(this,k,v); };
+  let res; try{ res=mergeBackup(x); } finally { Storage.prototype.setItem=orig; }
+  return {res,custom:JSON.parse(localStorage.getItem("wqCustom")).map(w=>w.w),stats:Object.keys(JSON.parse(localStorage.getItem("wqStats")))};
+ },{x:data,e0});
+ check("a failed add returns false and leaves the device as it was",rb.res===false&&rb.custom.join()==="zzold,zzcustom"&&rb.stats.join()==="zzcustom",JSON.stringify(rb));
+ check("no page errors",d.errors.length===0,d.errors.join("|"));
+ await d.close();
+ done();
+})();
+```
+
+- [ ] **Step 3: Run it to verify it fails**
+
+Run: `node tests/backup-merge.test.js` → FAIL (`mergePlan is not defined`).
+
+- [ ] **Step 4: Append the logic to `backup.js`** (after `restoreBackup`, before the UI part)
+
+```js
+
+// ---- "add to existing": bring in only the words this device does not have, and leave everything else as it is ----
+// the words a backup holds: its own built-in set (minus what it deleted, with its edits) plus the words added by hand
+function backupWords(data){
+ const j=(k,d)=>{ try{ const v=JSON.parse(data[k]); return v==null?d:v; }catch(e){ return d; } };
+ const list=k=>{ const v=j(k,[]); return Array.isArray(v)?v:[]; };
+ const deleted=new Set(list("wqDeleted")), edits=j("wqEdits",{}), seen=new Set(), out=[];
+ const add=w=>{ const key=String(w.w).trim().toLowerCase(); if(!key||seen.has(key)) return; seen.add(key); out.push(w); };
+ (data.wqPack==="legacy"?legacyWords:starterWords).forEach(b=>{
+  if(deleted.has(b.w)) return;
+  const w={w:b.w,he:b.he,m:b.m||"",exs:b.exs||(b.ex?[b.ex]:[])}, o=edits&&edits[b.w];
+  if(o){ if(o.he) w.he=o.he; if(o.m!==undefined) w.m=o.m; if(o.exs) w.exs=o.exs; }
+  add(w);
+ });
+ list("wqCustom").forEach(c=>{ if(c&&typeof c.w==="string") add({w:c.w,he:c.he||"",m:c.m||"",exs:c.exs||(c.ex?[c.ex]:[])}); });
+ return out;
+}
+// which words of the backup are new here, and how many are already here (same spelling, capitals ignored; removed words count as here)
+function mergePlan(data){
+ const have=new Set(allWords.map(w=>w.w.trim().toLowerCase()));
+ const incoming=backupWords(data), fresh=incoming.filter(w=>!have.has(w.w.trim().toLowerCase()));
+ return {fresh,same:incoming.length-fresh.length};
+}
+// the game keeps ONE group: the backup's group comes along only when this device has none and enough of its words will be here
+function groupToAdopt(data,fresh){
+ if(group) return null;
+ let g; try{ g=JSON.parse(data.wqGroup); }catch(e){ return null; }
+ if(!g||typeof g.name!=="string"||!Array.isArray(g.words)) return null;
+ const here=new Set([...allWords.map(w=>w.w),...fresh.map(w=>w.w)]), ws=g.words.filter(n=>here.has(n));
+ return ws.length>=GROUP_MIN?{name:g.name,words:ws}:null;
+}
+// all or nothing, like restoreBackup
+function mergeBackup(data){
+ const old=buildBackup().data;
+ const put=d=>{ wqKeys().forEach(k=>localStorage.removeItem(k)); Object.entries(d).forEach(([k,v])=>localStorage.setItem(k,v)); };
+ const j=(src,k,d)=>{ try{ const v=JSON.parse(src[k]); return v==null?d:v; }catch(e){ return d; } };
+ try{
+  const {fresh}=mergePlan(data), names=new Set(fresh.map(w=>w.w));
+  const custom=j(old,"wqCustom",[]); fresh.forEach(w=>custom.push({w:w.w,he:w.he,m:w.m,ex:w.exs[0]||"",exs:w.exs,custom:1}));
+  localStorage.setItem("wqCustom",JSON.stringify(custom));
+  ["wqStats","wqTotals","wqMistakes","wqCards"].forEach(k=>{      // progress, per word: only for the new words
+   const mine=j(old,k,{}), theirs=j(data,k,{});
+   Object.keys(theirs).forEach(n=>{ if(names.has(n)) mine[n]=theirs[n]; });
+   localStorage.setItem(k,JSON.stringify(mine));
+  });
+  ["wqLearned","wqHidden"].forEach(k=>{                            // lists of words: only the new ones
+   const mine=j(old,k,[]); j(data,k,[]).forEach(n=>{ if(names.has(n)&&!mine.includes(n)) mine.push(n); });
+   localStorage.setItem(k,JSON.stringify(mine));
+  });
+  const g=groupToAdopt(data,fresh); if(g) localStorage.setItem("wqGroup",JSON.stringify(g));
+  localStorage.setItem("wqTab","addwords");
+  return true;
+ }catch(e){ try{ put(old); }catch(x){} return false; }
+}
+```
+
+- [ ] **Step 5: Run the new test and the whole suite**
+
+Run: `node tests/backup-merge.test.js` → `ALL PASS`. Run: `node tests/run.js` → `ALL TEST FILES PASS`.
+If a check fails because of how the real app behaves (not because the code is wrong), fix the test minimally and report exactly what and why.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add common.js backup.js tests/backup-merge.test.js docs/superpowers/plans/2026-12-15-backup-export-import.md
+git commit -m "Backup: logic for adding a backup's new words to a device that already has words
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+```
+
+### Task 4: The choice window (rules written out) + updated tests
+
+**Files:**
+- Modify: `backup.js` (replace `askRestore`; update the box text)
+- Modify: `style.css` (append)
+- Modify: `tests/backup-ui.test.js` (the confirm dialog is gone; use the window)
+- Modify: `README.md` (one sentence)
+
+**Interfaces:**
+- Consumes (Task 3): `mergePlan`, `groupToAdopt`, `mergeBackup`; (Task 1) `parseBackup`, `restoreBackup`; from `common.js`: `$`, `escHtml`, global `group`.
+- Produces: `askRestore(text): boolean` (true = the window was opened), `closeSheet()`.
+
+- [ ] **Step 1: Update `tests/backup-ui.test.js` first (they must fail before the code changes)**
+
+Replace each place that handled the old `confirm` with the window. Concretely:
+
+a) In the "restore from a file" block, replace the dialog handling and message check by:
+
+```js
+ await p2.setInputFiles("#bkFile",{name:"backup.json",mimeType:"application/json",buffer:Buffer.from(text)});
+ await p2.waitForSelector(".bksheet");
+ const sheet=await p2.textContent(".bksheet");
+ check("the window shows what is in the file and writes out both choices",sheet.includes("לשחזר את הגיבוי")&&sheet.includes("מילים של השבוע")&&sheet.includes("19 המילים המקוריות")&&sheet.includes("הוספה למילים הקיימות")&&sheet.includes("יישארו בדיוק כמו שהן כאן")&&sheet.includes("החלפת הכול")&&sheet.includes("אי אפשר לבטל"),sheet);
+ check("it explains what happens to the group",sheet.includes("הקבוצה")&&sheet.includes("מילים של השבוע"),sheet);
+ await Promise.all([p2.waitForEvent("load"),p2.click("#bkRep")]);
+```
+and keep the checks after it (old data gone, added word there, Words tab open).
+
+b) In the "pasted text" block: after `p2.fill("#bkText",text)` do `await p2.click("#bkGo"); await p2.waitForSelector(".bksheet"); await Promise.all([p2.waitForEvent("load"),p2.click("#bkRep")]);`.
+
+c) In the "cancel" block: open the window with `setInputFiles`, `waitForSelector(".bksheet")`, click `#bkNo`, check `.bksheet` is gone and nothing changed and no reload (`window.__marker===1`); then open it again, press `Escape` and check it closes; then open it again and click the dark area outside the panel (`p2.mouse.click(5,5)`) and check it closes.
+
+d) New block "add instead of replace": on a device built from `old` (starter pack + `zzold`), open the window with the file, click `#bkAdd`, wait for load; check `zzold` is still there AND `zzcustom` was added (with its sentences) AND `localStorage.wqPack` is still `starter` AND `localStorage.wqVoice` is still `old`.
+
+e) New block "nothing to add": on a device built from `old`, paste its own backup text (`JSON.stringify(await page.evaluate(()=>buildBackup()))`), click `#bkGo`, wait for `.bksheet`, check `await p2.isDisabled("#bkAdd")` is true and the sheet text includes `אין מה להוסיף`; then click `#bkNo`.
+
+f) In the "save as a file" block add: `check("the file contains the group",JSON.parse(obj.data.wqGroup).name==="מילים של השבוע");`
+
+The wrong-file alerts (`alert` for an invalid file or text) stay as they are.
+
+- [ ] **Step 2: Run it to verify it fails**
+
+Run: `node tests/backup-ui.test.js` → FAIL (there is no `.bksheet`).
+
+- [ ] **Step 3: Replace `askRestore` in `backup.js` with the window**
+
+```js
+// ---- the question after a file/text was chosen: add to what is here, or replace everything ----
+function closeSheet(){ document.querySelectorAll(".bksheet").forEach(x=>x.remove()); }
+function askRestore(text){
+ closeSheet();
+ const r=parseBackup(text);
+ if(!r.ok){ alert(r.error); return false; }
+ const s=r.summary, plan=mergePlan(r.data), g=groupToAdopt(r.data,plan.fresh);
+ const base=s.pack==="legacy"?"<br>מילות הבסיס בגיבוי: 19 המילים המקוריות.":s.pack==="starter"?"<br>מילות הבסיס בגיבוי: 10 מילות ההתחלה.":"";
+ const groupLine=!s.group?"אין קבוצה בגיבוי."
+  :g?`הקבוצה "${s.group}" מהגיבוי תתווסף.`
+  :group?`הקבוצה "${s.group}" מהגיבוי לא תתווסף, כי יש כאן כבר קבוצה ("${group.name}"). אפשר לשמור רק קבוצה אחת.`
+  :`הקבוצה "${s.group}" מהגיבוי לא תתווסף, כי חסרות בה מילים.`;
+ const addInfo=plan.fresh.length
+  ?`<p>שום דבר שיש כאן לא נמחק:</p><ul>
+    <li>${plan.fresh.length} מילים מהגיבוי שאין כאן יתווספו, עם התרגום, ההסבר, המשפטים וההתקדמות שלהן. מילים של המשחק שמופיעות בגיבוי יתווספו כמילים רגילות, שאפשר לערוך ולמחוק.</li>
+    <li>${plan.same} מילים שכבר יש כאן יישארו בדיוק כמו שהן כאן, כולל ההתקדמות שלהן.</li>
+    <li>מילים שנמחקו בגיבוי לא יתווספו. מילים שסומנו שם כידועות יתווספו כידועות.</li>
+    <li>${escHtml(groupLine)}</li>
+    <li>ההגדרות (קול, מהירות, השתקה) ומילות הבסיס נשארים כמו שהם כאן.</li></ul>`
+  :`<p>אין בגיבוי מילים שחסרות כאן, אז אין מה להוסיף.</p>`;
+ const d=document.createElement("div"); d.className="bksheet";
+ d.innerHTML=`<div class="bkpanel" role="dialog" aria-modal="true" aria-labelledby="bkQ">
+  <h3 id="bkQ">לשחזר את הגיבוי?</h3>
+  <p class="bkin">בגיבוי: ${s.added} מילים שהוספת, ${s.edited} מילים שערכת, התקדמות ב-${s.progress} מילים${s.group?`, הקבוצה "${escHtml(s.group)}"`:""}.${base}</p>
+  <div class="bkopt"><button type="button" id="bkAdd" class="primary"${plan.fresh.length?"":" disabled"}>➕ הוספה למילים הקיימות</button>${addInfo}</div>
+  <div class="bkopt"><button type="button" id="bkRep" class="danger">♻️ החלפת הכול</button>
+   <p>מתאים למעבר למכשיר או לכתובת חדשים. כל מה שנשמר במכשיר הזה יימחק ויוחלף בגיבוי: מילים, עריכות, הקבוצה, ההתקדמות וההגדרות. אי אפשר לבטל.</p></div>
+  <button type="button" id="bkNo">ביטול</button></div>`;
+ d.onclick=e=>{ if(e.target===d) closeSheet(); };
+ d.addEventListener("keydown",e=>{ if(e.key==="Escape") closeSheet(); });
+ document.body.appendChild(d);
+ $("bkAdd").onclick=()=>{ closeSheet(); if(mergeBackup(r.data)) location.reload(); else alert("ההוספה נכשלה, ושום דבר לא השתנה."); };
+ $("bkRep").onclick=()=>{ closeSheet(); if(restoreBackup(r.data)) location.reload(); else alert("השחזור נכשל, ושום דבר לא השתנה."); };
+ $("bkNo").onclick=closeSheet;
+ $("bkNo").focus();
+ return true;
+}
+```
+
+Also change the box's explanation sentence in `backupBoxHtml()`: replace `השחזור מחליף את כל מה שנשמר במכשיר שעליו משחזרים.` with `בשחזור שואלים אם להוסיף למילים הקיימות או להחליף הכול.`
+
+- [ ] **Step 4: Append CSS to `style.css`**
+
+```css
+/* import choice window */
+.bksheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(34,34,59,.5)}
+.bkpanel{box-sizing:border-box;width:min(100%,560px);max-height:92vh;overflow:auto;background:#fff;color:var(--dark);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.bkpanel h3{margin:0 0 6px;font-size:18px}.bkpanel p,.bkpanel li{font-size:14px;line-height:1.5}.bkpanel p{margin:6px 0}.bkpanel ul{margin:4px 0 0;padding-inline-start:20px}.bkpanel li{margin:3px 0}
+.bkin{color:var(--muted)}
+.bkopt{border:2px solid #e3e3ee;border-radius:14px;padding:10px;margin:10px 0}
+.bkpanel button{display:block;width:100%;border:0;border-radius:12px;font:inherit;font-weight:700;font-size:15px;padding:12px;background:#ececf3;color:var(--dark)}
+.bkpanel button.primary{background:var(--purple);color:#fff}.bkpanel button.danger{background:#f3c9ce;color:#9b2c36}.bkpanel button:disabled{opacity:.45}
+```
+
+- [ ] **Step 5: Run tests, then look at it**
+
+Run: `node tests/backup-ui.test.js` → `ALL PASS`; `node tests/run.js` → `ALL TEST FILES PASS`.
+Look: headless browser 390x800, open the Words tab, choose a backup with new words so both options are enabled, take a screenshot of the window into the scratchpad directory and view it. Check that it fits (scrolls inside if long), is right to left, and the three buttons are clear. Take a second screenshot of the "nothing to add" case (add button greyed out).
+
+- [ ] **Step 6: README, commit**
+
+README: in the "גיבוי והעברה" section, replace the sentence about restore replacing everything with: `בשחזור שואלים: הוספה למילים הקיימות (מביאה רק מילים שחסרות במכשיר, עם ההסבר, המשפטים וההתקדמות שלהן; מילים שכבר יש נשארות כמו שהן; הקבוצה מתווספת רק אם אין במכשיר קבוצה) או החלפת הכול. הכללים כתובים בחלון עצמו.`
+
+```bash
+git add backup.js style.css tests/backup-ui.test.js README.md
+git commit -m "Backup restore asks: add to existing words or replace everything, with the rules written in the window
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
