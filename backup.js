@@ -117,6 +117,8 @@ async function saveBackupFile(){
 }
 
 // ---- the question after a file/text was chosen: add to what is here, or replace everything ----
+// Hebrew counts: "אין מילים" / "מילה אחת" / "3 מילים"
+const bkWords=n=>n===0?"אין מילים":n===1?"מילה אחת":`${n} מילים`;
 function closeSheet(){ document.querySelectorAll(".bksheet").forEach(x=>x.remove()); }
 function askRestore(text){
  closeSheet();
@@ -130,8 +132,8 @@ function askRestore(text){
   :`הקבוצה "${s.group}" מהגיבוי לא תתווסף, כי חסרות בה מילים.`;
  const addInfo=plan.fresh.length
   ?`<p>שום דבר שיש כאן לא נמחק:</p><ul>
-    <li>${plan.fresh.length} מילים מהגיבוי שאין כאן יתווספו, עם התרגום, ההסבר, המשפטים וההתקדמות שלהן. מילים של המשחק שמופיעות בגיבוי יתווספו כמילים רגילות, שאפשר לערוך ולמחוק.</li>
-    <li>${plan.same} מילים שכבר יש כאן יישארו בדיוק כמו שהן כאן, כולל ההתקדמות שלהן.</li>
+    <li>${plan.fresh.length===1?"מילה אחת מהגיבוי שאין כאן תתווסף, עם התרגום, ההסבר, המשפטים וההתקדמות שלה.":`${plan.fresh.length} מילים מהגיבוי שאין כאן יתווספו, עם התרגום, ההסבר, המשפטים וההתקדמות שלהן.`} מילים של המשחק שמופיעות בגיבוי יתווספו כמילים רגילות, שאפשר לערוך ולמחוק.</li>
+    <li>${plan.same===0?"אף אחת מהמילים בגיבוי לא קיימת כאן. מילים שכבר יש כאן תמיד יישארו בדיוק כמו שהן כאן, כולל ההתקדמות שלהן.":plan.same===1?"מילה אחת שכבר יש כאן תישאר בדיוק כמו שהיא כאן, כולל ההתקדמות שלה.":`${plan.same} מילים שכבר יש כאן יישארו בדיוק כמו שהן כאן, כולל ההתקדמות שלהן.`}</li>
     <li>מילים שנמחקו בגיבוי לא יתווספו. מילים שסומנו שם כידועות יתווספו כידועות.</li>
     <li>${escHtml(groupLine)}</li>
     <li>ההגדרות (קול, מהירות, השתקה) ומילות הבסיס נשארים כמו שהם כאן.</li></ul>`
@@ -139,7 +141,7 @@ function askRestore(text){
  const d=document.createElement("div"); d.className="bksheet";
  d.innerHTML=`<div class="bkpanel" role="dialog" aria-modal="true" aria-labelledby="bkQ">
   <h3 id="bkQ">לשחזר את הגיבוי?</h3>
-  <p class="bkin">בגיבוי: ${s.added} מילים שהוספת, ${s.edited} מילים שערכת, התקדמות ב-${s.progress} מילים${s.group?`, הקבוצה "${escHtml(s.group)}"`:""}.${base}</p>
+  <p class="bkin">בגיבוי: ${bkWords(s.added)} שהוספת, ${bkWords(s.edited)} שערכת, ${s.progress===0?"אין התקדמות":s.progress===1?"התקדמות במילה אחת":`התקדמות ב-${s.progress} מילים`}${s.group?`, הקבוצה "${escHtml(s.group)}"`:""}.${base}</p>
   <div class="bkopt"><button type="button" id="bkAdd" class="primary"${plan.fresh.length?"":" disabled"}>➕ הוספה למילים הקיימות</button>${addInfo}</div>
   <div class="bkopt"><button type="button" id="bkRep" class="danger">♻️ החלפת הכול</button>
    <p>מתאים למעבר למכשיר או לכתובת חדשים. כל מה שנשמר במכשיר הזה יימחק ויוחלף בגיבוי: מילים, עריכות, הקבוצה, ההתקדמות וההגדרות. אי אפשר לבטל.</p></div>
