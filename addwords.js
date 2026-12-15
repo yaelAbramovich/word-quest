@@ -324,10 +324,11 @@ games.addwords={render(c){ rows=rows.filter(r=>!emptyRow(r));
  <div class="awbar"><button type="button" id="awRow">＋ הוספת מילה חדשה</button><button type="button" id="awSave" class="primary" disabled>💾 שמירה</button></div>
  </details>
  <div id="awList"></div>
+ ${backupBoxHtml()}
  <div class="resetbox"><h4>↩ חזרה לברירת מחדל</h4>
   <p class="tip">מוחק את כל מה ששמרת במכשיר הזה (מילים שהוספת, עריכות, מילים שמחקת או הסרת, הקבוצה, ההתקדמות וההגדרות) ומחזיר את 10 מילות ברירת המחדל. אי אפשר לבטל.</p>
   <button type="button" id="awDefault">↩ חזרה לברירת מחדל</button></div>`;
- fillVoices(); markRate();
+ fillVoices(); markRate(); wireBackupBox();
  $("awDefault").onclick=()=>{
   if(confirm("לחזור לברירת המחדל?\nזה ימחק הכל: מילים שהוספת, עריכות של משמעויות ומשפטים, מילים שמחקת או הסרת, הקבוצה, כל ההתקדמות וההגדרות (קול, מהירות, השתקה).\nיוצגו שוב רק 10 מילות ברירת המחדל. אי אפשר לבטל.")) resetToDefault();
  };
