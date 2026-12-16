@@ -8,7 +8,9 @@
  const isFirebaseHost=h=>HOSTS.includes(h);
  const available=()=>window.WQ_ACCOUNT_FORCE===true||isFirebaseHost(location.hostname);   // WQ_ACCOUNT_FORCE: tests only
 
- let auth=null, user=null, connecting=null, sheet=null;
+ const SLOW=window.WQ_ACCOUNT_SLOW_MS||12000;   // how long we wait for Firebase before giving up (WQ_ACCOUNT_SLOW_MS: tests only)
+
+ let auth=null, user=null, connecting=null, sheet=null, waiting=false;   // waiting: the button is still finding out who is signed in
 
  // ---- loading Firebase (the library files, then the project config) ----
  function loadScript(src){
@@ -28,11 +30,11 @@
    connecting=loadSdk().then(()=>new Promise(ok=>{
     auth=window.firebase.auth(); auth.languageCode="he";
     auth.onAuthStateChanged(u=>{
-     user=u||null; paint();
+     user=u||null; waiting=false; paint();
      if(sheet&&sheet.dataset.view==="me"&&!user) show("in");
      ok();
     });
-   })).catch(x=>{ connecting=null; throw x; });
+   })).catch(x=>{ connecting=null; waiting=false; paint(); throw x; });
   }
   return connecting;
  }
@@ -40,8 +42,9 @@
  // ---- the person button in the header ----
  function paint(){
   const b=document.getElementById("acct"); if(!b) return;
+  b.classList.toggle("wait",waiting);   // a pulsing dot while we find out who is signed in
   b.classList.toggle("on",!!user);
-  b.setAttribute("aria-label",user?"החשבון שלי, מחוברים":"התחברות");
+  b.setAttribute("aria-label",waiting?"מתחבר…":user?"החשבון שלי, מחוברים":"התחברות");
  }
 
  // ---- texts ----
@@ -60,7 +63,17 @@
    <input id="acEmail" name="email" type="email" dir="ltr" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="name@example.com" value="${escHtml(v)}">`;
 
  // ---- the window ----
+ // The phone's keyboard covers the bottom of the screen but does not tell the page. visualViewport is the part that is really visible:
+ // keep the window inside it (so the fields and the button stay in view), and make room by hiding the long explanations.
+ function fit(){
+  const v=window.visualViewport; if(!sheet||!v) return;
+  const covered=Math.max(0,Math.round(window.innerHeight-v.height-v.offsetTop));
+  sheet.style.setProperty("--vt",Math.round(v.offsetTop)+"px");
+  sheet.style.setProperty("--kb",covered+"px");
+  sheet.classList.toggle("kb",covered>100);
+ }
  function close(){
+  if(window.visualViewport){ window.visualViewport.removeEventListener("resize",fit); window.visualViewport.removeEventListener("scroll",fit); }
   if(sheet){ sheet.remove(); sheet=null; }
   const b=document.getElementById("acct"); if(b) b.focus();
  }
@@ -69,13 +82,16 @@
   sheet=document.createElement("div"); sheet.className="bksheet acctsheet";
   sheet.onclick=e=>{ if(e.target===sheet) close(); };
   sheet.addEventListener("keydown",e=>{ if(e.key==="Escape") close(); });
+  // when a field is tapped, scroll it into view once the keyboard has finished opening
+  sheet.addEventListener("focusin",e=>{ const f=e.target; if(f&&f.tagName==="INPUT") setTimeout(()=>{ try{ f.scrollIntoView({block:"center"}); }catch(x){} },300); });
   document.body.appendChild(sheet);
+  if(window.visualViewport){ window.visualViewport.addEventListener("resize",fit); window.visualViewport.addEventListener("scroll",fit); fit(); }
   enter();
  }
  // show the right screen once Firebase is connected (or say that it could not be reached)
  function enter(){
   show("loading");
-  const slow=new Promise((_,bad)=>setTimeout(()=>bad(new Error("too slow")),12000));
+  const slow=new Promise((_,bad)=>setTimeout(()=>bad(new Error("too slow")),SLOW));
   Promise.race([connect(),slow]).then(()=>{ if(sheet) show(user?"me":"in"); },()=>{ if(sheet) show("offline"); });
  }
  function show(view,d){
@@ -159,8 +175,10 @@
  const b=document.getElementById("acct");
  if(b&&available()){
   b.hidden=false; b.onclick=open;
-  // load Firebase quietly a moment after the game is drawn, so the button always shows the right state
-  const warm=()=>setTimeout(()=>connect().catch(()=>{}),1500);
-  document.readyState==="complete"?warm():window.addEventListener("load",warm);
+  // find out who is signed in as soon as the page (and so the game) has loaded; until we know, the button pulses
+  waiting=true; paint();
+  setTimeout(()=>{ if(waiting){ waiting=false; paint(); } },SLOW);   // never pulse forever
+  const go=()=>connect().catch(()=>{});
+  document.readyState==="complete"?go():window.addEventListener("load",go);
  }
 })();

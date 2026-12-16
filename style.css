@@ -258,3 +258,10 @@ header .hd p{display:none}.hd h1{overflow:hidden;text-overflow:ellipsis;font-siz
 .bkpanel .primary+button,.bkpanel .acsteps~.primary{margin-top:16px}
 .bkpanel .acsteps~button#acAgain{margin-top:8px}
 .bkpanel #acOut{margin-top:16px}
+/* sign-in, round 2: the "connecting" signal, and the window above the keyboard */
+.acct.wait::after{content:"";position:absolute;top:-5px;inset-inline-end:-5px;width:11px;height:11px;border-radius:50%;background:#c77700;border:2px solid var(--bg);animation:acpulse 1s ease-in-out infinite}
+@keyframes acpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
+@media (prefers-reduced-motion:reduce){.acct.wait::after{animation:none}}
+.acctsheet{top:var(--vt,0px);bottom:var(--kb,0px)}
+.acctsheet .bkpanel{max-height:100%}
+.acctsheet.kb .bkin,.acctsheet.kb .acnote{display:none}
