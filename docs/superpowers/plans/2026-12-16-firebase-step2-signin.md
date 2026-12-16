@@ -644,8 +644,8 @@ Expected: `18 files staged in dist/:` and the list contains `account.js`. `git s
 ```bash
 S=/private/tmp/claude-502/-Users-yael-a-codeProjects/e769f773-6f88-46c4-8a73-b36430621f68/scratchpad
 node tests/run.js > $S/step2-suite.log 2>&1; echo "exit $?" >> $S/step2-suite.log
-tail -4 /tmp/step2-suite.log
-echo "PASS lines: $(grep -c '^PASS' /tmp/step2-suite.log)   FAIL lines: $(grep -c '^FAIL' /tmp/step2-suite.log)"
+tail -4 $S/step2-suite.log
+echo "PASS lines: $(grep -c '^PASS' $S/step2-suite.log)   FAIL lines: $(grep -c '^FAIL' $S/step2-suite.log)"
 ```
 
 Expected: `ALL TEST FILES PASS`, `exit 0`, 0 FAIL lines. The earlier suite had 429 PASS lines in 30 files; now there are 31 files and 492 PASS lines (429 + 63). A "wait finished" message proves nothing: read the log.
