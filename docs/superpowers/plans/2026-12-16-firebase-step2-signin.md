@@ -730,9 +730,11 @@ const FAKE_EMAIL="no-such-person-check@example.com", FAKE_PW="not-a-real-passwor
 
  // 3. the real thing in a real (headless) browser
  const browser=await chromium.launch(), ctx=await browser.newContext({viewport:{width:390,height:800}}), page=await ctx.newPage();
- const errors=[], reqs=[];
+ const errors=[], reqs=[], failed=[];
  page.on("pageerror",e=>errors.push(e.message));
- page.on("console",m=>{ if(m.type()==="error") errors.push("console: "+m.text()); });
+ // the browser logs every failed request as "Failed to load resource"; those are judged below, by their address (a wrong login is a normal 400)
+ page.on("console",m=>{ if(m.type()==="error"&&!/Failed to load resource/.test(m.text())) errors.push("console: "+m.text()); });
+ page.on("response",r=>{ if(r.status()>=400){ const u=new globalThis.URL(r.url()); failed.push(r.status()+" "+u.host+u.pathname); } });
  page.on("request",r=>{ if(r.url().includes("/__/")) reqs.push(new globalThis.URL(r.url()).pathname); });
  await page.goto(URL,{waitUntil:"networkidle"});
  const tabs=await page.evaluate(()=>({words:words.length,btn:{hidden:document.getElementById("acct").hidden,on:document.getElementById("acct").classList.contains("on")}}));
@@ -757,6 +759,7 @@ const FAKE_EMAIL="no-such-person-check@example.com", FAKE_PW="not-a-real-passwor
  await page.keyboard.press("Escape");
  for(const tab of ["crossword","wordsearch","hangman","quiz","cards","addwords"]){ await page.click(`[data-tab=${tab}]`); await page.waitForTimeout(150); }
  say(errors.length===0,"no page errors and no console errors, and all 6 game tabs open"+(errors.length?": "+errors.join(" | "):""));
+ say(failed.length===1&&failed[0]==="400 identitytoolkit.googleapis.com/v1/accounts:signInWithPassword","the only failed request on the whole page is the one expected 400: Firebase refusing the made-up login (found: "+(failed.join(", ")||"none")+")");
  await browser.close();
  console.log(out.join("\n")); process.exit(out.some(x=>x.startsWith("FAIL"))?1:0);
 })().catch(e=>{ console.error("script error:",e.message); process.exit(2); });
