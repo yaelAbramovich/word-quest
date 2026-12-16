@@ -740,6 +740,7 @@ const FAKE_EMAIL="no-such-person-check@example.com", FAKE_PW="not-a-real-passwor
  const tabs=await page.evaluate(()=>({words:words.length,btn:{hidden:document.getElementById("acct").hidden,on:document.getElementById("acct").classList.contains("on")}}));
  say(tabs.btn.hidden===false&&tabs.btn.on===false,"the person button is shown, and nobody is signed in (a fresh browser)");
  say(await page.evaluate(()=>window.wqAccount.ready())===true,"the real Firebase library loaded and reported who is signed in (nobody)");
+ say(await page.evaluate(()=>!document.getElementById("acct").classList.contains("wait")),"the connecting pulse has stopped once connected");
  say(reqs.some(r=>r.endsWith("firebase-auth-compat.js"))&&reqs.includes("/__/firebase/init.js"),"the library and the project config were requested: "+reqs.join(", "));
  say(await page.evaluate(()=>window.firebase.auth().languageCode)==="he","password emails are set to Hebrew");
 
@@ -791,7 +792,7 @@ Ask the user to answer each step yes or no. Any "No": stop and ask exactly what 
 - [ ] **Step 5 (the key test):** Swipe the app away completely. Wait a minute. Open it again from the icon. Is the 👤 button still marked as signed in, without typing anything?
 - [ ] **Step 6 (the key test, next morning):** Is it still signed in?
 - [ ] **Step 7:** Press "התנתקות". Does the mark go away? Sign in again: does it work?
-- [ ] **Step 8:** Are your words and score unchanged (score 4380, streak 22)? Does a crossword round work? Does "📤 שמירת גיבוי" still save a backup?
+- [ ] **Step 8:** Are all your words still there? (The app shows no score or streak; do not look for one.) Does a crossword round work? Does "📤 שמירת גיבוי" still save a backup?
 - [ ] **Step 9:** While typing in the fields, are the fields and the button still visible above the keyboard?
 
 **Decision:** Step 5 or Step 6 "No" = **red light**: stop and rethink. A sign-in lost only after several days = yellow: keep going and make signing in again as easy as possible. Everything "Yes" = green light for Step 3 (the AI server).
@@ -843,3 +844,474 @@ curl -s "https://yaelabramovich.github.io/word-quest/?cb=$RANDOM" | grep -o 'v=5
 Expected: all lines `OK`, and `12`. If the page still shows version 57, wait a minute and run it again.
 
 - [ ] **Step 4:** Report the live version. Offer (do not do): deleting the merged branch `firebase-signin`.
+
+
+---
+
+# Round 2: fixes after the first iPhone test (approved by the user, 2026-12-16)
+
+The user tested the deployed version 58 on their iPhone. What they found:
+
+1. **Signing out and in works.** Staying signed in after closing the app also worked (the 👤 button turned green again), but only after a few seconds, with no sign that the app was connecting.
+2. **There is no score or streak anywhere in the app.** They were right: the header chips were removed earlier (commit `e34cf03`, "Remove score/streak/learned chips from header"). The numbers 4380 and 22 only live on in the backup file. The checklist in Task 7 was wrong; Step 8 there is now corrected.
+3. **The keyboard covers the field or the button**, so the user has to scroll in the sign-in window.
+
+**Approved design (two changes, version 59):**
+
+- **A signal while connecting.** Connecting starts as soon as the page has loaded (the old 1.5 s wait is removed; the library is cached by Firebase for a year, so the game is not slowed). Until Firebase answers, the 👤 button shows a small pulsing amber dot and its label is "מתחבר…". Then: a green dot if signed in, no dot if not. If Firebase cannot be reached, or does not answer within 12 seconds, the pulse stops (it never pulses forever) and tapping 👤 gives the "no connection" window with a retry button. No text message on every start.
+- **The window stays above the keyboard.** The window is kept inside `window.visualViewport` (the part of the screen the keyboard leaves free): its bottom edge moves up by the keyboard's height, its top follows the phone's pan, and it scrolls inside itself. While the keyboard is open the long explanations are hidden to make room. When a field is tapped, it is scrolled into view after the keyboard has opened. A phone without `visualViewport` simply keeps the old behaviour.
+- **Not included** (the user chose the other reading): putting the cursor into the email field automatically. The window still opens without the keyboard.
+- Honest limit: there is no iPhone keyboard on the build machine (Chromium only), so the keyboard logic is tested with a pretend keyboard (`window.__kb(height)` and `window.__pan(y)` in `tests/fake-firebase.js`). The real proof is the user's iPhone.
+
+**What changes:** `account.js` (connecting state, `SLOW` limit, `fit()` for the keyboard), `style.css` (the pulse, the window above the keyboard), `index.html` (`?v=58` becomes `?v=59`), `tests/fake-firebase.js` (a never-answering Firebase, the pretend keyboard), `tests/account.test.js` (15 more checks, 78 in all). Everything else stays.
+
+**Rules that still hold:** same branch `firebase-signin`; never merge or push `main` without the user's word; deploy only after the user's explicit "yes"; the Global Constraints above (for example: no keys, the game never waits for sign-in, the library stays pinned at 13.4.0).
+
+### Task 9: Round 2 tests first (they must fail)
+
+**Files:**
+- Modify: `tests/fake-firebase.js`, `tests/account.test.js`
+
+- [ ] **Step 1: Be on the branch with a clean tree**
+
+```bash
+cd /Users/yael_a/codeProjects/word-quest
+git checkout firebase-signin
+git status -sb          # expect exactly: ## firebase-signin   (nothing else)
+```
+
+- [ ] **Step 2: Apply this patch** (save the block as `$S/round2-tests.patch` first, where `S=/private/tmp/claude-502/-Users-yael-a-codeProjects/e769f773-6f88-46c4-8a73-b36430621f68/scratchpad`; the file already exists there, so recreate it only if it is missing)
+
+```bash
+S=/private/tmp/claude-502/-Users-yael-a-codeProjects/e769f773-6f88-46c4-8a73-b36430621f68/scratchpad
+git apply --check $S/round2-tests.patch && git apply $S/round2-tests.patch
+git status -sb          # expect: M tests/account.test.js and M tests/fake-firebase.js, nothing else
+```
+
+The patch:
+
+```diff
+--- a/tests/fake-firebase.js
++++ b/tests/fake-firebase.js
+@@ -4,6 +4,7 @@
+ //   __fa.user   the signed-in user (or null)      __fa.calls   what the page asked for, in order
+ //   __fa.fail   { signIn|reset|signOut: "auth/some-code" } makes that call fail with that code
+ // fake("mom@example.com") starts with that person already signed in (like a restored session); fake() starts signed out.
++// fake(null,true) is a Firebase that never answers (the connection hangs).
+ const BODY=`
+ (function(){
+  window.WQ_ACCOUNT_FORCE=true;
+@@ -13,7 +14,7 @@
+  const failed=name=>fa.fail[name]?Promise.reject({code:fa.fail[name]}):null;
+  const auth={
+   languageCode:"",
+-  onAuthStateChanged(cb){ fa.cb=cb; setTimeout(fire,0); return ()=>{}; },
++  onAuthStateChanged(cb){ fa.cb=cb; if(!window.__faHang) setTimeout(fire,0); return ()=>{}; },
+   signInWithEmailAndPassword(e,p){ fa.calls.push(["signIn",e,p]); const f=failed("signIn"); if(f) return f; fa.user=mk(e); setTimeout(fire,0); return Promise.resolve({user:fa.user}); },
+   sendPasswordResetEmail(e){ fa.calls.push(["reset",e]); return failed("reset")||Promise.resolve(); },
+   signOut(){ fa.calls.push(["signOut"]); const f=failed("signOut"); if(f) return f; fa.user=null; setTimeout(fire,0); return Promise.resolve(); }
+@@ -21,5 +22,14 @@
+  Object.defineProperty(auth,"currentUser",{get:()=>fa.user});
+  window.firebase={apps:[{}],auth:()=>auth};
+ })();`;
+-const fake=signedInAs=>(signedInAs?`window.__faUser=${JSON.stringify(signedInAs)};`:"")+BODY;
+-module.exports={fake};
++const fake=(signedInAs,hang)=>(signedInAs?`window.__faUser=${JSON.stringify(signedInAs)};`:"")+(hang?"window.__faHang=true;":"")+BODY;
++// A pretend on-screen keyboard: the page sees window.visualViewport shrink when a test calls __kb(height).
++// __pan(y) pretends the phone has scrolled the visible area down by y pixels (an iPhone does this while its keyboard is open).
++const KEYBOARD=`
++(function(){
++ const vv=new EventTarget(); vv.width=window.innerWidth; vv.height=window.innerHeight; vv.offsetTop=0; vv.offsetLeft=0; vv.scale=1;
++ Object.defineProperty(window,"visualViewport",{value:vv,configurable:true});
++ window.__kb=h=>{ vv.height=window.innerHeight-h; vv.dispatchEvent(new Event("resize")); };
++ window.__pan=y=>{ vv.offsetTop=y; vv.dispatchEvent(new Event("scroll")); };
++})();`;
++module.exports={fake,keyboard:KEYBOARD};
+--- a/tests/account.test.js
++++ b/tests/account.test.js
+@@ -1,12 +1,12 @@
+ const {openApp,check,done}=require("./helpers");
+-const {fake}=require("./fake-firebase");
++const {fake,keyboard}=require("./fake-firebase");
+ const fs=require("fs"), path=require("path");
+ const root=path.resolve(__dirname,"..");
+ const viewOf=p=>p.evaluate(()=>{ const s=document.querySelector(".acctsheet"); return s?s.dataset.view:null; });
+ const waitView=async(p,v)=>{ try{ await p.waitForFunction(v=>{ const s=document.querySelector(".acctsheet"); return !!s&&s.dataset.view===v; },v,{timeout:4000}); return true; }catch(e){ return false; } };
+ const calls=p=>p.evaluate(()=>window.__fa.calls);
+ const txt=p=>p.evaluate(()=>{ const s=document.querySelector(".acctsheet"); return s?s.textContent.replace(/\s+/g," "):""; });
+-const btn=p=>p.evaluate(()=>{ const b=document.getElementById("acct"); return {hidden:b.hidden,on:b.classList.contains("on"),label:b.getAttribute("aria-label")}; });
++const btn=p=>p.evaluate(()=>{ const b=document.getElementById("acct"); return {hidden:b.hidden,on:b.classList.contains("on"),wait:b.classList.contains("wait"),label:b.getAttribute("aria-label")}; });
+ const ready=p=>p.evaluate(()=>window.wqAccount.ready());
+ const noSheet=p=>p.waitForFunction(()=>!document.querySelector(".acctsheet"),null,{timeout:3000}).then(()=>true,()=>false);
+ 
+@@ -15,7 +15,7 @@
+  const u=route.request().url(), js=body=>route.fulfill({status:200,contentType:"text/javascript",body});
+  if(u.endsWith("firebase-app-compat.js")) return js("window.__loaded=['app'];window.firebase={apps:[]};");
+  if(u.endsWith("firebase-auth-compat.js")) return js("window.__loaded.push('auth');");
+- if(u.endsWith("/__/firebase/init.js")) return js("window.__loaded.push('init');window.firebase.apps=[{}];window.firebase.auth=()=>({languageCode:'',onAuthStateChanged(cb){setTimeout(()=>cb(null),0);}});");
++ if(u.endsWith("/__/firebase/init.js")) return js("window.__tInit=performance.now();window.__loaded.push('init');window.firebase.apps=[{}];window.firebase.auth=()=>({languageCode:'',onAuthStateChanged(cb){setTimeout(()=>cb(null),0);}});");
+  return route.fulfill({status:404,body:""});
+ });
+ 
+@@ -41,7 +41,7 @@
+   const a=await openApp({script:fake()}); const p=a.page;
+   check("the account helper becomes ready",await ready(p)===true);
+   let b=await btn(p);
+-  check("on a Firebase address the person button is shown ('התחברות') and not marked as signed in",b.hidden===false&&b.on===false&&b.label==="התחברות",JSON.stringify(b));
++  check("on a Firebase address, once connected, the person button is shown ('התחברות'), not pulsing and not marked as signed in",b.hidden===false&&b.on===false&&b.wait===false&&b.label==="התחברות",JSON.stringify(b));
+   check("nobody is signed in at the start, and there is no sign-in proof",await p.evaluate(()=>window.wqAccount.user())===null&&await p.evaluate(()=>window.wqAccount.getIdToken())===null);
+   check("the password emails are asked to come in Hebrew",await p.evaluate(()=>window.firebase.auth().languageCode)==="he");
+ 
+@@ -150,8 +150,9 @@
+  {
+   const reqs=[];
+   const a=await openApp({script:"window.WQ_ACCOUNT_FORCE=true;",before:async p=>{ p.on("request",r=>{ if(r.url().includes("/__/")) reqs.push(new URL(r.url()).pathname); }); await stub(p); }}); const p=a.page;
+-  check("right after the game has loaded nothing has been requested from Firebase yet (the game comes first)",reqs.length===0,reqs.join());
+-  check("about a second and a half later the quiet start-up loads it by itself",await p.waitForFunction(()=>window.__loaded&&window.__loaded.length===3,null,{timeout:6000}).then(()=>true,()=>false),reqs.join());
++  const loaded=await p.waitForFunction(()=>window.__loaded&&window.__loaded.length===3,null,{timeout:6000}).then(()=>true,()=>false);
++  const gap=loaded?await p.evaluate(()=>Math.round(window.__tInit-performance.getEntriesByType("navigation")[0].loadEventEnd)):null;
++  check("connecting starts by itself right after the page has loaded: the config ran less than a second after the load event (no extra waiting)",loaded&&gap!==null&&gap<1000,String(gap));
+   check("it asked for exactly the pinned library files and then the config, in this order",JSON.stringify(reqs)==='["/__/firebase/13.4.0/firebase-app-compat.js","/__/firebase/13.4.0/firebase-auth-compat.js","/__/firebase/init.js"]',JSON.stringify(reqs));
+   check("the files ran in that order (the library first, then the config)",JSON.stringify(await p.evaluate(()=>window.__loaded))==='["app","auth","init"]');
+   check("the helper is ready and nobody is signed in",await ready(p)===true&&await p.evaluate(()=>window.wqAccount.user())===null);
+@@ -164,6 +165,7 @@
+  // ---- E. no connection: a clear message, a retry, and the game itself keeps working ----
+  {
+   const a=await openApp({script:"window.WQ_ACCOUNT_FORCE=true;",before:async p=>{ await p.route("**/__/**",r=>r.abort()); }}); const p=a.page;
++  check("no connection: the connecting pulse stops by itself (it does not pulse forever)",await p.waitForFunction(()=>!document.getElementById("acct").classList.contains("wait"),null,{timeout:4000}).then(()=>true,()=>false));
+   await p.click("#acct");
+   const t=await waitView(p,"offline")&&await txt(p);
+   check("no connection: the window says so in Hebrew, and that the game can still be played",!!t&&t.includes("אין חיבור")&&t.includes("אפשר להמשיך לשחק"),String(t).slice(0,100));
+@@ -179,6 +181,60 @@
+   await a.close();
+  }
+ 
++ // ---- G. the "connecting" signal on the person button (Firebase that never answers) ----
++ {
++  const a=await openApp({script:"window.WQ_ACCOUNT_SLOW_MS=900;"+fake(null,true)}); const p=a.page;
++  let b=await btn(p);
++  check("while it is connecting the person button pulses and says 'מתחבר…'",b.hidden===false&&b.wait===true&&b.label==="מתחבר…"&&b.on===false,JSON.stringify(b));
++  await p.click("#acct");
++  check("tapping it while it is still connecting shows the loading text",await waitView(p,"loading"));
++  check("if Firebase never answers, the window gives up with the 'no connection' message after the waiting limit",await waitView(p,"offline"));
++  await p.keyboard.press("Escape");
++  await p.waitForTimeout(1200);
++  b=await btn(p);
++  check("the pulse stops after the waiting limit (it never pulses forever) and the button is back to 'התחברות'",b.wait===false&&b.label==="התחברות"&&b.on===false,JSON.stringify(b));
++  check("no page errors (connecting signal)",a.errors.length===0,a.errors.join("|"));
++  await a.close();
++ }
++
++ // ---- H. the keyboard: the window stays inside the part of the screen the keyboard leaves free ----
++ {
++  const a=await openApp({script:keyboard+fake()}); const p=a.page;   // `keyboard` pretends the phone has a keyboard that can be opened: __kb(height)
++  await ready(p);
++  await p.click("#acct"); await waitView(p,"in");
++  const geo=()=>p.evaluate(()=>{ const s=document.querySelector(".acctsheet"), q=s.querySelector(".bkpanel"), g=document.getElementById("acGo"), r=q.getBoundingClientRect(), gb=g.getBoundingClientRect(), cs=getComputedStyle(s); return {top:cs.top,bottom:cs.bottom,kb:s.classList.contains("kb"),panelTop:Math.round(r.top),panelBottom:Math.round(r.bottom),btnTop:Math.round(gb.top),btnBottom:Math.round(gb.bottom),inner:window.innerHeight,intro:getComputedStyle(s.querySelector(".bkin")).display}; });
++  let g=await geo();
++  check("no keyboard: the window sits at the bottom of the screen, as before",g.bottom==="0px"&&g.top==="0px"&&g.kb===false&&g.intro!=="none",JSON.stringify(g));
++  await p.evaluate(()=>window.__kb(300));
++  g=await geo();
++  check("a 300px keyboard opens: the window ends right above it",g.bottom==="300px"&&g.panelBottom<=g.inner-300+1,JSON.stringify(g));
++  check("... it stays on screen and the sign-in button is fully visible above the keyboard",g.panelTop>=0&&g.btnTop>=0&&g.btnBottom<=g.inner-300+1,JSON.stringify(g));
++  check("... and the long explanation is hidden while the keyboard is open, to leave room for the fields",g.kb===true&&g.intro==="none",JSON.stringify(g));
++  await p.evaluate(()=>window.__kb(600));
++  await p.evaluate(()=>{ document.querySelector(".acctsheet .bkpanel").scrollTop=0; });
++  await p.evaluate(()=>document.getElementById("acPw").focus({preventScroll:true})); await p.waitForTimeout(700);   // preventScroll: the browser does NOT scroll by itself here, as may be the case on an iPhone, so only our own code can bring the field into view
++  const f=await p.evaluate(()=>{ const r=document.getElementById("acPw").getBoundingClientRect(); return {top:Math.round(r.top),bottom:Math.round(r.bottom),limit:window.innerHeight-600}; });
++  check("with very little room (200px free), the password field starts out of view, and tapping it scrolls it into view above the keyboard",f.top>=0&&f.bottom<=f.limit+1,JSON.stringify(f));
++  await p.evaluate(()=>{ window.__pan(40); window.__kb(300); });
++  check("when the phone moves the visible area (here by 40px) the window follows it",(await geo()).top==="40px");
++  await p.evaluate(()=>{ window.__pan(0); window.__kb(0); });
++  g=await geo();
++  check("keyboard closed again: back to normal",g.bottom==="0px"&&g.top==="0px"&&g.kb===false&&g.intro!=="none",JSON.stringify(g));
++  await p.keyboard.press("Escape");
++  await p.evaluate(()=>window.__kb(250));
++  check("after the window is closed, keyboard changes are ignored (no window, no errors)",await viewOf(p)===null&&a.errors.length===0,a.errors.join("|"));
++  await p.click("#acct"); await waitView(p,"in"); g=await geo();
++  check("opening the window a second time after a keyboard change starts from the right place",g.bottom==="250px"&&g.kb===true,JSON.stringify(g));
++  await a.close();
++ }
++ {
++  const a=await openApp({script:"Object.defineProperty(window,'visualViewport',{value:undefined,configurable:true});"+fake()}); const p=a.page;
++  await ready(p); await p.click("#acct");
++  const ok=await waitView(p,"in"); await p.keyboard.press("Escape");
++  check("a phone without the visual-viewport feature: the window still opens and closes, no errors",ok&&await viewOf(p)===null&&a.errors.length===0,a.errors.join("|"));
++  await a.close();
++ }
++
+  // ---- F. the files ----
+  {
+   const html=fs.readFileSync(path.join(root,"index.html"),"utf8"), js=fs.readFileSync(path.join(root,"account.js"),"utf8");
+```
+
+- [ ] **Step 3: Run it. It must fail, for the right reasons**
+
+```bash
+node --check tests/account.test.js && node --check tests/fake-firebase.js && echo "syntax ok"
+node tests/account.test.js > $S/r2-red.log 2>&1; echo "exit $?"
+echo "PASS: $(grep -c '^PASS' $S/r2-red.log)  FAIL: $(grep -c '^FAIL' $S/r2-red.log)"; grep '^FAIL' $S/r2-red.log | cut -c1-110
+```
+
+Expected: `exit 1`, `PASS: 69  FAIL: 9`, and these 9 names: "connecting starts by itself right after the page has loaded…", "while it is connecting the person button pulses…", "if Firebase never answers, the window gives up…", "a 300px keyboard opens…", "... it stays on screen and the sign-in button is fully visible…", "... and the long explanation is hidden…", "with very little room (200px free)…", "when the phone moves the visible area…", "opening the window a second time after a keyboard change…". A crash or a syntax error is NOT the right reason: fix your copy first.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add tests/fake-firebase.js tests/account.test.js
+git commit -m "Tests first (round 2): a connecting signal, and the window above the keyboard (they fail until account.js changes)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+```
+
+---
+
+### Task 10: Round 2 code (make them pass)
+
+**Files:**
+- Modify: `account.js`, `style.css`, `index.html`
+
+- [ ] **Step 1: Apply this patch** (save the block as `$S/round2-code.patch`; it already exists there)
+
+```bash
+S=/private/tmp/claude-502/-Users-yael-a-codeProjects/e769f773-6f88-46c4-8a73-b36430621f68/scratchpad
+git apply --check $S/round2-code.patch && git apply $S/round2-code.patch
+git status -sb          # expect: M account.js, M index.html, M style.css, nothing else
+grep -o 'v=59' index.html | wc -l      # expect 12
+grep -c 'v=58' index.html              # expect 0
+```
+
+The patch:
+
+```diff
+--- a/account.js
++++ b/account.js
+@@ -8,8 +8,10 @@
+  const isFirebaseHost=h=>HOSTS.includes(h);
+  const available=()=>window.WQ_ACCOUNT_FORCE===true||isFirebaseHost(location.hostname);   // WQ_ACCOUNT_FORCE: tests only
+ 
+- let auth=null, user=null, connecting=null, sheet=null;
++ const SLOW=window.WQ_ACCOUNT_SLOW_MS||12000;   // how long we wait for Firebase before giving up (WQ_ACCOUNT_SLOW_MS: tests only)
+ 
++ let auth=null, user=null, connecting=null, sheet=null, waiting=false;   // waiting: the button is still finding out who is signed in
++
+  // ---- loading Firebase (the library files, then the project config) ----
+  function loadScript(src){
+   return new Promise((ok,bad)=>{
+@@ -28,11 +30,11 @@
+    connecting=loadSdk().then(()=>new Promise(ok=>{
+     auth=window.firebase.auth(); auth.languageCode="he";
+     auth.onAuthStateChanged(u=>{
+-     user=u||null; paint();
++     user=u||null; waiting=false; paint();
+      if(sheet&&sheet.dataset.view==="me"&&!user) show("in");
+      ok();
+     });
+-   })).catch(x=>{ connecting=null; throw x; });
++   })).catch(x=>{ connecting=null; waiting=false; paint(); throw x; });
+   }
+   return connecting;
+  }
+@@ -40,8 +42,9 @@
+  // ---- the person button in the header ----
+  function paint(){
+   const b=document.getElementById("acct"); if(!b) return;
++  b.classList.toggle("wait",waiting);   // a pulsing dot while we find out who is signed in
+   b.classList.toggle("on",!!user);
+-  b.setAttribute("aria-label",user?"החשבון שלי, מחוברים":"התחברות");
++  b.setAttribute("aria-label",waiting?"מתחבר…":user?"החשבון שלי, מחוברים":"התחברות");
+  }
+ 
+  // ---- texts ----
+@@ -60,7 +63,17 @@
+    <input id="acEmail" name="email" type="email" dir="ltr" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="name@example.com" value="${escHtml(v)}">`;
+ 
+  // ---- the window ----
++ // The phone's keyboard covers the bottom of the screen but does not tell the page. visualViewport is the part that is really visible:
++ // keep the window inside it (so the fields and the button stay in view), and make room by hiding the long explanations.
++ function fit(){
++  const v=window.visualViewport; if(!sheet||!v) return;
++  const covered=Math.max(0,Math.round(window.innerHeight-v.height-v.offsetTop));
++  sheet.style.setProperty("--vt",Math.round(v.offsetTop)+"px");
++  sheet.style.setProperty("--kb",covered+"px");
++  sheet.classList.toggle("kb",covered>100);
++ }
+  function close(){
++  if(window.visualViewport){ window.visualViewport.removeEventListener("resize",fit); window.visualViewport.removeEventListener("scroll",fit); }
+   if(sheet){ sheet.remove(); sheet=null; }
+   const b=document.getElementById("acct"); if(b) b.focus();
+  }
+@@ -69,13 +82,16 @@
+   sheet=document.createElement("div"); sheet.className="bksheet acctsheet";
+   sheet.onclick=e=>{ if(e.target===sheet) close(); };
+   sheet.addEventListener("keydown",e=>{ if(e.key==="Escape") close(); });
++  // when a field is tapped, scroll it into view once the keyboard has finished opening
++  sheet.addEventListener("focusin",e=>{ const f=e.target; if(f&&f.tagName==="INPUT") setTimeout(()=>{ try{ f.scrollIntoView({block:"center"}); }catch(x){} },300); });
+   document.body.appendChild(sheet);
++  if(window.visualViewport){ window.visualViewport.addEventListener("resize",fit); window.visualViewport.addEventListener("scroll",fit); fit(); }
+   enter();
+  }
+  // show the right screen once Firebase is connected (or say that it could not be reached)
+  function enter(){
+   show("loading");
+-  const slow=new Promise((_,bad)=>setTimeout(()=>bad(new Error("too slow")),12000));
++  const slow=new Promise((_,bad)=>setTimeout(()=>bad(new Error("too slow")),SLOW));
+   Promise.race([connect(),slow]).then(()=>{ if(sheet) show(user?"me":"in"); },()=>{ if(sheet) show("offline"); });
+  }
+  function show(view,d){
+@@ -159,8 +175,10 @@
+  const b=document.getElementById("acct");
+  if(b&&available()){
+   b.hidden=false; b.onclick=open;
+-  // load Firebase quietly a moment after the game is drawn, so the button always shows the right state
+-  const warm=()=>setTimeout(()=>connect().catch(()=>{}),1500);
+-  document.readyState==="complete"?warm():window.addEventListener("load",warm);
++  // find out who is signed in as soon as the page (and so the game) has loaded; until we know, the button pulses
++  waiting=true; paint();
++  setTimeout(()=>{ if(waiting){ waiting=false; paint(); } },SLOW);   // never pulse forever
++  const go=()=>connect().catch(()=>{});
++  document.readyState==="complete"?go():window.addEventListener("load",go);
+  }
+ })();
+--- a/style.css
++++ b/style.css
+@@ -258,3 +258,10 @@
+ .bkpanel .primary+button,.bkpanel .acsteps~.primary{margin-top:16px}
+ .bkpanel .acsteps~button#acAgain{margin-top:8px}
+ .bkpanel #acOut{margin-top:16px}
++/* sign-in, round 2: the "connecting" signal, and the window above the keyboard */
++.acct.wait::after{content:"";position:absolute;top:-5px;inset-inline-end:-5px;width:11px;height:11px;border-radius:50%;background:#c77700;border:2px solid var(--bg);animation:acpulse 1s ease-in-out infinite}
++@keyframes acpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
++@media (prefers-reduced-motion:reduce){.acct.wait::after{animation:none}}
++.acctsheet{top:var(--vt,0px);bottom:var(--kb,0px)}
++.acctsheet .bkpanel{max-height:100%}
++.acctsheet.kb .bkin,.acctsheet.kb .acnote{display:none}
+--- a/index.html
++++ b/index.html
+@@ -11,7 +11,7 @@
+   <link rel="manifest" href="manifest.json">
+   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+   <link rel="icon" href="icon.svg" type="image/svg+xml">
+-  <link rel="stylesheet" href="style.css?v=58">
++  <link rel="stylesheet" href="style.css?v=59">
+   <title>Word Quest</title>
+ </head>
+ <body>
+@@ -39,16 +39,16 @@
+   <button id="reset" class="reset">איפוס התקדמות</button>
+ </main>
+ 
+-<script src="words.js?v=58"></script>
+-<script src="legacy-words.js?v=58"></script>
+-<script src="common.js?v=58"></script>
+-<script src="quiz.js?v=58"></script>
+-<script src="crossword.js?v=58"></script>
+-<script src="wordsearch.js?v=58"></script>
+-<script src="hangman.js?v=58"></script>
+-<script src="cards.js?v=58"></script>
+-<script src="backup.js?v=58"></script>
+-<script src="addwords.js?v=58"></script>
+-<script src="account.js?v=58"></script>
++<script src="words.js?v=59"></script>
++<script src="legacy-words.js?v=59"></script>
++<script src="common.js?v=59"></script>
++<script src="quiz.js?v=59"></script>
++<script src="crossword.js?v=59"></script>
++<script src="wordsearch.js?v=59"></script>
++<script src="hangman.js?v=59"></script>
++<script src="cards.js?v=59"></script>
++<script src="backup.js?v=59"></script>
++<script src="addwords.js?v=59"></script>
++<script src="account.js?v=59"></script>
+ </body>
+ </html>
+```
+
+- [ ] **Step 2: The new tests must all pass, three times in a row**
+
+```bash
+for i in 1 2 3; do node tests/account.test.js > $S/r2-run$i.log 2>&1; echo "run $i: exit $?  PASS $(grep -c '^PASS' $S/r2-run$i.log)  FAIL $(grep -c '^FAIL' $S/r2-run$i.log)"; done
+```
+
+Expected: three times `exit 0  PASS 78  FAIL 0`.
+
+- [ ] **Step 3: Prove the new tests can fail (break it on purpose, then restore)**
+
+```bash
+cp account.js $S/account.r2final.js
+echo "Break 1: the button never pulses"
+sed -i '' 's|  waiting=true; paint();|  waiting=false; paint();|' account.js; node tests/account.test.js | grep FAILED; cp $S/account.r2final.js account.js
+echo "Break 2: the old 1.5 s wait is back"
+sed -i '' 's|window.addEventListener("load",go);|window.addEventListener("load",()=>setTimeout(go,1500));|' account.js; node tests/account.test.js | grep FAILED; cp $S/account.r2final.js account.js
+echo "Break 3: the window ignores the keyboard"
+sed -i '' 's|const covered=Math.max(0,Math.round(window.innerHeight-v.height-v.offsetTop));|const covered=0;|' account.js; node tests/account.test.js | grep FAILED; cp $S/account.r2final.js account.js
+echo "Break 4: the explanation text stays when the keyboard is open"
+sed -i '' 's|sheet.classList.toggle("kb",covered>100);|sheet.classList.toggle("kb",false);|' account.js; node tests/account.test.js | grep FAILED; cp $S/account.r2final.js account.js
+echo "Break 5: the tapped field is not scrolled into view"
+sed -i '' 's|try{ f.scrollIntoView({block:"center"}); }catch(x){}|;|' account.js; node tests/account.test.js | grep FAILED; cp $S/account.r2final.js account.js
+diff -q $S/account.r2final.js account.js && echo restored
+```
+
+Expected: `1 FAILED`, `1 FAILED`, `5 FAILED`, `2 FAILED`, `1 FAILED`, then `restored`. If a break is NOT caught, the test is too weak: stop and report; do not continue.
+
+- [ ] **Step 4: Neighbour tests**
+
+```bash
+for t in stage-site firebase-config backup-core backup-merge backup-ui; do node tests/$t.test.js | tail -1; done
+```
+
+Expected: `ALL PASS` five times.
+
+- [ ] **Step 5: The whole suite** (about 3 minutes; run it with a long timeout, then READ the log)
+
+```bash
+node tests/run.js > $S/r2-suite.log 2>&1; echo "exit $?" >> $S/r2-suite.log
+tail -4 $S/r2-suite.log
+echo "PASS lines: $(grep -c '^PASS' $S/r2-suite.log)   FAIL lines: $(grep -c '^FAIL' $S/r2-suite.log)   test files: $(grep -c '^=== ' $S/r2-suite.log)"
+```
+
+Expected: `ALL TEST FILES PASS`, `exit 0`, 507 PASS lines (429 + 78), 0 FAIL lines, 31 test files.
+
+- [ ] **Step 6: Commit** (stage only the three files; check `git status -sb` first)
+
+```bash
+git add account.js style.css index.html
+git commit -m "Sign-in round 2: a pulsing 'connecting' dot, and the window stays above the keyboard (version 59)
+
+Connecting starts right after the page has loaded (no extra 1.5 s wait). While it connects the person button pulses amber and says 'מתחבר…'; it never pulses forever. When the keyboard opens the window moves above it and the tapped field is scrolled into view.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+```
+
+---
+
+### Task 11: Show the user, deploy only after a "yes", and re-test on the iPhone (controller and user)
+
+- [ ] **Step 1 (controller):** verify Tasks 9 and 10 yourself (`git log`, `git show --stat`, the files equal the tested ones, a fresh test run). Tell the user, in simple English, what changed and that nothing is published yet.
+- [ ] **Step 2 (only after the user's explicit "yes, deploy"):**
+
+```bash
+cd /Users/yael_a/codeProjects/word-quest
+node scripts/stage-site.js
+npx --yes firebase-tools@15.36.0 deploy --only hosting --project slay-the-word
+S=/private/tmp/claude-502/-Users-yael-a-codeProjects/e769f773-6f88-46c4-8a73-b36430621f68/scratchpad
+node $S/check-live-auth.js https://slay-the-word.web.app/ /Users/yael_a/codeProjects/word-quest
+```
+
+Expected: every line `OK` (the live check now also has the line "the connecting pulse has stopped once connected"; it was added to the script in Task 6 Step 2 as this line, placed right after the "real Firebase library loaded" check):
+
+```js
+ say(await page.evaluate(()=>!document.getElementById("acct").classList.contains("wait")),"the connecting pulse has stopped once connected");
+```
+
+- [ ] **Step 3 (the user, on the iPhone): the corrected second test.** Each step yes or no; any "No": stop and say exactly what you see.
+  1. Close the Home-Screen app completely and open it again (twice, so it loads version 59). Right after opening, does a small **pulsing amber dot** appear on 👤, and then turn into a **green dot**? How long does it take now?
+  2. Tap 👤 while it is still pulsing (if you are quick). Does the window say "טוען את ההתחברות…" and then continue by itself?
+  3. Sign out, then tap 👤 and tap the **email** field. Does the window move up above the keyboard? Can you see the email field, the password field and the **התחברות** button without scrolling?
+  4. Tap the **password** field. Is it still visible above the keyboard while you type?
+  5. Sign in. Does it work?
+  6. Switch the phone to airplane mode, close the app completely, open it. Does the pulse stop after a few seconds, with no endless pulsing? Does tapping 👤 say there is no connection, with "נסו שוב"? Turn airplane mode off and tap "נסו שוב": does it reach the sign-in window?
+  7. Are all your words still there, does a crossword round work, and does **📤 שמירת גיבוי** save a backup? (There is no score or streak in the app: do not look for one.)
+  8. The next-morning check from the first test (Task 7 Step 6): are you still signed in?
+
+  **Decision:** steps 3 and 4 are the keyboard fix: if the keyboard still covers the field or the button, tell me what you see (a screenshot helps) and we fix it again. Step 8 "No" = red light, as before.
