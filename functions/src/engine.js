@@ -1,0 +1,154 @@
+"use strict";
+// What the AI server does with one request. It never talks to Firebase or Claude directly: it gets them as `deps`
+// (deps.db: the database, deps.claude: the AI, deps.now: the clock), so the tests can use fakes and no key, card or internet is needed.
+//
+//   handle({ uid, email, job, data }, deps)  ->  the answer, or throws AppError(code, hebrewMessage, details)
+//   jobs: "word" (fill in a word), "story" (a story from a group of words), "report" (this dictionary answer is wrong)
+
+const rules = require("./rules");
+const { checkWord, checkStory } = require("./checks");
+const v = require("./validate");
+
+class AppError extends Error {
+  constructor(code, message, details) { super(message); this.code = code; this.details = details || null; }
+}
+
+// What people see (Hebrew).
+const MSG = {
+  signIn: "צריך להתחבר כדי להשתמש ב-AI.",
+  badJob: "הבקשה לא ברורה.",
+  badWord: "המילה לא תקינה. אפשר להקליד מילה או ביטוי קצר באנגלית, עד 40 תווים.",
+  badWords: "לסיפור אפשר לבחור 1 עד 6 מילים באנגלית.",
+  badTopic: "הנושא לא תקין. עד 40 תווים: אותיות, ספרות ורווחים.",
+  badNote: "ההערה צריכה להיות באורך של 1 עד 200 תווים.",
+  limit: {
+    words: "הגעת למגבלה היומית של מילים עם AI. אפשר שוב מחר.",
+    stories: "הגעת למגבלה היומית של סיפורים. אפשר שוב מחר.",
+    reports: "שלחת היום את המספר המקסימלי של בקשות. אפשר שוב מחר.",
+  },
+  limitAll: "השירות הגיע היום למגבלה של כולם יחד. אפשר שוב מחר.",
+  failed: "לא הצלחנו להכין תשובה טובה. אפשר לנסות שוב.",
+  noEntry: "המילה הזו עוד לא במילון.",
+  alreadySent: "כבר שלחת בקשה על המילה הזו. היא תיבדק.",
+};
+
+// The day (and so the daily limits) changes at midnight, Israel time.
+const dayOf = (date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(date);
+
+// The limits: the defaults in rules.js, overridden by the whole numbers in the settings record config/limits (edited in the Firebase console).
+async function getLimits(db) {
+  const L = { ...rules.DEFAULT_LIMITS };
+  let cfg = null;
+  try { cfg = await db.getLimits(); } catch (e) { /* no settings record, or it cannot be read: use the defaults */ }
+  if (cfg && typeof cfg === "object") for (const k of Object.keys(L)) if (Number.isInteger(cfg[k]) && cfg[k] >= 0) L[k] = cfg[k];
+  return L;
+}
+
+// Count one use (a press that really costs something) BEFORE the work, atomically, so quick double presses cannot pass the limit.
+async function reserve(kind, uid, day, deps) {
+  const L = await getLimits(deps.db);
+  const perPerson = { words: L.wordsPerDay, stories: L.storiesPerDay, reports: L.reportsPerDay }[kind];
+  const all = { words: L.allWordsPerDay, stories: L.allStoriesPerDay, reports: null }[kind];
+  const r = await deps.db.reserve(kind, uid, day, perPerson, all);
+  if (!r.ok) throw new AppError("limit-reached", r.why === "all" ? MSG.limitAll : MSG.limit[kind], { kind, why: r.why, limit: r.limit });
+  return { kind, used: r.used, limit: r.limit };
+}
+
+// Give a use back (when the failure was ours). Never throws.
+async function release(kind, uid, day, deps) {
+  try { await deps.db.release(kind, uid, day); } catch (e) { /* best effort */ }
+}
+
+// A saved answer, if there is a good one. Answers of an older rulebook version are ignored unless the owner locked them.
+async function lookup(key, deps) {
+  let e = null;
+  try { e = await deps.db.getDictionary(key); } catch (x) { return null; }
+  if (!e || typeof e !== "object") return null;
+  if (e.locked !== true && e.rulesVersion !== rules.RULES_VERSION) return null;
+  const p = rules.WordSchema.safeParse(e.answer);
+  return p.success ? p.data : null;
+}
+
+// Ask the AI, check the answer in code, and ask once more (telling it what was wrong) if the check fails.
+async function askChecked(kind, input, deps) {
+  let cost = 0, feedback = "";
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const r = await deps.claude[kind](input, feedback);
+    cost += r.usage.cost;
+    const chk = kind === "word" ? checkWord(input, r.data) : checkStory(input.words, r.data);
+    if (chk.ok) return { data: r.data, cost };
+    feedback = chk.failed.join("; ");
+  }
+  const e = new AppError("failed", MSG.failed);
+  e.cost = cost;
+  throw e;
+}
+
+// What happens to the count and the cost when asking the AI went wrong.
+async function giveUp(kind, uid, day, deps, e) {
+  await release(kind, uid, day, deps);
+  if (!(e instanceof AppError) && deps.log) deps.log("the AI call failed:", e && e.message);   // the message only: never the words, prompts or answers
+  if (e && e.cost) { try { await deps.db.addCost(uid, day, e.cost); } catch (x) { /* best effort */ } }
+  return e instanceof AppError ? e : new AppError("failed", MSG.failed);
+}
+
+async function word(req, deps) {
+  const key = v.cleanWord(req.data && req.data.word);
+  if (!key) throw new AppError("invalid-input", MSG.badWord);
+  const saved = await lookup(key, deps);
+  if (saved) return { source: "dictionary", word: key, answer: saved };
+
+  const day = dayOf(deps.now());
+  const usage = await reserve("words", req.uid, day, deps);
+  let res;
+  try { res = await askChecked("word", key, deps); } catch (e) { throw await giveUp("words", req.uid, day, deps, e); }
+  try { await deps.db.addCost(req.uid, day, res.cost); } catch (e) { /* best effort */ }
+  try {
+    await deps.db.putDictionary(key, { word: key, answer: res.data, model: rules.MODELS.word.id, rulesVersion: rules.RULES_VERSION, createdAt: deps.now() });
+  } catch (e) { /* the person still gets the answer; it is just not saved this time */ }
+  return { source: "ai", word: key, answer: res.data, usage };
+}
+
+async function story(req, deps) {
+  const words = v.cleanWords(req.data && req.data.words);
+  if (!words) throw new AppError("invalid-input", MSG.badWords);
+  const topic = v.cleanTopic(req.data && req.data.topic);
+  if (topic === null) throw new AppError("invalid-input", MSG.badTopic);
+
+  const day = dayOf(deps.now());
+  const usage = await reserve("stories", req.uid, day, deps);
+  let res;
+  try { res = await askChecked("story", { words, topic }, deps); } catch (e) { throw await giveUp("stories", req.uid, day, deps, e); }
+  try { await deps.db.addCost(req.uid, day, res.cost); } catch (e) { /* best effort */ }
+  return { source: "ai", story: res.data, usage };
+}
+
+// "This dictionary answer is wrong": only stored. The dictionary changes only when the owner decides, in the Firebase console.
+async function report(req, deps) {
+  const key = v.cleanWord(req.data && req.data.word);
+  if (!key) throw new AppError("invalid-input", MSG.badWord);
+  const note = v.cleanNote(req.data && req.data.note);
+  if (!note) throw new AppError("invalid-input", MSG.badNote);
+  const entry = await deps.db.getDictionary(key);
+  if (!entry) throw new AppError("not-found", MSG.noEntry);
+
+  const day = dayOf(deps.now());
+  await reserve("reports", req.uid, day, deps);
+  const shown = entry.answer && typeof entry.answer.translation_he === "string" ? entry.answer.translation_he : "";
+  let made;
+  try {
+    made = await deps.db.addSuggestion({ uid: req.uid, email: req.email || "", word: key, note, shownTranslation: shown, createdAt: deps.now() });
+  } catch (e) { await release("reports", req.uid, day, deps); throw e; }
+  if (made === "exists") { await release("reports", req.uid, day, deps); throw new AppError("already-sent", MSG.alreadySent); }
+  return { ok: true };
+}
+
+async function handle(req, deps) {
+  if (!req || !req.uid) throw new AppError("unauthenticated", MSG.signIn);
+  if (req.job === "word") return word(req, deps);
+  if (req.job === "story") return story(req, deps);
+  if (req.job === "report") return report(req, deps);
+  throw new AppError("invalid-input", MSG.badJob);
+}
+
+module.exports = { handle, AppError, MSG, dayOf, getLimits };
