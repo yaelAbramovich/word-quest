@@ -42,6 +42,8 @@ async function openApp(plan={}){
   }
   Object.entries(storage||{}).forEach(([k,v])=>localStorage.setItem(k,typeof v==="string"?v:JSON.stringify(v)));
  },{strong:plan.strong,weak:plan.weak,removed:plan.removed,storage,mode});
+ if(plan.script) await page.addInitScript(plan.script);   // extra code that runs before the page's own scripts (for example a fake Firebase)
+ if(plan.before) await plan.before(page);                 // for example: register request listeners or routes before the page loads
  await page.goto(srv.url);
  return {page,names:wordNames(),errors,close:async()=>{ await browser.close(); srv.close(); }};
 }
