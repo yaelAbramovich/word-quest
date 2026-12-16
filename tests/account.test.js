@@ -235,6 +235,48 @@ const stub=p=>p.route("**/__/**",route=>{
   await a.close();
  }
 
+ // ---- J. requireSignIn: for things that need the person signed in (the "fill in a word" button) ----
+ {
+  const a=await openApp({script:fake("mom@example.com")}); const p=a.page; await ready(p);
+  const u=await p.evaluate(()=>window.wqAccount.requireSignIn("a reason"));
+  check("already signed in: requireSignIn answers at once with the user, and no window opens",JSON.stringify(u)==="{\"email\":\"mom@example.com\",\"uid\":\"u-mom@example.com\"}"&&await viewOf(p)===null,JSON.stringify(u));
+  await a.close();
+ }
+ {
+  const a=await openApp({script:fake()}); const p=a.page; await ready(p);
+  await p.evaluate(()=>{ window.__rs="waiting"; window.wqAccount.requireSignIn("כדי להמשיך צריך להתחבר").then((x)=>{ window.__rs=x; }); });
+  const t=await waitView(p,"in")&&await txt(p);
+  check("not signed in: requireSignIn opens the sign-in window and shows the reason in place of the usual text",!!t&&t.includes("כדי להמשיך צריך להתחבר")&&!t.includes("רק לכפתורי ה-AI"),String(t).slice(0,80));
+  check("... and keeps waiting (nothing is answered yet)",await p.evaluate(()=>window.__rs)==="waiting");
+  await p.fill("#acEmail","mom@example.com"); await p.fill("#acPw","pw-1"); await p.click("#acGo");
+  check("after signing in the window closes by itself and requireSignIn answers with the user",await noSheet(p)&&await p.waitForFunction(()=>window.__rs&&window.__rs.email==="mom@example.com",null,{timeout:6000}).then(()=>true,()=>false));
+  await p.click("#acct"); await waitView(p,"me"); await p.click("#acOut"); await noSheet(p);
+  await p.click("#acct"); await waitView(p,"in");
+  check("without a reason the usual text comes back (the reason does not stick)",(await txt(p)).includes("רק לכפתורי ה-AI")&&!(await txt(p)).includes("כדי להמשיך צריך להתחבר"));
+  await a.close();
+ }
+ {
+  const a=await openApp({script:fake()}); const p=a.page; await ready(p);
+  await p.evaluate(()=>{ window.__rs="waiting"; window.wqAccount.requireSignIn("why").then((x)=>{ window.__rs=x; }); });
+  await waitView(p,"in"); await p.click("#acClose");
+  check("closing the window without signing in answers null (the person said no)",await p.waitForFunction(()=>window.__rs===null,null,{timeout:6000}).then(()=>true,()=>false));
+  check("... and the person can still sign in normally afterwards",(await p.evaluate(()=>window.wqAccount.requireSignIn.length))===1&&await p.click("#acct").then(()=>waitView(p,"in")));
+  await a.close();
+ }
+ {
+  const a=await openApp(); const p=a.page;
+  const r=await p.evaluate(()=>window.wqAccount.requireSignIn("why"));
+  check("on an address without sign-in (the old GitHub address) requireSignIn answers null at once, with no window",r===null&&await viewOf(p)===null);
+  await a.close();
+ }
+ {
+  const a=await openApp({script:"window.WQ_ACCOUNT_FORCE=true;window.WQ_ACCOUNT_SLOW_MS=800;",before:async(p)=>{ await p.route("**/__/**",(r)=>r.abort()); }}); const p=a.page;
+  const r=await p.evaluate(()=>window.wqAccount.requireSignIn("why").then(()=>"answered",()=>"rejected"));
+  check("when Firebase cannot be reached requireSignIn is rejected (so the caller can say there is no connection), and no window opens",r==="rejected"&&await viewOf(p)===null);
+  await a.close();
+ }
+ check("watchSheet is offered for other bottom windows, and it gives back a function that stops watching",await (async()=>{ const a=await openApp({script:keyboard+fake()}); const p=a.page; await ready(p); const ok=await p.evaluate(()=>{ const el=document.createElement("div"); document.body.appendChild(el); const stop=window.wqAccount.watchSheet(el); window.__kb(250); const during=el.style.getPropertyValue("--kb"); stop(); window.__kb(100); const after=el.style.getPropertyValue("--kb"); return {during,after,t:typeof stop}; }); await a.close(); return ok.during==="250px"&&ok.after==="250px"&&ok.t==="function"; })());
+
  // ---- F. the files ----
  {
   const html=fs.readFileSync(path.join(root,"index.html"),"utf8"), js=fs.readFileSync(path.join(root,"account.js"),"utf8");
