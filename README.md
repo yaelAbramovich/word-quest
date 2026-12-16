@@ -69,6 +69,18 @@
 - גיבויים לא כוללים שום מידע על ההתחברות.
 - הבדיקות: `node tests/account.test.js` (עם Firebase מדומה). בדיקה חיה אחרי פרסום נעשית בלי סיסמה, עם אימייל בדוי.
 
+## שרת ה-AI (Cloud Functions)
+
+פונקציה אחת, `askAI`, רצה בתל אביב (`me-west1`). הקוד בתיקייה `functions/`, והיא מקבלת שלוש משימות: `word` (למלא מילה), `story` (סיפור מקבוצת מילים) ו-`report` (בקשה לתקן תשובה במילון).
+
+- צריך להיות מחוברים. הגבלות יומיות (לפי שעון ישראל) לכל אדם: 30 מילים חדשות, 5 סיפורים ו-5 בקשות תיקון. ויש רשת ביטחון לכולם יחד: 150 מילים ו-20 סיפורים. אפשר לשנות את המספרים בלי לפרסם גרסה חדשה: ב-Firebase Console, Firestore Database, Data, באוסף `config` ברשומה `limits` (שדות: `wordsPerDay`, `storiesPerDay`, `reportsPerDay`, `allWordsPerDay`, `allStoriesPerDay`).
+- מילון משותף באוסף `dictionary`: תשובה שכבר נשמרה מוחזרת מיד, לא עולה כסף ולא נספרת במגבלה. רק תשובות שעברו את כל הבדיקות נשמרות, ואף פעם לא נשמר מי שאל. אפשר לתקן או למחוק רשומה ב-Firebase Console. רשומה שתיקנתם ידנית כדאי לסמן `locked: true`, כדי שתישאר גם אם הנחיות ה-AI ישתנו (מספר הגרסה `RULES_VERSION` ב-`functions/src/rules.js`).
+- בקשות תיקון נשמרות באוסף `suggestions` ולא משנות את המילון. המילון משתנה רק כשאתם מחליטים: מתקנים את הרשומה ב-`dictionary` ומסמנים את הבקשה `done` (או `rejected`).
+- מסד הנתונים סגור: `firestore.rules` אוסר גישה מכל אפליקציה או דף אינטרנט, ורק השרת קורא ורושם.
+- המפתח של Anthropic נשמר רק ב-Secret Manager של Google (`firebase functions:secrets:set ANTHROPIC_API_KEY`, מקלידים אותו בטרמינל שלכם), אף פעם לא בקובץ או בצ'אט.
+- בדיקות: פעם אחת `cd functions && npm ci`, ואחר כך `node tests/run.js`. הן רצות עם Claude ו-Firestore מדומים, בלי מפתח ובלי חיבור לאינטרנט.
+- ניסיון אמיתי מהטרמינל: `node scripts/try-ai.js EMAIL word quiver`. הסיסמה מוקלדת בחבוי ולא נשמרת.
+
 ## מבנה הקוד
 
 אתר סטטי בלי build: `index.html` + `style.css` + קובץ JS לכל משחק.
