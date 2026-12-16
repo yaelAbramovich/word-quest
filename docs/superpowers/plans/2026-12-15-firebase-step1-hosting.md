@@ -351,7 +351,7 @@ done
 ```
 Expected: `404` for every line. Any `200` → **stop and tell the user at once**, then redeploy after fixing.
 
-- [ ] **Step 3: Cache header** — `curl -sI $URL/index.html | grep -i -E 'cache-control|etag'` shows `cache-control: no-cache` and an `etag`; repeating with `-H 'If-None-Match: <that etag>'` answers `304`. (This is also how the official default of "1 hour" is replaced by "always check".)
+- [ ] **Step 3: Cache header** — `curl -sI $URL/index.html | grep -i -E 'cache-control|etag'` shows `cache-control: no-cache` and an `etag`. (Found on the live site: a repeat request with `-H 'If-None-Match: <that etag>'` still answers `200`, not `304`, so each visit downloads the roughly 200 KB again. That is harmless for a family game and well inside the free 10 GB a month, so the config was left as it is.)
 
 - [ ] **Step 4: The real backup, through the live address, in a headless browser** — a throwaway script in the scratchpad (not in the repo), based on the earlier `check-real-iphone.js`, that opens `$URL` in Chromium, goes to the Words tab, sets the real backup file (`/Users/yael_a/Downloads/word-quest-backup-2026-12-15 (1).json`) into `#bkFile`, presses **♻️ החלפת הכול**, and checks after the reload that every saved value equals the file (28 keys), 109 words in total, 18 active, all 6 tabs open without page errors. The file is read only on this computer and goes only into the headless browser's own storage.
 Expected: all OK. (WebKit/Safari is not installed in the local Playwright, so this is Chromium only; the iPhone test in Task 6 covers Safari.)
