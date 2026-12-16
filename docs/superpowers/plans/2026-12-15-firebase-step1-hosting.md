@@ -72,7 +72,7 @@ const msg=fn=>{ try{ fn(); return ""; }catch(e){ return e.message; } };
  check("the real site: stylesheet, manifest and every icon are staged",["style.css","manifest.json","icon-192.png","icon-512.png","icon.svg","apple-touch-icon.png"].every(f=>files.includes(f)),files.join());
  check("the real site: the staged folder holds exactly the staged files",JSON.stringify(walk(out))===JSON.stringify(files.slice().sort()),walk(out).join());
  check("the real site: the staged copies are identical to the originals",files.every(f=>fs.readFileSync(path.join(out,f)).equals(fs.readFileSync(path.join(root,f)))));
- const bad=files.filter(f=>/^(ai-test|tests|docs|scripts|node_modules|\.git)(\/|$)|(^|\/)\./.test(f)||/README|ordsearch|firebase|\.gitignore/.test(f));
+ const bad=files.filter(f=>/^(ai-test|tests|docs|scripts|node_modules|\.git)(\/|$)|(^|\/)\./.test(f)||/README|(^|\/)ordsearch\.js$|firebase|\.gitignore/.test(f));
  check("the real site: no private or development file is staged",bad.length===0,bad.join());
 
  // ---- a made-up site with private files around it ----
@@ -164,7 +164,7 @@ if(require.main===module){
 - [ ] **Step 4: Run it to make sure it passes**
 
 Run: `cd /Users/yael_a/codeProjects/word-quest && node tests/stage-site.test.js`
-Expected: every line `PASS`, then `ALL PASS`. Then `node scripts/stage-site.js` prints **17 files**: `addwords.js, apple-touch-icon.png, backup.js, cards.js, common.js, crossword.js, hangman.js, icon-192.png, icon-512.png, icon.svg, index.html, legacy-words.js, manifest.json, quiz.js, style.css, words.js, wordsearch.js` (no `ordsearch.js`). Delete the generated `dist/` afterwards is NOT needed (Task 2 git-ignores it).
+Expected: every line `PASS`, then `ALL PASS`. Then `node scripts/stage-site.js` prints **17 files**: `addwords.js, apple-touch-icon.png, backup.js, cards.js, common.js, crossword.js, hangman.js, icon-192.png, icon-512.png, icon.svg, index.html, legacy-words.js, manifest.json, quiz.js, style.css, words.js, wordsearch.js` (no `ordsearch.js`). The generated `dist/` stays in place (Task 2 git-ignores it).
 
 - [ ] **Step 5: Commit**
 
