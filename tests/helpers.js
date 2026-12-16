@@ -6,7 +6,7 @@ let failed=0;
 function check(name,ok,detail){ console.log((ok?"PASS ":"FAIL ")+name+(ok?"":"  -> "+(detail||""))); if(!ok) failed++; }
 function done(){ console.log(failed?`\n${failed} FAILED`:"\nALL PASS"); process.exit(failed?1:0); }
 function serve(){
- const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json",".png":"image/png",".svg":"image/svg+xml"};
+ const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json",".png":"image/png",".svg":"image/svg+xml",".woff2":"font/woff2",".ico":"image/x-icon"};
  const srv=http.createServer((req,res)=>{
   let p=decodeURIComponent(req.url.split("?")[0]); if(p==="/") p="/index.html";
   const f=path.join(ROOT,p);
