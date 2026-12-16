@@ -1,0 +1,71 @@
+const {check,done}=require("./helpers");
+const fs=require("fs"), path=require("path");
+if(!fs.existsSync(path.join(__dirname,"..","functions","node_modules","zod"))){ check("the server's packages are installed (run: cd functions && npm ci)",false,"functions/node_modules is missing"); done(); }
+const Anthropic=require("../functions/node_modules/@anthropic-ai/sdk");
+const {makeClaude,dollars}=require("../functions/src/claude");
+const rules=require("../functions/src/rules");
+const {goodWord,goodStory}=require("./fake-claude");
+
+// The real Anthropic library, but with a pretend internet: nothing leaves this computer and no key is needed.
+// This proves WHAT we would send to Claude (model, limits, rulebook, answer shape) and how we read the reply.
+function pretend(reply){
+ const seen=[];
+ const fetch=async(url,init)=>{ seen.push({url:String(url),body:JSON.parse(init.body)}); const r=typeof reply==="function"?reply(seen.length):reply; return new Response(JSON.stringify(r),{status:200,headers:{"content-type":"application/json"}}); };
+ return {client:new Anthropic({apiKey:"test-key-not-real",fetch,maxRetries:0}),seen};
+}
+const msg=(obj,extra)=>({id:"msg_test",type:"message",role:"assistant",model:"claude-test",content:[{type:"text",text:typeof obj==="string"?obj:JSON.stringify(obj)}],stop_reason:"end_turn",stop_sequence:null,usage:{input_tokens:700,output_tokens:300},...extra});
+const text=(c)=>typeof c==="string"?c:(c||[]).map((b)=>b.text||"").join("");
+const rejects=async(p)=>{ try{ await p; return null; }catch(e){ return e; } };
+
+(async()=>{
+ // ---- a word ----
+ {
+  const {client,seen}=pretend(msg(goodWord("quiver"))); const c=makeClaude(client);
+  const r=await c.word("quiver","");
+  const b=seen[0].body;
+  check("a word question goes to the messages address of the Anthropic API",seen.length===1&&seen[0].url.endsWith("/v1/messages"),seen[0]&&seen[0].url);
+  check("it asks the small, cheap model (Haiku 5.5) and allows at most 1500 tokens of answer",b.model==="claude-haiku-5-5"&&b.max_tokens===1500,JSON.stringify([b.model,b.max_tokens]));
+  check("the whole rulebook is sent as the instructions, and the word as the question",text(b.system)===rules.WORD_SYSTEM&&b.messages.length===1&&b.messages[0].role==="user"&&text(b.messages[0].content)==='Word: "quiver"',text(b.messages[0].content));
+  check("low effort, and the answer must follow the fixed shape (JSON schema with all 7 fields)",b.output_config&&b.output_config.effort==="low"&&b.output_config.format&&b.output_config.format.type==="json_schema"&&Object.keys(b.output_config.format.schema.properties).sort().join()===Object.keys(rules.WordSchema.shape).sort().join(),JSON.stringify(b.output_config&&b.output_config.format&&Object.keys(b.output_config.format.schema.properties||{})));
+  check("the answer is read back into the same shape, with the cost worked out from the tokens: (700 x 0.10 + 300 x 0.50) / 1,000,000",r.data.translation_he==="לרעוד"&&r.usage.input===700&&r.usage.output===300&&Math.abs(r.usage.cost-0.00022)<1e-12,JSON.stringify(r.usage));
+  check("the key is never part of what is sent",!JSON.stringify(b).includes("test-key-not-real"));
+  await c.word("quiver","Exactly 3 sentences; Translation is Hebrew only");
+  check("the second try carries the 'fix these' note, the first does not",text(seen[1].body.messages[0].content)==='Word: "quiver"\nYour last answer broke these rules. Fix them: Exactly 3 sentences; Translation is Hebrew only'&&!text(b.messages[0].content).includes("broke"));
+ }
+ // ---- a story ----
+ {
+  const {client,seen}=pretend(msg(goodStory(["daisy chain","feeble"]))); const c=makeClaude(client);
+  const r=await c.story({words:["daisy chain","feeble"],topic:"the sea"},"");
+  const b=seen[0].body;
+  check("a story question asks the bigger model (Sonnet 5.5) and allows at most 3000 tokens",b.model==="claude-sonnet-5-5"&&b.max_tokens===3000,JSON.stringify([b.model,b.max_tokens]));
+  check("the story rulebook and the group words and topic are sent",text(b.system)===rules.STORY_SYSTEM&&text(b.messages[0].content)==='Group words: "daisy chain", "feeble"\nTopic: "the sea"',text(b.messages[0].content));
+  check("a story answer is read back, and costs (700 x 2.0 + 300 x 10.0) / 1,000,000",r.data.title==="A Day in the Park"&&Math.abs(r.usage.cost-0.0044)<1e-12,JSON.stringify(r.usage));
+  await c.story({words:["feeble"],topic:""},"");
+  check("no topic: no topic line",text(seen[1].body.messages[0].content)==='Group words: "feeble"');
+ }
+ // ---- when Claude does not give a usable answer ----
+ {
+  const refuse=pretend(msg("",{content:[],stop_reason:"refusal"}));
+  const e1=await rejects(makeClaude(refuse.client).word("quiver",""));
+  check("a refusal is an error, not an answer",!!e1&&/declin/i.test(e1.message),e1&&e1.message);
+  const cut=pretend(msg('{"input_word":"quiv',{stop_reason:"max_tokens"}));
+  const e2=await rejects(makeClaude(cut.client).word("quiver",""));
+  check("an answer that was cut off is an error",!!e2,"no error");
+  const wrong=pretend(msg({input_word:"quiver"}));
+  const e3=await rejects(makeClaude(wrong.client).word("quiver",""));
+  check("an answer in the wrong shape (fields missing) is an error",!!e3,"no error");
+ }
+ check("the cost formula: 1,000,000 tokens in and out of Haiku = $0.10 + $0.50",Math.abs(dollars(rules.MODELS.word,{input_tokens:1e6,output_tokens:1e6})-0.6)<1e-12);
+
+ // ---- the server's own settings (what will be deployed) ----
+ const idx=require("../functions/index.js"), ep=idx.askAI.__endpoint;
+ check("the server is one callable function in Tel Aviv (2nd generation)",typeof idx.askAI==="function"&&!!ep.callableTrigger&&ep.platform==="gcfv2"&&JSON.stringify(ep.region)==='["me-west1"]',JSON.stringify([ep.platform,ep.region]));
+ check("it can use the Anthropic key from Secret Manager, and nothing else secret",JSON.stringify(ep.secretEnvironmentVariables)==='[{"key":"ANTHROPIC_API_KEY"}]',JSON.stringify(ep.secretEnvironmentVariables));
+ check("at most 3 copies run at once, a call may take up to 90 seconds, 256 MB of memory",ep.maxInstances===3&&ep.timeoutSeconds===90&&ep.availableMemoryMb===256,JSON.stringify([ep.maxInstances,ep.timeoutSeconds,ep.availableMemoryMb]));
+ const e=await rejects(idx.askAI.run({data:{job:"word",word:"quiver"},auth:undefined,rawRequest:{}}));
+ check("a call without a sign-in is refused straight away (in Hebrew), before the database or the key are touched",!!e&&e.code==="unauthenticated"&&e.httpErrorCode.status===401&&e.message.includes("להתחבר"),e&&e.code);
+ const src=fs.readFileSync(path.join(__dirname,"..","functions","index.js"),"utf8");
+ check("only the two project addresses may call it from a web page",/cors: \["https:\/\/slay-the-word\.web\.app", "https:\/\/slay-the-word\.firebaseapp\.com"\]/.test(src));
+ check("no key or token is written in any server file",!/sk-ant|AIza|ya29\.|-----BEGIN/.test(["index.js","src/engine.js","src/db.js","src/claude.js","src/rules.js","src/checks.js","src/validate.js","package.json"].map((f)=>fs.readFileSync(path.join(__dirname,"..","functions",f),"utf8")).join("\n")));
+ done();
+})();
