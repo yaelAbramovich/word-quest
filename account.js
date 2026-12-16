@@ -1,0 +1,166 @@
+"use strict";
+// Sign-in (Firebase Authentication, email + password). It exists only on the two Firebase addresses and the game never waits for it.
+// Firebase's own files come from the built-in /__/firebase/ addresses of the Firebase site, so no key or library is stored in this repo.
+// Needs common.js: $, escHtml, toast. The only global it adds is window.wqAccount.
+(function(){
+ const HOSTS=["slay-the-word.web.app","slay-the-word.firebaseapp.com"];
+ const LIB="/__/firebase/13.4.0/";
+ const isFirebaseHost=h=>HOSTS.includes(h);
+ const available=()=>window.WQ_ACCOUNT_FORCE===true||isFirebaseHost(location.hostname);   // WQ_ACCOUNT_FORCE: tests only
+
+ let auth=null, user=null, connecting=null, sheet=null;
+
+ // ---- loading Firebase (the library files, then the project config) ----
+ function loadScript(src){
+  return new Promise((ok,bad)=>{
+   const s=document.createElement("script"); s.src=src; s.onload=ok;
+   s.onerror=()=>{ s.remove(); bad(new Error("could not load "+src)); };
+   document.head.appendChild(s);
+  });
+ }
+ function loadSdk(){
+  if(window.firebase&&window.firebase.apps&&window.firebase.apps.length) return Promise.resolve();   // already there
+  return loadScript(LIB+"firebase-app-compat.js").then(()=>loadScript(LIB+"firebase-auth-compat.js")).then(()=>loadScript("/__/firebase/init.js"));
+ }
+ // resolves once Firebase has told us who is signed in (or that nobody is); a failed attempt can be retried
+ function connect(){
+  if(!connecting){
+   connecting=loadSdk().then(()=>new Promise(ok=>{
+    auth=window.firebase.auth(); auth.languageCode="he";
+    auth.onAuthStateChanged(u=>{
+     user=u||null; paint();
+     if(sheet&&sheet.dataset.view==="me"&&!user) show("in");
+     ok();
+    });
+   })).catch(x=>{ connecting=null; throw x; });
+  }
+  return connecting;
+ }
+
+ // ---- the person button in the header ----
+ function paint(){
+  const b=document.getElementById("acct"); if(!b) return;
+  b.classList.toggle("on",!!user);
+  b.setAttribute("aria-label",user?"החשבון שלי, מחוברים":"התחברות");
+ }
+
+ // ---- texts ----
+ const WRONG="האימייל או הסיסמה לא נכונים. אפשר לנסות שוב, או ללחוץ על ״שכחתי סיסמה״.";
+ const ERR={
+  "auth/invalid-credential":WRONG,"auth/wrong-password":WRONG,"auth/user-not-found":WRONG,"auth/invalid-login-credentials":WRONG,
+  "auth/invalid-email":"כתובת האימייל לא תקינה.",
+  "auth/too-many-requests":"יותר מדי ניסיונות. כדאי לנסות שוב בעוד כמה דקות, או ללחוץ על ״שכחתי סיסמה״.",
+  "auth/network-request-failed":"אין חיבור לאינטרנט. אפשר להמשיך לשחק ולהתחבר אחר כך.",
+  "auth/user-disabled":"החשבון הזה חסום.",
+  "auth/operation-not-allowed":"ההתחברות עדיין לא הופעלה בפרויקט."
+ };
+ const errText=x=>ERR[x&&x.code]||"משהו השתבש. אפשר לנסות שוב.";
+ const msg=(kind,t)=>t?`<p class="acmsg ${kind}" role="${kind==="err"?"alert":"status"}">${t}</p>`:"";
+ const emailField=v=>`<label for="acEmail">אימייל</label>
+   <input id="acEmail" name="email" type="email" dir="ltr" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="name@example.com" value="${escHtml(v)}">`;
+
+ // ---- the window ----
+ function close(){
+  if(sheet){ sheet.remove(); sheet=null; }
+  const b=document.getElementById("acct"); if(b) b.focus();
+ }
+ function open(){
+  if(!available()||sheet) return;
+  sheet=document.createElement("div"); sheet.className="bksheet acctsheet";
+  sheet.onclick=e=>{ if(e.target===sheet) close(); };
+  sheet.addEventListener("keydown",e=>{ if(e.key==="Escape") close(); });
+  document.body.appendChild(sheet);
+  enter();
+ }
+ // show the right screen once Firebase is connected (or say that it could not be reached)
+ function enter(){
+  show("loading");
+  const slow=new Promise((_,bad)=>setTimeout(()=>bad(new Error("too slow")),12000));
+  Promise.race([connect(),slow]).then(()=>{ if(sheet) show(user?"me":"in"); },()=>{ if(sheet) show("offline"); });
+ }
+ function show(view,d){
+  if(!sheet) return;
+  d=d||{};
+  const email=d.email||"", err=d.err||"";
+  let title="התחברות", body="";
+  if(view==="loading") body=`<p class="bkin" role="status">טוען את ההתחברות…</p>`;
+  if(view==="offline") body=`${msg("err","אין חיבור, או שההתחברות לא נטענה. אפשר להמשיך לשחק, ולנסות שוב אחר כך.")}<button type="button" class="primary" id="acRetry">נסו שוב</button>`;
+  if(view==="in") body=`<p class="bkin">התחברות נדרשת רק לכפתורי ה-AI שיגיעו בהמשך. המשחק עצמו נשאר פתוח לכולם, בלי התחברות.</p>
+   <form id="acForm" class="acform" novalidate>${emailField(email)}
+    <label for="acPw">סיסמה</label>
+    <div class="acpw"><input id="acPw" name="password" type="password" dir="ltr" autocomplete="current-password" placeholder="הסיסמה שלך"${err?` class="bad" aria-invalid="true"`:""}>
+     <button type="button" class="acshow" id="acShow" aria-label="הצגת הסיסמה">הצגה</button></div>
+    ${msg("err",escHtml(err))}
+    <button type="submit" class="primary" id="acGo">התחברות</button></form>
+   <button type="button" class="aclink" id="acForgot">שכחתי סיסמה / אין לי סיסמה עדיין</button>
+   <p class="bkin acnote">אין הרשמה בתוך האפליקציה. את האימייל שלך מוסיף מי שמנהל את המשחק.</p>`;
+  if(view==="first"){ title="סיסמה חדשה"; body=`<p class="bkin">בפעם הראשונה, או אם שכחת סיסמה: נשלח אליך מייל עם קישור. פותחים אותו, בוחרים סיסמה, וחוזרים לכאן להתחבר.</p>
+   <form id="acForm" class="acform" novalidate>${emailField(email)}${msg("err",escHtml(err))}
+    <button type="submit" class="primary" id="acGo">שליחת מייל</button></form>
+   <button type="button" class="aclink" id="acBack">חזרה להתחברות</button>`; }
+  if(view==="sent"){ title="המייל נשלח"; body=`${msg("err",escHtml(err))}${msg("ok",`אם האימייל <bdi dir="ltr">${escHtml(email)}</bdi> רשום אצלנו, נשלח אליו מייל עכשיו.`)}
+   <ol class="acsteps"><li>לפתוח את המייל וללחוץ על הקישור.</li><li>לבחור סיסמה בדף שנפתח.</li><li>לחזור לאפליקציה ולהתחבר.</li></ol>
+   <p class="bkin acnote">לא הגיע? כדאי לבדוק בתיקיית הספאם, ואפשר לשלוח שוב.</p>
+   <button type="button" class="primary" id="acBack">חזרה להתחברות</button><button type="button" id="acAgain">שליחה שוב</button>`; }
+  if(view==="me"){ title="החשבון שלי"; body=`<div class="acwho"><span class="acav">👤</span><div><div class="bkin">מחוברים כ:</div><div class="acmail" dir="ltr">${escHtml(user&&user.email||"")}</div></div></div>
+   ${msg("ok","✓ ההתחברות פעילה. כפתורי ה-AI יופיעו בשלבים הבאים.")}
+   <p class="bkin acnote">ההתחברות נשארת גם אחרי סגירת האפליקציה. המילים והגיבויים שלך לא תלויים בה.</p>
+   <button type="button" id="acOut">התנתקות</button>`; }
+  sheet.dataset.view=view;
+  sheet.innerHTML=`<div class="bkpanel" role="dialog" aria-modal="true" aria-labelledby="acT">
+   <div class="achead"><h3 id="acT" tabindex="-1">${title}</h3><button type="button" class="acx" id="acClose" aria-label="סגירה">✕</button></div>${body}</div>`;
+  $("acClose").onclick=close;
+  $("acT").focus();   // the title, not a field: the iPhone keyboard must not pop up by itself
+  if(d.pw&&$("acPw")) $("acPw").value=d.pw;
+  const on=(id,fn)=>{ const el=$(id); if(el) el.onclick=fn; };
+  const form=$("acForm");
+  on("acRetry",enter);
+  on("acBack",()=>show("in",{email}));
+  on("acForgot",()=>show("first",{email:$("acEmail").value.trim()}));
+  on("acShow",()=>{ const p=$("acPw"), hide=p.type==="password"; p.type=hide?"text":"password"; $("acShow").textContent=hide?"הסתרה":"הצגה"; $("acShow").setAttribute("aria-label",hide?"הסתרת הסיסמה":"הצגת הסיסמה"); });
+  on("acAgain",()=>sendReset(email,true));
+  on("acOut",signOut);
+  if(form) form.onsubmit=e=>{ e.preventDefault(); view==="in"?signIn():sendReset($("acEmail").value.trim(),false); };
+ }
+
+ // ---- the actions ----
+ function busy(){ const g=$("acGo"); if(g){ g.disabled=true; g.textContent="רגע…"; } }
+ async function signIn(){
+  const email=$("acEmail").value.trim(), pw=$("acPw").value;
+  if(!email||!pw) return show("in",{email,pw,err:"צריך להקליד אימייל וסיסמה."});
+  busy();
+  try{
+   const cred=await auth.signInWithEmailAndPassword(email,pw);
+   user=(cred&&cred.user)||auth.currentUser; paint(); show("me");
+  }catch(x){ show("in",{email,pw,err:errText(x)}); }
+ }
+ // an unknown address gets the same "sent" answer as a known one, so nobody can find out who has an account
+ async function sendReset(email,again){
+  if(!email) return show("first",{err:"צריך להקליד אימייל."});
+  if(!again) busy();
+  try{ await auth.sendPasswordResetEmail(email); if(again) toast("נשלח שוב"); else show("sent",{email}); }
+  catch(x){
+   if(x&&x.code==="auth/user-not-found"){ if(again) toast("נשלח שוב"); else show("sent",{email}); return; }
+   show(again?"sent":"first",{email,err:errText(x)});
+  }
+ }
+ async function signOut(){
+  try{ await auth.signOut(); user=null; paint(); close(); toast("התנתקת"); }
+  catch(x){ toast("ההתנתקות נכשלה. אפשר לנסות שוב."); }
+ }
+
+ // ---- start ----
+ window.wqAccount={
+  available, isFirebaseHost, open,
+  ready:()=>connect().then(()=>true,()=>false),
+  user:()=>user?{email:user.email||"",uid:user.uid}:null,
+  getIdToken:()=>user?user.getIdToken():Promise.resolve(null)   // the sign-in proof the AI server will check (Step 3)
+ };
+ const b=document.getElementById("acct");
+ if(b&&available()){
+  b.hidden=false; b.onclick=open;
+  // load Firebase quietly a moment after the game is drawn, so the button always shows the right state
+  const warm=()=>setTimeout(()=>connect().catch(()=>{}),1500);
+  document.readyState==="complete"?warm():window.addEventListener("load",warm);
+ }
+})();
