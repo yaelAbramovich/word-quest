@@ -1,7 +1,7 @@
 const {check,done}=require("./helpers");
 const fs=require("fs"), path=require("path");
 const root=path.resolve(__dirname,"..");
-const read=f=>fs.readFileSync(path.join(root,f),"utf8");
+const read=f=>{ try{ return fs.readFileSync(path.join(root,f),"utf8"); }catch(e){ return ""; } };
 (async()=>{
  let cfg=null, rc=null;
  try{ cfg=JSON.parse(read("firebase.json")); rc=JSON.parse(read(".firebaserc")); }catch(e){}
