@@ -10,7 +10,7 @@
 
  const SLOW=window.WQ_ACCOUNT_SLOW_MS||12000;   // how long we wait for Firebase before giving up (WQ_ACCOUNT_SLOW_MS: tests only)
 
- let auth=null, user=null, connecting=null, sheet=null, waiting=false;   // waiting: the button is still finding out who is signed in
+ let auth=null, user=null, connecting=null, sheet=null, waiting=false, waiters=[], reason="";   // waiters: things that asked for a sign-in (requireSignIn); reason: what the window tells the person   // waiting: the button is still finding out who is signed in
 
  // ---- loading Firebase (the library files, then the project config) ----
  function loadScript(src){
@@ -65,16 +65,25 @@
  // ---- the window ----
  // The phone's keyboard covers the bottom of the screen but does not tell the page. visualViewport is the part that is really visible:
  // keep the window inside it (so the fields and the button stay in view), and make room by hiding the long explanations.
- function fit(){
-  const v=window.visualViewport; if(!sheet||!v) return;
+ function fitSheet(el){
+  const v=window.visualViewport; if(!el||!v) return;
   const covered=Math.max(0,Math.round(window.innerHeight-v.height-v.offsetTop));
-  sheet.style.setProperty("--vt",Math.round(v.offsetTop)+"px");
-  sheet.style.setProperty("--kb",covered+"px");
-  sheet.classList.toggle("kb",covered>100);
+  el.style.setProperty("--vt",Math.round(v.offsetTop)+"px");
+  el.style.setProperty("--kb",covered+"px");
+  el.classList.toggle("kb",covered>100);
+ }
+ const fit=()=>fitSheet(sheet);
+ // for other bottom windows (the "this answer is wrong" window): keep them inside the visible part too. Returns a function that stops watching.
+ function watchSheet(el){
+  const v=window.visualViewport; if(!v) return ()=>{};
+  const f=()=>fitSheet(el);
+  v.addEventListener("resize",f); v.addEventListener("scroll",f); f();
+  return ()=>{ v.removeEventListener("resize",f); v.removeEventListener("scroll",f); };
  }
  function close(){
   if(window.visualViewport){ window.visualViewport.removeEventListener("resize",fit); window.visualViewport.removeEventListener("scroll",fit); }
   if(sheet){ sheet.remove(); sheet=null; }
+  if(waiters.length){ const w=waiters.splice(0); reason=""; w.forEach((f)=>f(null)); }   // the window was closed without signing in
   const b=document.getElementById("acct"); if(b) b.focus();
  }
  function open(){
@@ -101,7 +110,7 @@
   let title="התחברות", body="";
   if(view==="loading") body=`<p class="bkin" role="status">טוען את ההתחברות…</p>`;
   if(view==="offline") body=`${msg("err","אין חיבור, או שההתחברות לא נטענה. אפשר להמשיך לשחק, ולנסות שוב אחר כך.")}<button type="button" class="primary" id="acRetry">נסו שוב</button>`;
-  if(view==="in") body=`<p class="bkin">התחברות נדרשת רק לכפתורי ה-AI שיגיעו בהמשך. המשחק עצמו נשאר פתוח לכולם, בלי התחברות.</p>
+  if(view==="in") body=`${reason?`<p class="bkin acreason">${escHtml(reason)}</p>`:`<p class="bkin">התחברות נדרשת רק לכפתורי ה-AI. המשחק עצמו נשאר פתוח לכולם, בלי התחברות.</p>`}
    <form id="acForm" class="acform" novalidate>${emailField(email)}
     <label for="acPw">סיסמה</label>
     <div class="acpw"><input id="acPw" name="password" type="password" dir="ltr" autocomplete="current-password" placeholder="הסיסמה שלך"${err?` class="bad" aria-invalid="true"`:""}>
@@ -119,7 +128,7 @@
    <p class="bkin acnote">לא הגיע? כדאי לבדוק בתיקיית הספאם, ואפשר לשלוח שוב.</p>
    <button type="button" class="primary" id="acBack">חזרה להתחברות</button><button type="button" id="acAgain">שליחה שוב</button>`; }
   if(view==="me"){ title="החשבון שלי"; body=`<div class="acwho"><span class="acav">👤</span><div><div class="bkin">מחוברים כ:</div><div class="acmail" dir="ltr">${escHtml(user&&user.email||"")}</div></div></div>
-   ${msg("ok","✓ ההתחברות פעילה. כפתורי ה-AI יופיעו בשלבים הבאים.")}
+   ${msg("ok","✓ ההתחברות פעילה. אפשר להשתמש בכפתורי ה-AI.")}
    <p class="bkin acnote">ההתחברות נשארת גם אחרי סגירת האפליקציה. המילים והגיבויים שלך לא תלויים בה.</p>
    <button type="button" id="acOut">התנתקות</button>`; }
   sheet.dataset.view=view;
@@ -147,8 +156,22 @@
   busy();
   try{
    const cred=await auth.signInWithEmailAndPassword(email,pw);
-   user=(cred&&cred.user)||auth.currentUser; paint(); show("me");
+   user=(cred&&cred.user)||auth.currentUser; paint();
+   if(waiters.length){ const w=waiters.splice(0); reason=""; close(); w.forEach((f)=>f(who())); }   // something was waiting for this sign-in: close the window and carry on
+   else show("me");
   }catch(x){ show("in",{email,pw,err:errText(x)}); }
+ }
+ const who=()=>user?{email:user.email||"",uid:user.uid}:null;
+ // Ask for a sign-in only when something needs it (the "fill in a word" button).
+ // Resolves with the user (already signed in, or signed in just now), or with null if the window is closed without signing in.
+ // Rejects when Firebase cannot be reached at all (no internet), so the caller can say so.
+ function requireSignIn(why){
+  if(!available()) return Promise.resolve(null);   // not on a Firebase address: there is no sign-in here
+  const tooSlow=new Promise((_,bad)=>setTimeout(()=>bad(new Error("too slow")),SLOW));
+  return Promise.race([connect(),tooSlow]).then(()=>{
+   if(user) return who();
+   return new Promise((res)=>{ waiters.push(res); reason=why||""; if(sheet) show("in"); else open(); });
+  });
  }
  // an unknown address gets the same "sent" answer as a known one, so nobody can find out who has an account
  async function sendReset(email,again){
@@ -167,9 +190,9 @@
 
  // ---- start ----
  window.wqAccount={
-  available, isFirebaseHost, open,
+  available, isFirebaseHost, open, requireSignIn, watchSheet,
   ready:()=>connect().then(()=>true,()=>false),
-  user:()=>user?{email:user.email||"",uid:user.uid}:null,
+  user:()=>who(),
   getIdToken:()=>user?user.getIdToken():Promise.resolve(null)   // the sign-in proof the AI server will check (Step 3)
  };
  const b=document.getElementById("acct");

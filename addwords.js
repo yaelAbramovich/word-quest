@@ -1,6 +1,7 @@
 (function(){
 const TESS="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
 let rows=[];
+window.wqAddRows={rows:()=>rows,redraw:()=>drawRows()};   // for fillin.js (the AI button in each row)
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const customWords=()=>allWords.filter(w=>w.custom);
@@ -61,7 +62,7 @@ function parseText(text){
 }
 
 function drawRows(){
- $("awRows").innerHTML=rows.map((r,i)=>`<div class="wr"><input class="en" dir="ltr" data-i="${i}" data-f="en" placeholder="English" value="${esc(r.en)}" autocapitalize="none" autocorrect="off"><input data-i="${i}" data-f="he" placeholder="תרגום" value="${esc(r.he)}"><button data-del="${i}" aria-label="מחיקה">✕</button><textarea class="mx" rows="2" data-i="${i}" data-f="m" placeholder="הסבר מורחב (לא חובה)">${esc(r.m||"")}</textarea><div class="exs"><div class="slist">${(r.exs&&r.exs.length?r.exs:[""]).map((t,s,a)=>sentRow(t,` data-i="${i}" data-s="${s}"`,s===a.length-1?` data-i="${i}"`:null)).join("")}</div></div></div>`).join("");
+ $("awRows").innerHTML=rows.map((r,i)=>`<div class="wr"><input class="en" dir="ltr" data-i="${i}" data-f="en" placeholder="English" value="${esc(r.en)}" autocapitalize="none" autocorrect="off"><input data-i="${i}" data-f="he" placeholder="תרגום" value="${esc(r.he)}"><button data-del="${i}" aria-label="מחיקה">✕</button>${window.wqFill?window.wqFill.rowHtml(i,r):""}<textarea class="mx" rows="2" data-i="${i}" data-f="m" placeholder="הסבר מורחב (לא חובה)">${esc(r.m||"")}</textarea><div class="exs"><div class="slist">${(r.exs&&r.exs.length?r.exs:[""]).map((t,s,a)=>sentRow(t,` data-i="${i}" data-s="${s}"`,s===a.length-1?` data-i="${i}"`:null)).join("")}</div></div></div>`).join("");
  $("awSave").disabled=!rows.length;
  growAll();
 }
@@ -344,6 +345,7 @@ games.addwords={render(c){ rows=rows.filter(r=>!emptyRow(r));
   if(t.dataset.s!=null){ rows[+i].exs[+t.dataset.s]=t.value; grow(t); } else rows[+i][t.dataset.f]=t.value;
  });
  $("awRows").addEventListener("keydown",sentKeys);
+ if(window.wqFill) window.wqFill.wire($("awRows"));
  $("awRows").addEventListener("click",e=>{
   if(clearClick(e)) return;
   const d=e.target.closest("[data-del]"); if(d){ rows.splice(+d.dataset.del,1); drawRows(); return; }
