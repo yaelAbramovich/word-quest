@@ -1,12 +1,12 @@
 const {openApp,check,done}=require("./helpers");
-const {fake}=require("./fake-firebase");
+const {fake,keyboard}=require("./fake-firebase");
 const fs=require("fs"), path=require("path");
 const root=path.resolve(__dirname,"..");
 const viewOf=p=>p.evaluate(()=>{ const s=document.querySelector(".acctsheet"); return s?s.dataset.view:null; });
 const waitView=async(p,v)=>{ try{ await p.waitForFunction(v=>{ const s=document.querySelector(".acctsheet"); return !!s&&s.dataset.view===v; },v,{timeout:4000}); return true; }catch(e){ return false; } };
 const calls=p=>p.evaluate(()=>window.__fa.calls);
 const txt=p=>p.evaluate(()=>{ const s=document.querySelector(".acctsheet"); return s?s.textContent.replace(/\s+/g," "):""; });
-const btn=p=>p.evaluate(()=>{ const b=document.getElementById("acct"); return {hidden:b.hidden,on:b.classList.contains("on"),label:b.getAttribute("aria-label")}; });
+const btn=p=>p.evaluate(()=>{ const b=document.getElementById("acct"); return {hidden:b.hidden,on:b.classList.contains("on"),wait:b.classList.contains("wait"),label:b.getAttribute("aria-label")}; });
 const ready=p=>p.evaluate(()=>window.wqAccount.ready());
 const noSheet=p=>p.waitForFunction(()=>!document.querySelector(".acctsheet"),null,{timeout:3000}).then(()=>true,()=>false);
 
@@ -15,7 +15,7 @@ const stub=p=>p.route("**/__/**",route=>{
  const u=route.request().url(), js=body=>route.fulfill({status:200,contentType:"text/javascript",body});
  if(u.endsWith("firebase-app-compat.js")) return js("window.__loaded=['app'];window.firebase={apps:[]};");
  if(u.endsWith("firebase-auth-compat.js")) return js("window.__loaded.push('auth');");
- if(u.endsWith("/__/firebase/init.js")) return js("window.__loaded.push('init');window.firebase.apps=[{}];window.firebase.auth=()=>({languageCode:'',onAuthStateChanged(cb){setTimeout(()=>cb(null),0);}});");
+ if(u.endsWith("/__/firebase/init.js")) return js("window.__tInit=performance.now();window.__loaded.push('init');window.firebase.apps=[{}];window.firebase.auth=()=>({languageCode:'',onAuthStateChanged(cb){setTimeout(()=>cb(null),0);}});");
  return route.fulfill({status:404,body:""});
 });
 
@@ -41,7 +41,7 @@ const stub=p=>p.route("**/__/**",route=>{
   const a=await openApp({script:fake()}); const p=a.page;
   check("the account helper becomes ready",await ready(p)===true);
   let b=await btn(p);
-  check("on a Firebase address the person button is shown ('התחברות') and not marked as signed in",b.hidden===false&&b.on===false&&b.label==="התחברות",JSON.stringify(b));
+  check("on a Firebase address, once connected, the person button is shown ('התחברות'), not pulsing and not marked as signed in",b.hidden===false&&b.on===false&&b.wait===false&&b.label==="התחברות",JSON.stringify(b));
   check("nobody is signed in at the start, and there is no sign-in proof",await p.evaluate(()=>window.wqAccount.user())===null&&await p.evaluate(()=>window.wqAccount.getIdToken())===null);
   check("the password emails are asked to come in Hebrew",await p.evaluate(()=>window.firebase.auth().languageCode)==="he");
 
@@ -150,8 +150,9 @@ const stub=p=>p.route("**/__/**",route=>{
  {
   const reqs=[];
   const a=await openApp({script:"window.WQ_ACCOUNT_FORCE=true;",before:async p=>{ p.on("request",r=>{ if(r.url().includes("/__/")) reqs.push(new URL(r.url()).pathname); }); await stub(p); }}); const p=a.page;
-  check("right after the game has loaded nothing has been requested from Firebase yet (the game comes first)",reqs.length===0,reqs.join());
-  check("about a second and a half later the quiet start-up loads it by itself",await p.waitForFunction(()=>window.__loaded&&window.__loaded.length===3,null,{timeout:6000}).then(()=>true,()=>false),reqs.join());
+  const loaded=await p.waitForFunction(()=>window.__loaded&&window.__loaded.length===3,null,{timeout:6000}).then(()=>true,()=>false);
+  const gap=loaded?await p.evaluate(()=>Math.round(window.__tInit-performance.getEntriesByType("navigation")[0].loadEventEnd)):null;
+  check("connecting starts by itself right after the page has loaded: the config ran less than a second after the load event (no extra waiting)",loaded&&gap!==null&&gap<1000,String(gap));
   check("it asked for exactly the pinned library files and then the config, in this order",JSON.stringify(reqs)==='["/__/firebase/13.4.0/firebase-app-compat.js","/__/firebase/13.4.0/firebase-auth-compat.js","/__/firebase/init.js"]',JSON.stringify(reqs));
   check("the files ran in that order (the library first, then the config)",JSON.stringify(await p.evaluate(()=>window.__loaded))==='["app","auth","init"]');
   check("the helper is ready and nobody is signed in",await ready(p)===true&&await p.evaluate(()=>window.wqAccount.user())===null);
@@ -164,6 +165,7 @@ const stub=p=>p.route("**/__/**",route=>{
  // ---- E. no connection: a clear message, a retry, and the game itself keeps working ----
  {
   const a=await openApp({script:"window.WQ_ACCOUNT_FORCE=true;",before:async p=>{ await p.route("**/__/**",r=>r.abort()); }}); const p=a.page;
+  check("no connection: the connecting pulse stops by itself (it does not pulse forever)",await p.waitForFunction(()=>!document.getElementById("acct").classList.contains("wait"),null,{timeout:4000}).then(()=>true,()=>false));
   await p.click("#acct");
   const t=await waitView(p,"offline")&&await txt(p);
   check("no connection: the window says so in Hebrew, and that the game can still be played",!!t&&t.includes("אין חיבור")&&t.includes("אפשר להמשיך לשחק"),String(t).slice(0,100));
@@ -176,6 +178,60 @@ const stub=p=>p.route("**/__/**",route=>{
   await p.click("[data-tab=quiz]");
   check("the game itself works as usual",await p.evaluate(()=>document.getElementById("view").textContent.length>0));
   check("no page errors (no connection)",a.errors.length===0,a.errors.join("|"));
+  await a.close();
+ }
+
+ // ---- G. the "connecting" signal on the person button (Firebase that never answers) ----
+ {
+  const a=await openApp({script:"window.WQ_ACCOUNT_SLOW_MS=900;"+fake(null,true)}); const p=a.page;
+  let b=await btn(p);
+  check("while it is connecting the person button pulses and says 'מתחבר…'",b.hidden===false&&b.wait===true&&b.label==="מתחבר…"&&b.on===false,JSON.stringify(b));
+  await p.click("#acct");
+  check("tapping it while it is still connecting shows the loading text",await waitView(p,"loading"));
+  check("if Firebase never answers, the window gives up with the 'no connection' message after the waiting limit",await waitView(p,"offline"));
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(1200);
+  b=await btn(p);
+  check("the pulse stops after the waiting limit (it never pulses forever) and the button is back to 'התחברות'",b.wait===false&&b.label==="התחברות"&&b.on===false,JSON.stringify(b));
+  check("no page errors (connecting signal)",a.errors.length===0,a.errors.join("|"));
+  await a.close();
+ }
+
+ // ---- H. the keyboard: the window stays inside the part of the screen the keyboard leaves free ----
+ {
+  const a=await openApp({script:keyboard+fake()}); const p=a.page;   // `keyboard` pretends the phone has a keyboard that can be opened: __kb(height)
+  await ready(p);
+  await p.click("#acct"); await waitView(p,"in");
+  const geo=()=>p.evaluate(()=>{ const s=document.querySelector(".acctsheet"), q=s.querySelector(".bkpanel"), g=document.getElementById("acGo"), r=q.getBoundingClientRect(), gb=g.getBoundingClientRect(), cs=getComputedStyle(s); return {top:cs.top,bottom:cs.bottom,kb:s.classList.contains("kb"),panelTop:Math.round(r.top),panelBottom:Math.round(r.bottom),btnTop:Math.round(gb.top),btnBottom:Math.round(gb.bottom),inner:window.innerHeight,intro:getComputedStyle(s.querySelector(".bkin")).display}; });
+  let g=await geo();
+  check("no keyboard: the window sits at the bottom of the screen, as before",g.bottom==="0px"&&g.top==="0px"&&g.kb===false&&g.intro!=="none",JSON.stringify(g));
+  await p.evaluate(()=>window.__kb(300));
+  g=await geo();
+  check("a 300px keyboard opens: the window ends right above it",g.bottom==="300px"&&g.panelBottom<=g.inner-300+1,JSON.stringify(g));
+  check("... it stays on screen and the sign-in button is fully visible above the keyboard",g.panelTop>=0&&g.btnTop>=0&&g.btnBottom<=g.inner-300+1,JSON.stringify(g));
+  check("... and the long explanation is hidden while the keyboard is open, to leave room for the fields",g.kb===true&&g.intro==="none",JSON.stringify(g));
+  await p.evaluate(()=>window.__kb(600));
+  await p.evaluate(()=>{ document.querySelector(".acctsheet .bkpanel").scrollTop=0; });
+  await p.evaluate(()=>document.getElementById("acPw").focus({preventScroll:true})); await p.waitForTimeout(700);   // preventScroll: the browser does NOT scroll by itself here, as may be the case on an iPhone, so only our own code can bring the field into view
+  const f=await p.evaluate(()=>{ const r=document.getElementById("acPw").getBoundingClientRect(); return {top:Math.round(r.top),bottom:Math.round(r.bottom),limit:window.innerHeight-600}; });
+  check("with very little room (200px free), the password field starts out of view, and tapping it scrolls it into view above the keyboard",f.top>=0&&f.bottom<=f.limit+1,JSON.stringify(f));
+  await p.evaluate(()=>{ window.__pan(40); window.__kb(300); });
+  check("when the phone moves the visible area (here by 40px) the window follows it",(await geo()).top==="40px");
+  await p.evaluate(()=>{ window.__pan(0); window.__kb(0); });
+  g=await geo();
+  check("keyboard closed again: back to normal",g.bottom==="0px"&&g.top==="0px"&&g.kb===false&&g.intro!=="none",JSON.stringify(g));
+  await p.keyboard.press("Escape");
+  await p.evaluate(()=>window.__kb(250));
+  check("after the window is closed, keyboard changes are ignored (no window, no errors)",await viewOf(p)===null&&a.errors.length===0,a.errors.join("|"));
+  await p.click("#acct"); await waitView(p,"in"); g=await geo();
+  check("opening the window a second time after a keyboard change starts from the right place",g.bottom==="250px"&&g.kb===true,JSON.stringify(g));
+  await a.close();
+ }
+ {
+  const a=await openApp({script:"Object.defineProperty(window,'visualViewport',{value:undefined,configurable:true});"+fake()}); const p=a.page;
+  await ready(p); await p.click("#acct");
+  const ok=await waitView(p,"in"); await p.keyboard.press("Escape");
+  check("a phone without the visual-viewport feature: the window still opens and closes, no errors",ok&&await viewOf(p)===null&&a.errors.length===0,a.errors.join("|"));
   await a.close();
  }
 
