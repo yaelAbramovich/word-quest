@@ -36,7 +36,7 @@ Sign-in, AI, Firestore, a new Firebase "web app" registration, renaming the game
 | `tests/stage-site.test.js` (new) | Tests the script on the real site and on a made-up folder with private files. |
 | `firebase.json` (new) | Hosting config: publish `dist`, `no-cache`, no rewrites. |
 | `.firebaserc` (new) | Default project `slay-the-word`. |
-| `.gitignore` (new) | `dist/`, `node_modules/`, `.DS_Store`. |
+| `.gitignore` (new) | `dist/`, `.firebase/`, `node_modules/`, `.DS_Store`. |
 | `tests/firebase-config.test.js` (new) | Checks the config files cannot drift into something unsafe. |
 | `README.md` (modify, Task 5) | A short Hebrew section about the Firebase address and the deploy command. |
 
@@ -209,7 +209,7 @@ const read=f=>{ try{ return fs.readFileSync(path.join(root,f),"utf8"); }catch(e)
  check("the default project is slay-the-word",!!rc&&rc.projects&&rc.projects.default==="slay-the-word");
  check("no key or token in the config files",!/AIza|sk-ant|-----BEGIN|ya29\./.test(read("firebase.json")+read(".firebaserc")));
  const gi=fs.existsSync(path.join(root,".gitignore"))?read(".gitignore").split(/\r?\n/):[];
- check(".gitignore keeps dist/, node_modules/ and .DS_Store out of git",["dist/","node_modules/",".DS_Store"].every(x=>gi.includes(x)),gi.join("|"));
+ check(".gitignore keeps dist/, .firebase/, node_modules/ and .DS_Store out of git",["dist/",".firebase/","node_modules/",".DS_Store"].every(x=>gi.includes(x)),gi.join("|"));
  done();
 })();
 ```
@@ -249,9 +249,11 @@ Expected: first check `FAIL` (files do not exist), later checks `FAIL`, `done` r
 `.gitignore`:
 ```
 dist/
+.firebase/
 node_modules/
 .DS_Store
 ```
+(`.firebase/` was added after the first deploy, which creates it as Firebase's local upload record.)
 
 - [ ] **Step 4: Run it to make sure it passes, then the whole suite**
 

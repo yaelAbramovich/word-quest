@@ -16,6 +16,6 @@ const read=f=>{ try{ return fs.readFileSync(path.join(root,f),"utf8"); }catch(e)
  check("the default project is slay-the-word",!!rc&&rc.projects&&rc.projects.default==="slay-the-word");
  check("no key or token in the config files",!/AIza|sk-ant|-----BEGIN|ya29\./.test(read("firebase.json")+read(".firebaserc")));
  const gi=fs.existsSync(path.join(root,".gitignore"))?read(".gitignore").split(/\r?\n/):[];
- check(".gitignore keeps dist/, node_modules/ and .DS_Store out of git",["dist/","node_modules/",".DS_Store"].every(x=>gi.includes(x)),gi.join("|"));
+ check(".gitignore keeps dist/, .firebase/, node_modules/ and .DS_Store out of git",["dist/",".firebase/","node_modules/",".DS_Store"].every(x=>gi.includes(x)),gi.join("|"));
  done();
 })();
