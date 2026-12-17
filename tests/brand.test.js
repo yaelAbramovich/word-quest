@@ -32,6 +32,12 @@ const hexToRgb=h=>{ const n=parseInt(h.replace("#",""),16); return `rgb(${n>>16}
 const kitRgb=name=>KIT["--stw-"+name]?hexToRgb(KIT["--stw-"+name]):null;   // "rgb(58, 53, 72)" as getComputedStyle prints it
 // A translucent color (alpha below 1) may only be ink or white: rgba(58,53,72,a) or rgba(255,255,255,a).
 const TRANSLUCENT_BASES=new Set(["3A3548","FFFFFF"]);
+// The ONE narrow exception to "kit colors only" (the owner's decision of 2026-12-17): the word search gives every found word its own
+// pastel color. These 7 hexes are NOT kit colors. They may be written ONLY as the tokens --stw-ws-0 .. --stw-ws-6 inside :root of
+// style.css, and those tokens may be used ONLY by the rules .ws.found.wN and .chip.done.wN (N = the same number). Everything else
+// (the .js files, index.html, every other CSS rule) stays strict: kit colors only.
+const WS_COLORS=[["--stw-ws-0","#C9F2D9"],["--stw-ws-1","#CFE3FF"],["--stw-ws-2","#FFD9E6"],["--stw-ws-3","#FFE9BD"],["--stw-ws-4","#E2D6FF"],["--stw-ws-5","#C9F0F2"],["--stw-ws-6","#E6F0B8"]];
+const WS_BY_NAME=new Map(WS_COLORS), WS_NAMES=new Set(WS_BY_NAME.keys());
 // Text that is allowed to fail the contrast scan. It starts EMPTY and must stay that way unless the owner agrees.
 // An entry is {state:"<state name as printed by the check>", selector:"<selector as printed>", reason:"<why>"}.
 const EXCEPTIONS=[];
@@ -147,11 +153,21 @@ function declsOf(css){
 }
 const fmtDecl=d=>`style.css:${d.line}  ${d.prelude} { ${d.prop}: ${d.value} }`;
 // -> {colors:[{index,line,raw,why,inRoot}], named:[{line,raw}]}
-function scanCss(css){
+// allowWs (style.css only): a hex is also fine when it is the WHOLE value of the declaration "--stw-ws-N: #hex" inside :root and the
+// name and the hex are a pair of WS_COLORS. Nothing else gets the exception (not another name, not another hex, not another rule).
+function scanCss(css,allowWs=false){
  const masked=maskCss(css), colors=[], named=[];
  for(const b of declBlocks(masked)){
   const body=masked.slice(b.start,b.end), root=b.prelude===":root";
-  for(const t of colorTokens(body,"css")) colors.push({index:b.start+t.index,line:lineAt(css,b.start+t.index),raw:t.raw,why:judgeColor(t.raw),inRoot:root});
+  for(const t of colorTokens(body,"css")){
+   let why=judgeColor(t.raw);
+   if(why&&allowWs&&root&&t.raw[0]==="#"){
+    const ds=body.lastIndexOf(";",t.index)+1, head=body.slice(ds,t.index), c=head.indexOf(":"), name=c>0?head.slice(0,c).trim():"";
+    const wholeValue=c>0&&head.slice(c+1).trim()===""&&/^\s*(;|$)/.test(body.slice(t.index+t.raw.length));
+    if(wholeValue&&WS_BY_NAME.has(name)&&WS_BY_NAME.get(name).toUpperCase()===t.raw.toUpperCase()) why="";
+   }
+   colors.push({index:b.start+t.index,line:lineAt(css,b.start+t.index),raw:t.raw,why,inRoot:root});
+  }
   let pos=0;
   for(const decl of body.split(";")){
    const c=decl.indexOf(":");
@@ -232,6 +248,21 @@ function scanJs(src,ids){
   }
  }
  return out;
+}
+// Where may a --stw-ws-N token be USED? Only by the rule of its own number: ".ws.found.wN" (optionally followed by
+// ":not(.sel):not(.miss)", so the selection and the wrong-guess looks stay on top) or ".chip.done.wN" (optionally "::before").
+// Returns {bad:[text], uses:Set of "cell0".."cell6" / "chip0".."chip6"}. Inside :root only the seven definitions may name a ws token.
+const WS_CELL_RULE=/^\.ws\.found\.w([0-6])(?::not\(\.sel\):not\(\.miss\))?$/, WS_CHIP_RULE=/^\.chip\.done\.w([0-6])(?:::before)?$/;
+function wsTokenUses(css){
+ const bad=[], uses=new Set();
+ for(const d of declsOf(css)){
+  const names=[...d.value.matchAll(/--stw-ws-[\w-]*/g)].map(m=>m[0]); if(!names.length) continue;
+  if(d.prelude===":root"){ bad.push(`${fmtDecl(d)}  uses ${names.join(", ")} inside :root (a ws token is only defined there, with its hex)`); continue; }
+  const sel=d.prelude.replace(/\s+/g," ").trim(), m=sel.match(WS_CELL_RULE)||sel.match(WS_CHIP_RULE);
+  if(!m){ bad.push(`${fmtDecl(d)}  uses ${names.join(", ")} but the rule is not .ws.found.wN or .chip.done.wN`); continue; }
+  for(const n of names){ if(n!=="--stw-ws-"+m[1]) bad.push(`${fmtDecl(d)}  uses ${n} but the rule is for number ${m[1]}`); else uses.add((WS_CELL_RULE.test(sel)?"cell":"chip")+m[1]); }
+ }
+ return {bad,uses};
 }
 // failure lines "file:lines  thing  reason", one per distinct thing (all the lines where it appears are listed together)
 function groupFmt(file,items){
@@ -353,6 +384,20 @@ setTimeout(async()=>{ check("the whole brand test finishes within 15 minutes (no
   check("scanner self-check (CSS): named colors are found (red) but white, transparent and var(--red) are not; rules inside @media and @keyframes are read",JSON.stringify(r.named.map(n=>n.raw))==='["red"]'&&offs(r).length===0,JSON.stringify(r.named)+JSON.stringify(offs(r)));
   r=scanCss(":root{--a:#D9837E}.x{color:#d9837e}");
   check("scanner self-check (CSS): it knows which colors sit inside :root",r.colors.length===2&&r.colors[0].inRoot===true&&r.colors[1].inRoot===false,JSON.stringify(r.colors));
+  // ---- the word search exception (7 pastel hexes) is narrow: only these 7 pairs, only as :root tokens of style.css ----
+  const wsRoot=":root{"+WS_COLORS.map(([n,h])=>`${n}:${h};`).join("")+"}";
+  r=scanCss(wsRoot,true);
+  check("scanner self-check (CSS): the 7 listed word-search hexes written as their own --stw-ws-0..6 tokens in :root are accepted by the style.css scan",r.colors.length===7&&offs(r).length===0,JSON.stringify(offs(r)));
+  r=scanCss(wsRoot);
+  check("scanner self-check (CSS): the same 7 hexes are refused when the exception is not switched on (the strict scan of any other CSS)",offs(r).length===7,JSON.stringify(offs(r)));
+  r=scanCss(":root{--stw-ws-0:#C9F2DA;--stw-ws-7:#C9F2D9;--stw-ws-8:#123456;--stw-extra:#C9F2D9;--stw-ws-1:#3A3548}",true);
+  check("scanner self-check (CSS): an 8th unlisted color is refused: a ws hex that is one digit off, a --stw-ws-7 name, a new hex under a ws name, a listed hex under another name, a kit hex is still fine",JSON.stringify(offs(r))==='["#C9F2DA","#C9F2D9","#123456","#C9F2D9"]',JSON.stringify(offs(r)));
+  r=scanCss(".x{background:#C9F2D9;border-color:#e6f0b8}:root{--stw-ws-0:rgba(0,0,0,.5);--stw-ws-1:#CFE3FF url(#x)}",true);
+  check("scanner self-check (CSS): a ws hex in an ordinary rule is refused even with the exception on; so is a ws token that is not just its hex (a color function, a hex followed by more)",offs(r).length===4,JSON.stringify(offs(r)));
+  let u=wsTokenUses(".ws.found.w0:not(.sel):not(.miss){background:var(--stw-ws-0);border-color:var(--stw-ws-0)}.ws.found.w6{background:var(--stw-ws-6)}.chip.done.w3{background:var(--stw-ws-3)}.chip.done.w3::before{color:var(--stw-ws-3)}");
+  check("scanner self-check (ws token scope): .ws.found.wN (with or without :not(.sel):not(.miss)), .chip.done.wN and its ::before may use --stw-ws-N",u.bad.length===0&&[...u.uses].sort().join()==="cell0,cell6,chip3",JSON.stringify(u.bad)+" "+[...u.uses]);
+  u=wsTokenUses(".answer.correct{background:var(--stw-ws-0)}.ws.found.w1{background:var(--stw-ws-0)}.chip.done{background:var(--stw-ws-2)}.ws.found.w2,.ws.found.w3{background:var(--stw-ws-2)}.ws.sel{border-color:var(--stw-ws-4)}:root{--stw-chip:var(--stw-ws-5)}.chip.done.w5{background:var(--stw-ws-5)}");
+  check("scanner self-check (ws token scope): a ws token in .answer.correct, in the wrong number's rule, in a rule without a number, in a comma list, in .ws.sel or in a :root role is refused; the right rule beside them is fine",u.bad.length===6&&[...u.uses].join()==="chip5",u.bad.length+" "+JSON.stringify(u.bad));
   let j=scanJs('const col=t.pct>=80?"#1f9d62":"#EEF3EB";const u="http://x.y/#abc",c="#654321";',sampleIds);
   check('scanner self-check (JS): a color in a string ("#1f9d62", "#654321") is found, an approved one is fine, "//" inside a string is not a comment, "/#abc" in a web address is not a color',JSON.stringify(j.filter(x=>x.why).map(x=>x.raw))==='["#1f9d62","#654321"]',JSON.stringify(j));
   j=scanJs('// color #123456\nconst a=1; /* "#abcdef" */ const re=/["\']#bad["\']/g; $("#add").x=1; document.querySelector("#bad .y"); const b=`<a href="#bad" id="acct">x</a><i style="color:#FFFFFF">y</i>`;',sampleIds);
@@ -362,11 +407,15 @@ setTimeout(async()=>{ check("the whole brand test finishes within 15 minutes (no
   const h=scanHtml('<!-- #123456 --><meta name="theme-color" content="#6c5ce7"><a href="#bad">x</a><div id="add"></div><a href="#add">y</a><i style="color:#FBF6F0">z</i>',sampleIds);
   check("scanner self-check (HTML): a wrong theme-color is found; comments, href=\"#bad\", href=\"#add\" and an approved color are not offenders",JSON.stringify(h.filter(x=>x.why).map(x=>x.raw))==='["#6c5ce7"]',JSON.stringify(h));
 
+  j=scanJs('const a="#C9F2D9",b=`<i style="background:#e6f0b8">x</i>`;',sampleIds);
+  check("scanner self-check (JS): a word-search hex is still refused in a .js file (the exception is for style.css only)",JSON.stringify(j.filter(x=>x.why).map(x=>x.raw))==='["#C9F2D9","#e6f0b8"]',JSON.stringify(j));
+  check("scanner self-check (HTML): a word-search hex is still refused in index.html",JSON.stringify(scanHtml('<i style="color:#CFE3FF">z</i>',sampleIds).filter(x=>x.why).map(x=>x.raw))==='["#CFE3FF"]',"");
+
   // ---- the real files ----
-  const css=scanCss(CSS);
+  const css=scanCss(CSS,true);
   const bad=css.colors.filter(c=>c.why);
   console.log(`     (style.css: ${css.colors.length} colors read)`);
-  check("style.css uses only approved colors (every # color, rgb(), rgba() and hsl() in a rule is on the list; offenders are listed with their line)",bad.length===0&&css.colors.length>0,bad.length?groupFmt("style.css",bad).join("\n   "):"no colors found at all");
+  check("style.css uses only approved colors (every # color, rgb(), rgba() and hsl() in a rule is on the list, the only exception being the 7 word-search hexes as --stw-ws-0..6 in :root; offenders are listed with their line)",bad.length===0&&css.colors.length>0,bad.length?groupFmt("style.css",bad).join("\n   "):"no colors found at all");
   check("style.css uses no CSS color names (red, black, gray ...) in color properties; white, transparent and currentColor are allowed",css.named.length===0,groupFmt("style.css",css.named.map(n=>({line:n.line,raw:n.raw,why:"is a CSS color name"}))).join("\n   "));
   const outRoot=css.colors.filter(c=>c.raw[0]==="#"&&!c.inRoot);
   check("style.css writes hex colors only inside the :root block; every other rule uses var(--name), so one edit in :root can change the whole look",outRoot.length===0&&css.colors.some(c=>c.inRoot),outRoot.length?groupFmt("style.css",outRoot.map(o=>({line:o.line,raw:o.raw,why:"is a hex color written outside :root"}))).join("\n   "):"there is no :root block with colors");
@@ -396,12 +445,23 @@ setTimeout(async()=>{ check("the whole brand test finishes within 15 minutes (no
   check("style.css :root radii are --stw-radius-sm 14px, -md 16px, -lg 24px, -pill 999px (as in the kit file)",shapeNames.length===4&&shapeDiff.length===0&&["--stw-radius-sm=14px","--stw-radius-md=16px","--stw-radius-lg=24px","--stw-radius-pill=999px"].every(x=>KIT[x.split("=")[0]]===x.split("=")[1]),shapeNames.length!==4?"the kit file has "+shapeNames.length+" radii":shapeDiff.join("\n   "));
   const fontDiff=diffTokens(fontNames);
   check("style.css :root font tokens --stw-font-display (Fredoka, Rubik, ...) and --stw-font-body (Rubik, ...) are exactly the kit's",fontNames.length===2&&fontDiff.length===0,fontNames.length!==2?"the kit file has "+fontNames.length+" font tokens":fontDiff.join("\n   "));
-  const extra=Object.keys(rootVars).filter(n=>!(n in KIT));
-  check("style.css :root declares nothing but the kit's --stw-* tokens (no old --purple, --cream, --f0 ... variable is left)",extra.length===0&&Object.keys(rootVars).length>0,extra.length?"not in the kit file: "+extra.join(", "):"there is no :root block with variables");
+  const extra=Object.keys(rootVars).filter(n=>!(n in KIT)&&!WS_NAMES.has(n));
+  check("style.css :root declares nothing but the kit's --stw-* tokens and the 7 word-search tokens --stw-ws-0..6 (no old --purple, --cream, --f0 ... variable is left, no 8th ws token)",extra.length===0&&Object.keys(rootVars).length>0,extra.length?"not in the kit file and not one of the 7 ws tokens: "+extra.join(", "):"there is no :root block with variables");
+  // the word-search group: 7 tokens with EXACTLY the owner's hexes, in ONE labeled group (a comment that says what they are)
+  const wsDiff=WS_COLORS.filter(([n,h])=>(rootVars[n]||"").toUpperCase()!==h).map(([n,h])=>`${n}: the owner's color is ${h}, style.css :root says ${rootVars[n]===undefined?"nothing (not defined)":rootVars[n]}`);
+  check("style.css :root defines --stw-ws-0 .. --stw-ws-6 with EXACTLY the owner's 7 hexes (#C9F2D9 #CFE3FF #FFD9E6 #FFE9BD #E2D6FF #C9F0F2 #E6F0B8)",wsDiff.length===0,wsDiff.join("\n   "));
+  const rootText=(CSS.match(/:root\s*\{([\s\S]*?)\n\}/)||[])[1]||"", wsStart=rootText.indexOf("--stw-ws-0");
+  const before=wsStart<0?"":rootText.slice(0,wsStart), label=[...before.matchAll(/\/\*([\s\S]*?)\*\//g)].pop(), afterLabel=label?rootText.slice(label.index+label[0].length):"";
+  const groupNames=[...afterLabel.matchAll(/(--[\w-]+)\s*:/g)].map(m=>m[1]).slice(0,7);
+  check("the 7 ws tokens are ONE labeled group in :root: a comment that says 'word search only' and 'not part of the brand kit', then the 7 tokens one after the other",!!label&&/word search only/i.test(label[1])&&/not part of the (brand )?kit/i.test(label[1])&&JSON.stringify(groupNames)===JSON.stringify(WS_COLORS.map(x=>x[0])),label?`the comment says "${label[1].trim()}", the declarations after it start with ${groupNames.join(", ")}`:"no comment before the ws tokens (or no ws tokens)");
+  const wsUse=wsTokenUses(CSS);
+  const wantUses=[...Array(7).keys()].flatMap(n=>["cell"+n,"chip"+n]), missingUses=wantUses.filter(u=>!wsUse.uses.has(u));
+  check("the ws tokens are used ONLY by the rules .ws.found.wN (optionally :not(.sel):not(.miss)) and .chip.done.wN (optionally ::before), each with its own number N (never in .answer.correct, .ws.sel, a :root role or a rule without the number)",wsUse.bad.length===0,wsUse.bad.join("\n   "));
+  check("every ws token is used by its cell rule .ws.found.wN and by its chip rule .chip.done.wN (7 + 7 rules; nothing defined and left unused, no number missing)",missingUses.length===0,"missing: "+missingUses.join(", "));
   // every color property outside :root takes its color from a kit token, never from an old variable name
   const badVars=[];
-  for(const d of allDecls) if(d.prelude!==":root"&&!d.prop.startsWith("--")&&COLOR_PROPS.test(d.prop)) for(const m of d.value.matchAll(/var\(\s*(--[\w-]+)/g)) if(!(m[1] in KIT)) badVars.push(`${fmtDecl(d)}  uses ${m[1]}, which is not a token of the kit file`);
-  check("every color property in style.css outside :root uses var(--stw-...) tokens of the kit (no old variable such as var(--purple) or var(--green))",badVars.length===0&&allDecls.some(d=>/var\(\s*--stw-/.test(d.value)&&d.prelude!==":root"),badVars.length?badVars.join("\n   "):"no rule uses a --stw- token at all");
+  for(const d of allDecls) if(d.prelude!==":root"&&!d.prop.startsWith("--")&&COLOR_PROPS.test(d.prop)) for(const m of d.value.matchAll(/var\(\s*(--[\w-]+)/g)) if(!(m[1] in KIT)&&!WS_NAMES.has(m[1])) badVars.push(`${fmtDecl(d)}  uses ${m[1]}, which is not a token of the kit file`);
+  check("every color property in style.css outside :root uses var(--stw-...) tokens of the kit, or one of the 7 ws tokens (no old variable such as var(--purple) or var(--green); where a ws token may be used is checked above)",badVars.length===0&&allDecls.some(d=>/var\(\s*--stw-/.test(d.value)&&d.prelude!==":root"),badVars.length?badVars.join("\n   "):"no rule uses a --stw- token at all");
 
   const html=scanHtml(HTML,IDS), htmlBad=html.filter(x=>x.why);
   console.log(`     (index.html: ${html.length} colors read)`);
@@ -413,6 +473,10 @@ setTimeout(async()=>{ check("the whole brand test finishes within 15 minutes (no
   const varHits=[];
   for(const f of ["index.html",...APP_JS]){ const t=read(f); for(const m of t.matchAll(/var\(\s*(--[\w-]+)/g)) if(!(m[1] in KIT)) varHits.push({file:f,line:lineAt(t,m.index),raw:`var(${m[1]})`}); }
   check("index.html and the app's .js files use no CSS variable that is not a token of the kit file (for example var(--green) in addwords.js)",varHits.length===0,fmtHits(varHits));
+  const wsRe=new RegExp(WS_COLORS.map(x=>x[1].slice(1)).join("|")+"|--stw-ws-","i"), wsElsewhere=["index.html","manifest.json",...APP_JS].flatMap(f=>hitsFile(f,wsRe));
+  check("the 7 word-search hexes and the --stw-ws- tokens appear in no other file than style.css (index.html, manifest.json and the app's .js files are kit colors only; the class names w0..w6 are fine)",wsElsewhere.length===0,fmtHits(wsElsewhere));
+  const kitHasWs=Object.keys(KIT).filter(n=>/-ws-/.test(n)).concat(KIT_HEX.filter(([,v])=>WS_COLORS.some(x=>x[1].toUpperCase()===v.toUpperCase())).map(([n])=>n));
+  check("the kit's own token file brand/tokens/colors.css is untouched by the word-search colors (they are not kit colors)",kitHasWs.length===0,kitHasWs.join(", "));
  });
 
  // =============================================================================================================
@@ -675,10 +739,11 @@ setTimeout(async()=>{ check("the whole brand test finishes within 15 minutes (no
    check("the crossword has enough cells for the scan to show its five cell looks",forced>=5,String(forced));
    await scanState("the crossword with its cell looks (word cell, active cell, right, wrong, hint)");
    await tab("wordsearch");
-   await p.evaluate(()=>{ // a selected cell, a hinted cell, a miss, and a done chip, put on real cells just for this scan (the seven f0..f6 tints no longer exist)
+   await p.evaluate(()=>{ // a selected cell, a hinted cell, a miss, and the 7 found colors on 7 cells and on the chips, put on real cells just for this scan
     const cells=[...document.querySelectorAll("#view .ws")], cls=["sel","hinted","miss"];
     cls.forEach((cl,i)=>cells[i]&&cells[i].classList.add(cl));
-    const chip=document.querySelector("#view .chip"); if(chip) chip.classList.add("done");
+    for(let n=0;n<7;n++) if(cells[3+n]) cells[3+n].classList.add("found","w"+n);
+    [...document.querySelectorAll("#view .chip")].slice(0,7).forEach((chip,n)=>chip.classList.add("done","w"+n));
    });
    await scanState("the word search with its cell looks (selected, hinted, miss, found chip)");
    await tab("addwords"); await p.click("details.adder:not(.vbox) summary"); await p.click("#awRow");

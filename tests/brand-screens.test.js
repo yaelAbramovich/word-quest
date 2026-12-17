@@ -51,7 +51,10 @@ const hexToRgb=h=>{ const n=parseInt(h.replace("#",""),16); return `rgb(${n>>16}
 const C={};   // "ink" -> "rgb(58, 53, 72)" (the way getComputedStyle prints it)
 for(const [k,v] of Object.entries(T)) C[k]=hexToRgb(v);
 const KIT_COLOR_NAMES=["cream","white","blush","blush-soft","rose","rose-deep","sage","sage-soft","sage-deep","ink","ink-muted","line","track","wrong-border"];
-const colorName=v=>{ const n=Object.keys(C).find(k=>C[k]===v); return n?`${n} ${v}`:String(v); };
+// The word search gives each found word its own color (the owner's decision of 2026-12-17): 7 pastel colors that are NOT kit colors,
+// allowed for this one game. The number N of a word is its place in the chip list (N % 7); a found cell and the chip of that word wear WS[N].
+const WS=["#C9F2D9","#CFE3FF","#FFD9E6","#FFE9BD","#E2D6FF","#C9F0F2","#E6F0B8"].map(hexToRgb);
+const colorName=v=>{ const n=Object.keys(C).find(k=>C[k]===v); const w=WS.indexOf(v); return n?`${n} ${v}`:w>=0?`word-search color ${w} ${v}`:String(v); };
 
 // ---------------------------------------------------------------------------------------------------------------
 // Comparison tools (Node side)
@@ -482,7 +485,7 @@ setTimeout(async()=>{ check("the whole brand-screens test finishes within 15 min
    let mark=null; const hasTick=e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.includes("✓"));
    const el=[chip,...chip.querySelectorAll("*")].find(hasTick); if(el) mark={via:el===chip?"the chip's own text":"an element inside the chip",color:getComputedStyle(el).color};
    else for(const ps of ["::before","::after"]){ const q=getComputedStyle(chip,ps); if((q.content||"").includes("✓")){ mark={via:ps,color:q.color}; break; } }
-   return {cells:o.slice(0,-1),chip:c,mark,found:cells.every(Boolean)&&!!chip}; },{cells:wsWord?wsWord.cells:[],chip:wsWord?wsWord.chip:0}));
+   return {cells:o.slice(0,-1),chip:c,mark,found:cells.every(Boolean)&&!!chip,n:arg.chip%7,cellClasses:cells.map(e=>e.className),chipClass:chip.className}; },{cells:wsWord?wsWord.cells:[],chip:wsWord?wsWord.chip:0}));
   // 3. hangman
   await state("the hangman tab",()=>tab("hangman"),async()=>({tools:await probeTools(),...(await p.evaluate(()=>{
    const S=window.__bs, key=[...document.querySelectorAll("#view .key")].find(k=>!k.classList.contains("hit")&&!k.classList.contains("miss")), hl=document.querySelector("#view .hl"), gal=document.querySelector("#hmSvg .gal"), man=document.querySelector("#hmSvg .man");
@@ -723,12 +726,15 @@ const grouped=ents=>{ const m=new Map(); for(const e of ents){ if(!m.has(e.text)
   sc("word search: a normal cell is cream with Rubik 600 letters in ink and radius 8","the word search tab",(p,d)=>{ if(!absent(d,"grid cell",p.cell)) return; d.col("cell fill",p.cell.cs.backgroundColor,C.cream); d.arr("corner radii",radii(p.cell),["8px","8px","8px","8px"]); fontIs(d,"cell letter",p.cell,{fam:"Rubik",weight:"600",color:"ink"}); });
   sc("word search: a word in the list is a white chip with a line border","the word search tab",(p,d)=>{ if(!absent(d,"word chip",p.chip)) return; d.col("chip fill",p.chip.cs.backgroundColor,C.white); d.arr("chip border colors",side(p.chip,"Color"),[0,1,2,3].map(()=>C.line)); });
   sc("word search: cells being selected have the blush fill and a rose border","the word search while a word is being selected (finger down, not yet lifted)",(p,d)=>{ if(!p.cell){ d.out.push("no .sel cell was found while selecting"); return; } d.col("selected cell fill",p.cell.cs.backgroundColor,C.blush); d.arr("selected cell border colors",side(p.cell,"Color"),[0,1,2,3].map(()=>C.rose)); });
-  sc("word search: every cell of a found word has the sage-soft fill and a sage border (all found words alike, no per-word color)","the word search with one word found (its cells and its chip)",(p,d)=>{
+  sc("word search: every cell of a found word has the color of its word (fill and border the same word-search color, flat, ink letter) and the classes found w<N>","the word search with one word found (its cells and its chip)",(p,d)=>{
    d.must("found word cells",p.found&&p.cells.length>=3,"the cells of the found word could not be read (was the word found?)");
-   const lab=i=>"cell "+(i+1); d.each("fill",p.cells.map(c=>c.cs.backgroundColor),p.cells.map(()=>C["sage-soft"]),"col",lab); d.each("border colors",p.cells.map(c=>side(c,"Color")),p.cells.map(()=>[0,1,2,3].map(()=>C.sage)),"arr",lab);
+   const lab=i=>"cell "+(i+1), want=WS[p.n]; d.each("fill",p.cells.map(c=>c.cs.backgroundColor),p.cells.map(()=>want),"col",lab); d.each("border colors",p.cells.map(c=>side(c,"Color")),p.cells.map(()=>[0,1,2,3].map(()=>want)),"arr",lab);
+   d.each("letter color",p.cells.map(c=>c.cs.color),p.cells.map(()=>C.ink),"col",lab);
+   d.each("classes",(p.cellClasses||[]).map(c=>c.split(/\s+/).includes("found")&&c.split(/\s+/).includes("w"+p.n)),p.cells.map(()=>true),"eq",lab);
   });
-  sc("word search: the chip of a found word has the sage-soft fill, a sage border and a ✓ mark in sage-deep","the word search with one word found (its cells and its chip)",(p,d)=>{
-   if(!absent(d,"found chip",p.chip)) return; d.col("chip fill",p.chip.cs.backgroundColor,C["sage-soft"]); d.arr("chip border colors",side(p.chip,"Color"),[0,1,2,3].map(()=>C.sage));
+  sc("word search: the chip of a found word has the color of its word (fill and border the same word-search color, ink text), the classes done w<N>, and a ✓ mark in sage-deep","the word search with one word found (its cells and its chip)",(p,d)=>{
+   if(!absent(d,"found chip",p.chip)) return; d.col("chip fill",p.chip.cs.backgroundColor,WS[p.n]); d.arr("chip border colors",side(p.chip,"Color"),[0,1,2,3].map(()=>WS[p.n])); d.col("chip text color",p.chip.cs.color,C.ink);
+   d.must("chip classes",p.chipClass.split(/\s+/).includes("done")&&p.chipClass.split(/\s+/).includes("w"+p.n),`the chip's class is "${p.chipClass}" (wanted done w${p.n})`);
    d.must("✓ mark",!!p.mark,"there is no ✓ in the chip (an element with that text, or ::before / ::after content)"); if(p.mark) d.col("✓ mark color (via "+p.mark.via+")",p.mark.color,C["sage-deep"]);
   });
   const css=read("style.css"), f=[...css.matchAll(/(^|[},\s])(\.f[0-6])(?![\w-])[^{}]*\{/g)].map(m=>`style.css:${lineAt(css,m.index+m[1].length)}  ${m[2]}`);
