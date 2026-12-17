@@ -18,7 +18,7 @@ function recorder(){
   const o={tag,t:Math.round(performance.now()),cls:de.className,vw:innerWidth,vh:innerHeight,exists:!!el,sa:navigator.standalone===true,rm:matchMedia("(prefers-reduced-motion: reduce)").matches};
   if(!el) return o;
   const cs=getComputedStyle(el), r=el.getBoundingClientRect(), imgs=[...el.querySelectorAll("img")], im=imgs[0], ir=im?im.getBoundingClientRect():null;
-  return Object.assign(o,{first:!!document.body&&document.body.firstElementChild===el,display:cs.display,position:cs.position,bg:cs.backgroundColor,pe:cs.pointerEvents,an:cs.animationName,ad:cs.animationDuration,aria:el.getAttribute("aria-hidden"),rect:[r.left,r.top,r.width,r.height],nImgs:imgs.length,src:im?im.src:null,alt:im?im.getAttribute("alt"):null,nat:im?im.naturalWidth:0,irect:ir?[ir.left,ir.top,ir.width,ir.height]:null});
+  return Object.assign(o,{first:!!document.body&&document.body.firstElementChild===el,display:cs.display,position:cs.position,bg:cs.backgroundColor,pe:cs.pointerEvents,an:cs.animationName,ad:cs.animationDuration,op:cs.opacity,ian:im?getComputedStyle(im).animationName:null,iad:im?getComputedStyle(im).animationDuration:null,aria:el.getAttribute("aria-hidden"),rect:[r.left,r.top,r.width,r.height],nImgs:imgs.length,src:im?im.src:null,alt:im?im.getAttribute("alt"):null,nat:im?im.naturalWidth:0,irect:ir?[ir.left,ir.top,ir.width,ir.height]:null});
  };
  const f=window.__facts={};
  document.addEventListener("DOMContentLoaded",()=>{ try{ f.dcl=facts("dcl"); }catch(e){ f.dcl={err:String(e)}; } });
@@ -75,6 +75,8 @@ function splashFacts(who,F){
  const ir=img.irect||[0,0,0,0], cx=ir[0]+ir[2]/2, cy=ir[1]+ir[3]/2;
  check(`d. ${who}: the logo is at most 320px wide (and not tiny), centered across, and not below the middle of the screen`,hasEl&&!!img.irect&&ir[2]<=320.5&&ir[2]>=100&&Math.abs(cx-img.vw/2)<=2&&cy>=img.vh*0.3&&cy<=img.vh*0.505,J({irect:img.irect,vw:img.vw,vh:img.vh})+why);
  check(`d. ${who}: the animation is stwSplash and lasts 1.3s`,hasEl&&d.an==="stwSplash"&&d.ad==="1.3s",J({an:d.an,ad:d.ad})+why);
+check(`d. ${who}: the splash is fully opaque from the first frame (the cream never fades in, so the app never shows through it)`,hasEl&&Number(d.op)===1,J({op:d.op})+why);
+check(`d. ${who}: only the logo fades in (animation stwSplashLogo, 0.3s)`,hasEl&&d.ian==="stwSplashLogo"&&d.iad==="0.3s",J({ian:d.ian,iad:d.iad})+why);
 }
 
 (async()=>{
@@ -93,7 +95,9 @@ function splashFacts(who,F){
   // the two keyframes (same in every browser)
   const kf=await page.evaluate(()=>{ const out={}; const walk=rules=>{ for(const r of rules){ if(r.type===CSSRule.KEYFRAMES_RULE){ const m={}; for(const k of r.cssRules) k.keyText.split(",").forEach(t=>{ m[t.trim()]=k.style.getPropertyValue("opacity"); }); out[r.name]=m; } else if(r.cssRules) walk(r.cssRules); } }; for(const s of document.styleSheets){ try{ walk(s.cssRules); }catch(e){} } return out; });
   const a=kf.stwSplash||{}, b=kf.stwSplashStatic||{};
-  check("d. @keyframes stwSplash: opacity 0 at 0%, 1 at 23% and 77%, 0 at 100% (fade in 0.3 s, hold, fade out 0.3 s)",a["0%"]==="0"&&a["23%"]==="1"&&a["77%"]==="1"&&a["100%"]==="0",J(kf.stwSplash)||"there is no @keyframes stwSplash");
+  check("d. @keyframes stwSplash: opacity 1 at 0% and 77%, 0 at 100% (solid from the first frame, hold, fade out 0.3 s)",a["0%"]==="1"&&a["77%"]==="1"&&a["100%"]==="0",J(kf.stwSplash)||"there is no @keyframes stwSplash");
+  const lg=kf.stwSplashLogo||{};
+  check("d. @keyframes stwSplashLogo: opacity 0 at 0%, 1 at 100% (the logo fades in)",lg["0%"]==="0"&&lg["100%"]==="1",J(kf.stwSplashLogo)||"there is no @keyframes stwSplashLogo");
   check("h. @keyframes stwSplashStatic (reduced motion): opacity 1 until the end, 0 at 100%",(b["0%"]===undefined||b["0%"]==="1")&&b["100%"]==="0",J(kf.stwSplashStatic)||"there is no @keyframes stwSplashStatic");
   // b. the tab is still saved while using the app
   await page.click("[data-tab=quiz]",{timeout:3000});
@@ -147,6 +151,7 @@ function splashFacts(who,F){
   const why=d.exists?"":"  (there is no #splash element in the page)", rm=d.rm?"":"  (reduced motion was NOT emulated)";
   check("h. reduced motion: the splash is shown and its animation is stwSplashStatic (no fade)",d.exists===true&&d.display!=="none"&&/\bsplash-on\b/.test(d.cls||"")&&d.an==="stwSplashStatic",J({display:d.display,cls:d.cls,an:d.an})+why+rm);
   check("h. reduced motion: the animation lasts 0.8s",d.exists===true&&d.ad==="0.8s",J(d.ad)+why+rm);
+  check("h. reduced motion: the logo does not fade in (no animation on the image)",d.exists===true&&d.ian==="none",J({ian:d.ian})+why+rm);
   const gone=await waitGone(page); F=await facts(page); const m=goneMs(F);
   check("h. reduced motion: the splash still goes away by itself (element and class removed, not instantly, within 3 s)",d.exists===true&&gone&&between(m.el,250,3000)&&between(m.cls,250,3000),J({gone,m}));
   check("i. no page errors (reduced motion)",errors.length===0,errors.join("|"));

@@ -40,7 +40,7 @@ function parseBackup(text){
 function restoreBackup(data){
  const old=buildBackup().data;
  const put=d=>{ wqKeys().forEach(k=>localStorage.removeItem(k)); Object.entries(d).forEach(([k,v])=>localStorage.setItem(k,v)); };
- try{ put(data); localStorage.setItem("wqTab","addwords"); return true; }
+ try{ put(data); localStorage.setItem("wqTab","addwords"); try{ sessionStorage.setItem("wqStartOnce","addwords"); }catch(e){} return true; }
  catch(e){ try{ put(old); }catch(x){} return false; }
 }
 
@@ -94,6 +94,7 @@ function mergeBackup(data){
   });
   const g=groupToAdopt(data,fresh); if(g) localStorage.setItem("wqGroup",JSON.stringify(g));
   localStorage.setItem("wqTab","addwords");
+  try{ sessionStorage.setItem("wqStartOnce","addwords"); }catch(e){}
   return true;
  }catch(e){ try{ put(old); }catch(x){} return false; }
 }

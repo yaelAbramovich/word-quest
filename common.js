@@ -399,5 +399,12 @@ $("reset").onclick=()=>{
 };
 window.addEventListener("load",()=>{
  renderStats(); renderMute();
- const t=store.get("wqTab","crossword"); showTab(games[t]?t:"crossword");
+ // the app always opens on the flashcards; wqTab (the last tab) is still saved by showTab but is not used here.
+ // One exception: wqStartOnce (sessionStorage) can name a tab for ONE start (backup.js uses it after a restore or merge). It is used up at once; a name that is not a tab is ignored.
+ let t="cards";
+ try{
+  const once=sessionStorage.getItem("wqStartOnce");
+  if(once!==null){ sessionStorage.removeItem("wqStartOnce"); if(Object.prototype.hasOwnProperty.call(games,once)) t=once; }
+ }catch(e){}
+ showTab(t);
 });
