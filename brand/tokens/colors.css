@@ -1,38 +1,53 @@
 /* Slay the Word — brand tokens
    Import once at the root of the app (e.g. in your global stylesheet). */
 
-@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Rubik:wght@400;500;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap");
 
 :root {
   /* Core palette */
-  --stw-cream: #FBF6F0;      /* main background */
-  --stw-blush: #F4D9D5;      /* soft surfaces, cards, icon background */
-  --stw-rose: #D9837E;       /* accent: bubble, "wow" lines, highlights (decorative / large only) */
-  --stw-rose-deep: #A4524D;  /* rose for text, links and buttons (passes contrast) */
-  --stw-sage: #A9C2A3;       /* secondary accent: success, progress, "learned" */
-  --stw-ink: #3A3548;        /* main text, outlines */
-  --stw-ink-muted: #5E5870;  /* secondary text */
+  --stw-cream: #FBF6F0;      /* page background */
+  --stw-white: #FFFFFF;      /* cards, answer buttons, icon buttons */
+  --stw-blush: #F4D9D5;      /* active tab, main button */
+  --stw-blush-soft: #FAEDEA; /* chips, wrong-answer fill */
+  --stw-rose: #D9837E;       /* accent: progress fill, logo bubble. Decorative / large only */
+  --stw-rose-deep: #A4524D;  /* rose for text: links, ✕ mark, "Slay it." */
+  --stw-sage: #A9C2A3;       /* correct-answer border */
+  --stw-sage-soft: #EEF3EB;  /* correct-answer fill */
+  --stw-sage-deep: #5F7F58;  /* ✓ mark */
+  --stw-ink: #3A3548;        /* main text, icons, outlines */
+  --stw-ink-muted: #5E5870;  /* secondary text, tab labels */
+  --stw-line: #EDE3DC;       /* borders of cards, tabs, answers */
+  --stw-track: #F1E9E4;      /* empty part of the progress bar */
+  --stw-wrong-border: #E8B9B4;
 
   /* Semantic roles */
   --stw-bg: var(--stw-cream);
-  --stw-surface: #FFFFFF;
-  --stw-surface-soft: var(--stw-blush);
+  --stw-surface: var(--stw-white);
   --stw-text: var(--stw-ink);
   --stw-text-muted: var(--stw-ink-muted);
-  --stw-accent: var(--stw-rose);
+  --stw-border: var(--stw-line);
+  --stw-tab-active: var(--stw-blush);
+  --stw-button: var(--stw-blush);
+  --stw-on-button: var(--stw-ink);
+  --stw-progress: var(--stw-rose);
+  --stw-progress-track: var(--stw-track);
+  --stw-chip: var(--stw-blush-soft);
+  --stw-feedback: var(--stw-cream);
+  --stw-correct-bg: var(--stw-sage-soft);
+  --stw-correct-border: var(--stw-sage);
+  --stw-correct-mark: var(--stw-sage-deep);
+  --stw-wrong-bg: var(--stw-blush-soft);
+  --stw-wrong-border-color: var(--stw-wrong-border);
+  --stw-wrong-mark: var(--stw-rose-deep);
   --stw-link: var(--stw-rose-deep);
-  --stw-primary: var(--stw-rose-deep);      /* primary button background */
-  --stw-on-primary: var(--stw-cream);       /* primary button text */
-  --stw-success: var(--stw-sage);
-  --stw-border: #E8DDD6;
 
   /* Type */
-  --stw-font-display: "Fredoka", "Rubik", system-ui, sans-serif; /* headings, logo-style text (Latin only) */
-  --stw-font-body: "Rubik", system-ui, sans-serif;                /* body text, supports Hebrew */
+  --stw-font-display: "Fredoka", "Rubik", system-ui, sans-serif; /* English words shown big, scores (Latin only) */
+  --stw-font-body: "Rubik", system-ui, sans-serif;                /* everything else, supports Hebrew */
 
   /* Shape */
-  --stw-radius-sm: 10px;
-  --stw-radius-md: 16px;
-  --stw-radius-lg: 24px;
+  --stw-radius-sm: 14px;   /* tabs, icon buttons */
+  --stw-radius-md: 16px;   /* answers, main button, feedback box */
+  --stw-radius-lg: 24px;   /* cards */
   --stw-radius-pill: 999px;
 }
