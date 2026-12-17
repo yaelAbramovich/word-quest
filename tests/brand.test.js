@@ -1,6 +1,8 @@
 "use strict";
-// The "Slay the Word" brand guard: head and manifest, untouched kit files, approved colors only, local fonts,
-// the logo and fonts in a real browser, readable contrast, and the old purple palette gone.
+// The "Slay the Word" brand guard (kit v2): head and manifest, untouched kit files, the kit colors and no other color, the
+// :root tokens of style.css equal to brand/tokens/colors.css, local fonts, the header logo and icon buttons in a real
+// browser, readable contrast, and every earlier palette gone.
+// The quiz-screen geometry, the icons, "no emoji" and the other screens are in tests/brand-screens.test.js.
 // Plain Node + Playwright through helpers.js. Every check name says in plain English what is proved.
 const {openApp,check,done}=require("./helpers");
 const fs=require("fs"), path=require("path"), crypto=require("crypto");
@@ -13,13 +15,21 @@ const blank=s=>s.replace(/[^\n]/g," ");   // same length, same line breaks: line
 // ---------------------------------------------------------------------------------------------------------------
 // Settings you may want to edit
 // ---------------------------------------------------------------------------------------------------------------
-// The approved color list (plan: "The approved color list"). Six hex digits, upper case. Change a color of the look
-// = change it here AND in the :root block of style.css.
-const APPROVED=new Set([
- "FBF6F0","F4D9D5","D9837E","A4524D","A9C2A3","3A3548","5E5870","E8DDD6","FFFFFF",   // brand: cream, blush, rose, rose deep, sage, ink, ink muted, border, white surface
- "E9F0E6","EBC9C4","F4EBE4","4A6644",                                                 // derived: sage-soft, blush-press, cream-soft, sage-ink
- "CFE0CA","F4D9D5","F1E3C8","D6E3EA","E4DCEB","F9DCC4","D3E6E0"                       // the seven word-search found-word tints
-]);
+// The approved color list = the 14 colors of the kit file brand/tokens/colors.css (cream, white, blush, blush-soft, rose, rose-deep,
+// sage, sage-soft, sage-deep, ink, ink-muted, line, track, wrong-border). They are READ from that file, never retyped here, so the
+// kit stays the only source. White may also be written #FFF. Nothing else is allowed (no derived tint, no other palette).
+const KIT_FILE="brand/tokens/colors.css";
+const KIT_COLOR_NAMES=["cream","white","blush","blush-soft","rose","rose-deep","sage","sage-soft","sage-deep","ink","ink-muted","line","track","wrong-border"];
+const KIT=(()=>{   // every token of the kit's :root block: "--stw-cream" -> "#FBF6F0", "var(--stw-cream)", a font stack or a size
+ const out={}; if(!exists(KIT_FILE)) return out;
+ const text=read(KIT_FILE).replace(/\/\*[\s\S]*?\*\//g,""), root=text.match(/:root\s*\{([^}]*)\}/);
+ for(const m of (root?root[1]:"").matchAll(/(--stw-[\w-]+)\s*:\s*([^;]+);/g)) out[m[1]]=m[2].replace(/\s+/g," ").trim();
+ return out;
+})();
+const KIT_HEX=Object.entries(KIT).filter(([,v])=>/^#[0-9a-f]{6}$/i.test(v));
+const APPROVED=new Set(KIT_HEX.map(([,v])=>v.slice(1).toUpperCase()));
+const hexToRgb=h=>{ const n=parseInt(h.replace("#",""),16); return `rgb(${n>>16}, ${(n>>8)&255}, ${n&255})`; };
+const kitRgb=name=>KIT["--stw-"+name]?hexToRgb(KIT["--stw-"+name]):null;   // "rgb(58, 53, 72)" as getComputedStyle prints it
 // A translucent color (alpha below 1) may only be ink or white: rgba(58,53,72,a) or rgba(255,255,255,a).
 const TRANSLUCENT_BASES=new Set(["3A3548","FFFFFF"]);
 // Text that is allowed to fail the contrast scan. It starts EMPTY and must stay that way unless the owner agrees.
@@ -121,6 +131,21 @@ function declBlocks(masked){
  }
  return out;
 }
+// every declaration of a stylesheet, also inside @media: [{line,prop,value,prelude}]. The split uses the masked copy (a ";" inside a
+// string or comment is ignored); the value keeps its strings.
+function declsOf(css){
+ const masked=maskCss(css), clean=maskComments(css), out=[];
+ for(const b of declBlocks(masked)){
+  const body=clean.slice(b.start,b.end), mbody=masked.slice(b.start,b.end); let pos=0;
+  for(const d of mbody.split(";")){
+   const c=d.indexOf(":");
+   if(c>0) out.push({line:lineAt(css,b.start+pos+(d.length-d.trimStart().length)),prop:d.slice(0,c).trim().toLowerCase(),value:body.slice(pos+c+1,pos+d.length).replace(/!important/i,"").trim(),prelude:b.prelude});
+   pos+=d.length+1;
+  }
+ }
+ return out;
+}
+const fmtDecl=d=>`style.css:${d.line}  ${d.prelude} { ${d.prop}: ${d.value} }`;
 // -> {colors:[{index,line,raw,why,inRoot}], named:[{line,raw}]}
 function scanCss(css){
  const masked=maskCss(css), colors=[], named=[];
@@ -248,8 +273,10 @@ const sha12=f=>exists(f)?crypto.createHash("sha1").update(fs.readFileSync(path.j
 // a part that throws becomes one FAIL line, so one broken part never hides the rest
 async function section(title,fn){ try{ await fn(); }catch(e){ check(title+": this part of the test crashed",false,String(e&&e.stack||e)); } }
 
-let app=null;
-setTimeout(async()=>{ check("the whole brand test finishes within 4 minutes (no hang)",false,"timed out"); try{ if(app) await app.close(); }catch(e){} done(); },240000).unref();
+// hard watchdog: 15 minutes (the machine can be very slow). It names the last step that was reached, so a hang is easy to find.
+let app=null, lastStep="the start";
+const step=t=>{ lastStep=t; console.log(`     > ${t}`); };
+setTimeout(async()=>{ check("the whole brand test finishes within 15 minutes (no hang)",false,"timed out; the last step reached was: "+lastStep); try{ if(app) await app.close(); }catch(e){} done(); },900000).unref();
 
 (async()=>{
  // =============================================================================================================
@@ -300,7 +327,9 @@ setTimeout(async()=>{ check("the whole brand test finishes within 4 minutes (no 
   const FINGERPRINTS={
    "brand/logo/wordmark.svg":"2243c402e95c","brand/logo/wordmark-on-dark.svg":"c95c81cd354a","brand/logo/wordmark-tagline.svg":"ab157e2fbe72",
    "brand/icon/icon.svg":"376f6ba1627e","brand/icon/icon-192.png":"5ca9da6d9fef","brand/icon/icon-512.png":"483a5a69c4ca","brand/icon/apple-touch-icon.png":"f3e03f2d1314",
-   "brand/favicon/favicon.svg":"53ee3506edef","brand/favicon/favicon.ico":"6a16cf80c267"};
+   "brand/favicon/favicon.svg":"53ee3506edef","brand/favicon/favicon.ico":"6a16cf80c267",
+   // kit v2 additions: the header logo, the approved reference screen (picture and exact HTML) and the tokens file
+   "brand/logo/wordmark-header.svg":"3cc6bb60f144","brand/screens/quiz-screen.png":"f0d8dea7db29","brand/screens/quiz-screen.html":"fb7d2a4b97d7","brand/tokens/colors.css":"d0b7385ff892"};
   for(const [f,fp] of Object.entries(FINGERPRINTS)){
    const got=sha12(f);
    check(`${f} is the kit file, byte for byte (SHA-1 starts with ${fp})`,got===fp,got===null?"the file does not exist":"SHA-1 starts with "+got+" instead");
@@ -324,7 +353,7 @@ setTimeout(async()=>{ check("the whole brand test finishes within 4 minutes (no 
   check("scanner self-check (CSS): named colors are found (red) but white, transparent and var(--red) are not; rules inside @media and @keyframes are read",JSON.stringify(r.named.map(n=>n.raw))==='["red"]'&&offs(r).length===0,JSON.stringify(r.named)+JSON.stringify(offs(r)));
   r=scanCss(":root{--a:#D9837E}.x{color:#d9837e}");
   check("scanner self-check (CSS): it knows which colors sit inside :root",r.colors.length===2&&r.colors[0].inRoot===true&&r.colors[1].inRoot===false,JSON.stringify(r.colors));
-  let j=scanJs('const col=t.pct>=80?"#1f9d62":"#E9F0E6";const u="http://x.y/#abc",c="#654321";',sampleIds);
+  let j=scanJs('const col=t.pct>=80?"#1f9d62":"#EEF3EB";const u="http://x.y/#abc",c="#654321";',sampleIds);
   check('scanner self-check (JS): a color in a string ("#1f9d62", "#654321") is found, an approved one is fine, "//" inside a string is not a comment, "/#abc" in a web address is not a color',JSON.stringify(j.filter(x=>x.why).map(x=>x.raw))==='["#1f9d62","#654321"]',JSON.stringify(j));
   j=scanJs('// color #123456\nconst a=1; /* "#abcdef" */ const re=/["\']#bad["\']/g; $("#add").x=1; document.querySelector("#bad .y"); const b=`<a href="#bad" id="acct">x</a><i style="color:#FFFFFF">y</i>`;',sampleIds);
   check("scanner self-check (JS): comments, regex literals, $(\"#add\"), querySelector(\"#bad ...\"), href=\"#bad\" and an approved color inside a template are not offenders",j.filter(x=>x.why).length===0,JSON.stringify(j));
@@ -343,33 +372,36 @@ setTimeout(async()=>{ check("the whole brand test finishes within 4 minutes (no 
   check("style.css writes hex colors only inside the :root block; every other rule uses var(--name), so one edit in :root can change the whole look",outRoot.length===0&&css.colors.some(c=>c.inRoot),outRoot.length?groupFmt("style.css",outRoot.map(o=>({line:o.line,raw:o.raw,why:"is a hex color written outside :root"}))).join("\n   "):"there is no :root block with colors");
   const grad=hitsIn("style.css",maskComments(CSS),/[\w-]*gradient\([^)]*\)?/);
   check("style.css has no gradient",grad.length===0,fmtHits(grad));
-  // box-shadow: only "none" or a focus ring "0 0 0 Npx <approved color>" (a color is a hex / rgba, or var(--x) of a :root color that is approved)
-  const maskedCss=maskCss(CSS), cleanCss=maskComments(CSS), rootVars={};
-  for(const b of declBlocks(maskedCss)) if(b.prelude===":root") for(const d of cleanCss.slice(b.start,b.end).split(";")){ const m=d.match(/^\s*(--[\w-]+)\s*:\s*([\s\S]*?)\s*$/); if(m) rootVars[m[1]]=m[2]; }
-  const colorOk=v=>{ v=v.trim(); const m=v.match(/^var\(\s*(--[\w-]+)\s*(?:,[\s\S]*)?\)$/); if(m) return rootVars[m[1]]!==undefined&&colorOk(rootVars[m[1]]); return /^(#|rgba?\(|hsla?\()/i.test(v)&&!judgeColor(v); };
-  const shadows=[];
-  for(const b of declBlocks(maskedCss)){
-   const body=cleanCss.slice(b.start,b.end), mbody=maskedCss.slice(b.start,b.end); let pos=0;
-   for(const d of mbody.split(";")){
-    const m=d.match(/^(\s*(?:-webkit-)?box-shadow\s*:)([\s\S]*)$/i);
-    if(m){
-     const value=body.slice(pos+m[1].length,pos+d.length).replace(/!important/i,"").trim();
-     const layers=[]; let depth=0, cur="";
-     for(const ch of value){ if(ch==="(") depth++; if(ch===")") depth--; if(ch===","&&depth===0){ layers.push(cur); cur=""; } else cur+=ch; }
-     layers.push(cur);
-     for(const layer of layers){
-      const L=layer.trim(), ring=L.match(/^0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+(\d+(?:\.\d+)?)px\s+([\s\S]+)$/);
-      if(!(L==="none"||(ring&&colorOk(ring[2])))) shadows.push(`style.css:${lineAt(CSS,b.start+pos)}  box-shadow: ${L}`);
-     }
-    }
-    pos+=d.length+1;
-   }
-  }
-  check("every box-shadow in style.css is 'none' or a focus ring of the form: 0 0 0 Npx <approved color>",shadows.length===0,shadows.join("\n   "));
-  const vars=["cream","blush","blush-press","rose","rose-deep","sage","sage-soft","sage-ink","ink","ink-muted","border","surface","cream-soft","f0","f1","f2","f3","f4","f5","f6","r-sm","r-md","r-lg"];
-  const missing=vars.filter(v=>rootVars["--"+v]===undefined);
-  check("style.css :root defines every brand variable (--cream --blush --blush-press --rose --rose-deep --sage --sage-soft --sage-ink --ink --ink-muted --border --surface --cream-soft --f0..--f6 --r-sm --r-md --r-lg)",missing.length===0,"missing: "+missing.join(", "));
-  check("style.css :root radii are --r-sm:10px, --r-md:16px, --r-lg:24px",rootVars["--r-sm"]==="10px"&&rootVars["--r-md"]==="16px"&&rootVars["--r-lg"]==="24px",`--r-sm=${rootVars["--r-sm"]} --r-md=${rootVars["--r-md"]} --r-lg=${rootVars["--r-lg"]}`);
+  // ---- every declaration of style.css, read once: {line,prop,value,prelude} (strings stay in `value`; the split uses the masked copy) ----
+  const allDecls=declsOf(CSS), rootVars={};
+  for(const d of allDecls) if(d.prelude===":root"&&d.prop.startsWith("--")) rootVars[d.prop]=d.value;
+  // no shadows at all (kit rule "no shadows"): box-shadow is none everywhere (a focus ring is an outline), no text-shadow, no drop-shadow
+  const shadows=allDecls.filter(d=>/^(-webkit-)?box-shadow$/.test(d.prop)&&d.value.toLowerCase()!=="none");
+  check("every box-shadow in style.css is 'none' (the new look has no shadows at all; the focus ring is an outline)",shadows.length===0,shadows.map(fmtDecl).join("\n   "));
+  const textShadows=allDecls.filter(d=>(d.prop==="text-shadow"&&d.value.toLowerCase()!=="none")||/drop-shadow\s*\(/i.test(d.value));
+  check("style.css has no text-shadow and no filter: drop-shadow",textShadows.length===0,textShadows.map(fmtDecl).join("\n   "));
+
+  // ---- the :root block equals the kit file, token by token ----
+  const norm=v=>String(v===undefined?"":v).replace(/\s+/g," ").replace(/'/g,'"').replace(/\s*,\s*/g,", ").trim().toLowerCase();
+  const diffTokens=names=>names.filter(n=>norm(rootVars[n])!==norm(KIT[n])).map(n=>`${n}: the kit says ${KIT[n]}, style.css :root says ${rootVars[n]===undefined?"nothing (not defined)":rootVars[n]}`);
+  const kitNames=Object.keys(KIT), hexNames=KIT_HEX.map(([n])=>n);
+  const roleNames=kitNames.filter(n=>/^var\(/.test(KIT[n])), shapeNames=kitNames.filter(n=>/^--stw-radius-/.test(n)), fontNames=kitNames.filter(n=>/^--stw-font-/.test(n));
+  const kitWant=KIT_COLOR_NAMES.map(n=>"--stw-"+n).sort();
+  check("self-check: brand/tokens/colors.css defines exactly the 14 kit colors of the plan (cream, white, blush, blush-soft, rose, rose-deep, sage, sage-soft, sage-deep, ink, ink-muted, line, track, wrong-border)",JSON.stringify(hexNames.slice().sort())===JSON.stringify(kitWant),"hex tokens found in the kit file: "+hexNames.join(", "));
+  const colorDiff=diffTokens(hexNames);
+  check("style.css :root defines each of the 14 kit colors (--stw-cream ... --stw-wrong-border) with EXACTLY the hex of brand/tokens/colors.css",hexNames.length===14&&colorDiff.length===0,hexNames.length!==14?"the kit file could not be read":colorDiff.join("\n   "));
+  const roleDiff=diffTokens(roleNames);
+  check("style.css :root defines the kit's semantic roles (--stw-bg, --stw-surface, --stw-text, ... --stw-link) exactly as the kit file does",roleNames.length>=19&&roleDiff.length===0,roleNames.length<19?"the kit file has only "+roleNames.length+" roles":roleDiff.join("\n   "));
+  const shapeDiff=diffTokens(shapeNames);
+  check("style.css :root radii are --stw-radius-sm 14px, -md 16px, -lg 24px, -pill 999px (as in the kit file)",shapeNames.length===4&&shapeDiff.length===0&&["--stw-radius-sm=14px","--stw-radius-md=16px","--stw-radius-lg=24px","--stw-radius-pill=999px"].every(x=>KIT[x.split("=")[0]]===x.split("=")[1]),shapeNames.length!==4?"the kit file has "+shapeNames.length+" radii":shapeDiff.join("\n   "));
+  const fontDiff=diffTokens(fontNames);
+  check("style.css :root font tokens --stw-font-display (Fredoka, Rubik, ...) and --stw-font-body (Rubik, ...) are exactly the kit's",fontNames.length===2&&fontDiff.length===0,fontNames.length!==2?"the kit file has "+fontNames.length+" font tokens":fontDiff.join("\n   "));
+  const extra=Object.keys(rootVars).filter(n=>!(n in KIT));
+  check("style.css :root declares nothing but the kit's --stw-* tokens (no old --purple, --cream, --f0 ... variable is left)",extra.length===0&&Object.keys(rootVars).length>0,extra.length?"not in the kit file: "+extra.join(", "):"there is no :root block with variables");
+  // every color property outside :root takes its color from a kit token, never from an old variable name
+  const badVars=[];
+  for(const d of allDecls) if(d.prelude!==":root"&&!d.prop.startsWith("--")&&COLOR_PROPS.test(d.prop)) for(const m of d.value.matchAll(/var\(\s*(--[\w-]+)/g)) if(!(m[1] in KIT)) badVars.push(`${fmtDecl(d)}  uses ${m[1]}, which is not a token of the kit file`);
+  check("every color property in style.css outside :root uses var(--stw-...) tokens of the kit (no old variable such as var(--purple) or var(--green))",badVars.length===0&&allDecls.some(d=>/var\(\s*--stw-/.test(d.value)&&d.prelude!==":root"),badVars.length?badVars.join("\n   "):"no rule uses a --stw- token at all");
 
   const html=scanHtml(HTML,IDS), htmlBad=html.filter(x=>x.why);
   console.log(`     (index.html: ${html.length} colors read)`);
@@ -378,6 +410,9 @@ setTimeout(async()=>{ check("the whole brand test finishes within 4 minutes (no 
   for(const f of APP_JS){ const found=scanJs(read(f),IDS); jsFound+=found.length; jsBad.push(...groupFmt(f,found.filter(o=>o.why))); }
   console.log(`     (${APP_JS.length} app .js files scanned: ${APP_JS.join(" ")}; ${jsFound} colors read)`);
   check("the app's .js files use only approved colors (colors inside strings and templates, such as the meter colors in addwords.js)",jsBad.length===0&&APP_JS.length>=10,jsBad.join("\n   "));
+  const varHits=[];
+  for(const f of ["index.html",...APP_JS]){ const t=read(f); for(const m of t.matchAll(/var\(\s*(--[\w-]+)/g)) if(!(m[1] in KIT)) varHits.push({file:f,line:lineAt(t,m.index),raw:`var(${m[1]})`}); }
+  check("index.html and the app's .js files use no CSS variable that is not a token of the kit file (for example var(--green) in addwords.js)",varHits.length===0,fmtHits(varHits));
  });
 
  // =============================================================================================================
@@ -418,6 +453,13 @@ setTimeout(async()=>{ check("the whole brand test finishes within 4 minutes (no 
   for(const x of ff){ const i=x.text.search(/fredoka/i), after=x.text.slice(i); if(!/rubik/i.test(after.replace(/fredoka/i,""))) noFace.push(`style.css:${x.line}  ${x.prelude}{ ${x.text} }`); }
   console.log(`     (${ff.length} declarations mention Fredoka)`);
   check("every rule that uses Fredoka lists Rubik after it (Fredoka has no Hebrew letters), for example font-family:Fredoka,Rubik,system-ui,sans-serif",ff.length>=1&&noFace.length===0,noFace.join("\n   ")||"Fredoka is not used in any rule (fonts are not applied)");
+  // font weights: kit rule "Rubik 400 / 500 / 600": those three are used, nothing heavier
+  const weightBad=[], weightsUsed=new Set();
+  for(const d of declsOf(CSS)){
+   if(d.prop==="font-weight"){ const v=d.value.toLowerCase(); weightsUsed.add(v); if(!["400","500","600","normal","inherit","initial","unset"].includes(v)) weightBad.push(fmtDecl(d)); }
+   if(d.prop==="font"){ const m=d.value.match(/(?:^|\s)(bold|bolder|lighter|[1-9]00)(?=\s)/i); if(m){ weightsUsed.add(m[1]); if(!["400","500","600"].includes(m[1])) weightBad.push(fmtDecl(d)); } }
+  }
+  check("style.css uses the font weights 400, 500 and 600 and nothing heavier (no 700, 800, bold or bolder)",weightBad.length===0&&weightsUsed.has("500")&&weightsUsed.has("600"),weightBad.length?weightBad.join("\n   "):"weights seen in style.css: "+([...weightsUsed].join(", ")||"none")+" (500 and 600 must both be used)");
  });
 
  // =============================================================================================================
@@ -425,33 +467,50 @@ setTimeout(async()=>{ check("the whole brand test finishes within 4 minutes (no 
  // 6. Contrast scan
  // =============================================================================================================
  try{
+  step("opening the app in a browser (390 x 800)");
   const requests=[];
   app=await openApp({before:async page=>{ page.on("request",r=>requests.push(r.url())); }});
   const p=app.page; p.setDefaultTimeout(10000);
   const local=new URL(p.url()).host;
   await section("5 browser",async()=>{
+   step("5 browser: header logo, icon buttons, fonts, outside requests");
    await p.waitForFunction(()=>{ const i=document.querySelector("img.wordmark"); return !i||i.complete; },null,{timeout:5000}).catch(()=>{});
    const head=await p.evaluate(()=>{
     const own=e=>[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join("").trim();
     const img=document.querySelector("header img.wordmark"), r=img?img.getBoundingClientRect():null;
     const h1=document.querySelector("h1.sr-only"), h=h1?h1.getBoundingClientRect():null;
-    // #acct is hidden unless someone is on a Firebase address: show it for a moment to measure it
-    const size=id=>{ const b=document.getElementById(id); if(!b) return null; const was=b.hidden; b.hidden=false; const q=b.getBoundingClientRect(); b.hidden=was; return {w:Math.round(q.width*10)/10,h:Math.round(q.height*10)/10}; };
+    // #acct is hidden unless someone is on a Firebase address: show it for a moment to measure it.
+    // Chrome rounds a 1.5px border down to 1px in getComputedStyle; at page zoom 2 it prints 1.5px, so the border width is read at zoom 2.
+    const btn=id=>{
+     const b=document.getElementById(id); if(!b) return null;
+     const was=b.hidden; b.hidden=false;
+     const q=b.getBoundingClientRect(), cs=getComputedStyle(b), side=s=>["Top","Right","Bottom","Left"].map(x=>cs["border"+x+s]);
+     const o={left:q.left,right:q.right,w:Math.round(q.width*10)/10,h:Math.round(q.height*10)/10,bg:cs.backgroundColor,color:side("Color"),style:side("Style"),radius:["TopLeft","TopRight","BottomRight","BottomLeft"].map(c=>cs["border"+c+"Radius"])};
+     document.documentElement.style.zoom=2; o.width=side("Width"); document.documentElement.style.zoom="";
+     b.hidden=was; return o;
+    };
     return {
-     img:img?{loaded:img.complete&&img.naturalWidth>0,natural:img.naturalWidth,width:r.width,alt:img.getAttribute("alt"),src:img.getAttribute("src")}:null,
+     img:img?{loaded:img.complete&&img.naturalWidth>0,natural:img.naturalWidth,width:r.width,height:r.height,left:r.left,right:r.right,alt:img.getAttribute("alt"),src:img.getAttribute("src"),vw:document.documentElement.clientWidth}:null,
      wq:[...document.body.querySelectorAll("*")].filter(e=>own(e)==="WQ").length, logo:!!document.querySelector(".logo"),
      h1:h1?{text:h1.textContent.trim(),w:h.width,h:h.height,pos:getComputedStyle(h1).position}:null,
-     title:document.title, mute:size("mute"), acct:size("acct"), bodyFont:getComputedStyle(document.body).fontFamily };
+     title:document.title, mute:btn("mute"), acct:btn("acct"), bodyFont:getComputedStyle(document.body).fontFamily };
    });
-   check("the header has an img.wordmark that loaded (naturalWidth > 0)",!!head.img&&head.img.loaded,J(head.img));
-   check("the wordmark is shown at least 120 px wide (the minimum width of the logo)",!!head.img&&head.img.width>=120,J(head.img));
-   check('the wordmark has alt="Slay the Word"',!!head.img&&head.img.alt==="Slay the Word",J(head.img));
-   check("the wordmark is the kit file brand/logo/wordmark.svg",!!head.img&&head.img.src==="brand/logo/wordmark.svg",J(head.img));
+   const I=head.img, near=(a,b,t)=>Math.abs(a-b)<=t;
+   check("the header has an img.wordmark that loaded (naturalWidth > 0)",!!I&&I.loaded,J(I));
+   check("the wordmark src ends with brand/logo/wordmark-header.svg (the kit's header logo, tagline included)",!!I&&/brand\/logo\/wordmark-header\.svg$/.test(I.src||""),J(I));
+   check('the wordmark alt is exactly "slay the word. Say it. Play it. Slay it."',!!I&&I.alt==="slay the word. Say it. Play it. Slay it.",J(I));
+   check("the wordmark is shown 40 px high (within 0.5 px)",!!I&&near(I.height,40,0.5),J(I));
+   check("the wordmark is shown at least 120 px wide (the minimum width of the logo)",!!I&&I.width>=120,J(I));
+   check("the wordmark sits at the right: its right edge is the viewport width minus the 16 px page padding (within 1 px)",!!I&&near(I.right,I.vw-16,1),I?`right edge ${I.right}, viewport ${I.vw}, wanted ${I.vw-16}`:J(I));
    check("the old WQ box is gone: no .logo element and no element whose text is WQ",!head.logo&&head.wq===0,`.logo present: ${head.logo}; elements with the text WQ: ${head.wq}`);
    check('there is a visually hidden h1.sr-only with the text "Slay the Word" (screen readers still get a page title)',!!head.h1&&head.h1.text==="Slay the Word"&&head.h1.w<=1&&head.h1.h<=1&&head.h1.pos==="absolute",J(head.h1));
    check("document.title is Slay the Word",head.title==="Slay the Word",JSON.stringify(head.title));
-   check("the mute button (#mute) is at least 44 x 44 px",!!head.mute&&head.mute.w>=44&&head.mute.h>=44,J(head.mute));
-   check("the account button (#acct) is at least 44 x 44 px",!!head.acct&&head.acct.w>=44&&head.acct.h>=44,J(head.acct));
+   for(const [id,what] of [["mute","sound button"],["acct","profile button"]]){
+    const b=head[id], all4=(arr,v)=>!!arr&&arr.length===4&&arr.every(x=>x===v);
+    check(`the ${what} (#${id}) is 44 x 44 px (within 0.5 px)`,!!b&&near(b.w,44,0.5)&&near(b.h,44,0.5),b?`it is ${b.w} x ${b.h} px (want 44 x 44)`:J(b));
+    check(`the ${what} (#${id}) is white, with a 1.5px solid border in the --stw-line color and corner radius 14px`,!!b&&b.bg===kitRgb("white")&&all4(b.width,"1.5px")&&all4(b.style,"solid")&&all4(b.color,kitRgb("line"))&&all4(b.radius,"14px"),b?`background ${b.bg} (want ${kitRgb("white")}); border widths ${b.width} (want 1.5px); styles ${b.style}; colors ${b.color} (want ${kitRgb("line")}); radii ${b.radius} (want 14px)`:J(b));
+    check(`the ${what} (#${id}) sits to the LEFT of the logo (its right edge is not past the logo's left edge)`,!!b&&!!I&&b.right<=I.left+0.5,b&&I?`button right edge ${b.right}, logo left edge ${I.left}`:!b?`the button #${id} is not in the page`:"the logo img.wordmark is not in the header yet (nothing to compare with)");
+   }
    check("the page text font (body font-family) starts with Rubik",/^["']?Rubik["']?\s*(,|$)/i.test(head.bodyFont),head.bodyFont);
 
    // the English word in the quiz and on a flashcard is Fredoka (with Rubik behind it)
@@ -503,6 +562,8 @@ setTimeout(async()=>{ check("the whole brand test finishes within 4 minutes (no 
     const offenders=[]; let scanned=0;
     for(const el of document.body.querySelectorAll("*")){
      if(el.closest("script,style,noscript,template,option,optgroup,svg,.sr-only,[hidden]")) continue;
+     if(el.closest("[aria-hidden=true]")) continue;   // decorative marks and icons (the answer is also given in words)
+     if(el.closest("button:disabled,input:disabled,select:disabled,textarea:disabled,fieldset:disabled")) continue;   // WCAG exempts inactive controls
      const text=ownText(el); if(!/[\p{L}\p{N}]/u.test(text)) continue;
      const cs=getComputedStyle(el), r=el.getBoundingClientRect();
      if(cs.display==="none"||cs.visibility!=="visible"||r.width<=0||r.height<=0||!el.getClientRects().length) continue;
@@ -527,8 +588,28 @@ setTimeout(async()=>{ check("the whole brand test finishes within 4 minutes (no 
     return {scanned,offenders};
    };
    const animationsDone=()=>p.evaluate(()=>Promise.race([Promise.all(document.getAnimations().filter(a=>a.effect&&a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))),new Promise(r=>setTimeout(r,3000))])).catch(()=>{});
+   // runs in the page: font weights of every text, and Fredoka where it must not be (tab labels, answer buttons, chips, inputs)
+   const scanFonts=()=>{
+    const selector=el=>{ const parts=[]; for(let n=el,d=0;n&&n!==document.body&&d<4;n=n.parentElement,d++){ let s=n.tagName.toLowerCase(); if(n.id) s+="#"+n.id; else if(n.classList.length) s+="."+[...n.classList].slice(0,3).join("."); parts.unshift(s); if(n.id) break; } return parts.join(" > "); };
+    const weights=[], fredoka=[]; let texts=0;
+    for(const el of document.body.querySelectorAll("*")){
+     if(el.closest("script,style,noscript,template,svg,[hidden]")) continue;
+     const cs=getComputedStyle(el), r=el.getBoundingClientRect();
+     if(cs.display==="none"||cs.visibility!=="visible"||r.width<=0||r.height<=0) continue;
+     const own=[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join("").replace(/\s+/g," ").trim();
+     if(/[\p{L}\p{N}]/u.test(own)){ texts++; const w=parseInt(cs.fontWeight,10); if(![400,500,600].includes(w)) weights.push({sel:selector(el),text:own.slice(0,30),weight:cs.fontWeight}); }
+     if(el.matches("#tabs button,#tabs button *,.answer,.answer *,.tag,.tag *,.chip,.chip *,.qchip,.qchip *,input,textarea,select")&&/fredoka/i.test(cs.fontFamily)) fredoka.push({sel:selector(el),family:cs.fontFamily});
+    }
+    return {texts,weights,fredoka};
+   };
+   const WEIGHT_BAD=new Map(), FREDOKA_BAD=new Map(); let fontTexts=0, stateNo=0;
+   const TOTAL_STATES=13;
    const scanState=async(state,minElements=10)=>{
+    step(`contrast state ${++stateNo} of ${TOTAL_STATES}: ${state}`);
     await animationsDone(); await p.waitForTimeout(250);
+    const f=await p.evaluate(scanFonts); fontTexts+=f.texts;
+    for(const o of f.weights){ const k=o.sel+"|"+o.weight; if(!WEIGHT_BAD.has(k)) WEIGHT_BAD.set(k,{...o,states:new Set()}); WEIGHT_BAD.get(k).states.add(state); }
+    for(const o of f.fredoka){ const k=o.sel; if(!FREDOKA_BAD.has(k)) FREDOKA_BAD.set(k,{...o,states:new Set()}); FREDOKA_BAD.get(k).states.add(state); }
     const r=await p.evaluate(scan);
     const groups=new Map();
     for(const o of r.offenders){
@@ -593,15 +674,18 @@ setTimeout(async()=>{ check("the whole brand test finishes within 4 minutes (no 
    check("the crossword has enough cells for the scan to show its five cell looks",forced>=5,String(forced));
    await scanState("the crossword with its cell looks (word cell, active cell, right, wrong, hint)");
    await tab("wordsearch");
-   await p.evaluate(()=>{ // the seven found-word tints, a selected cell, a hinted cell, a miss, and a done chip, put on real cells just for this scan
-    const cells=[...document.querySelectorAll("#view .ws")], cls=["f0","f1","f2","f3","f4","f5","f6","sel","hinted","miss"];
+   await p.evaluate(()=>{ // a selected cell, a hinted cell, a miss, and a done chip, put on real cells just for this scan (the seven f0..f6 tints no longer exist)
+    const cells=[...document.querySelectorAll("#view .ws")], cls=["sel","hinted","miss"];
     cls.forEach((cl,i)=>cells[i]&&cells[i].classList.add(cl));
     const chip=document.querySelector("#view .chip"); if(chip) chip.classList.add("done");
    });
-   await scanState("the word search with its cell looks (seven found-word tints, selected, hinted, miss, found chip)");
+   await scanState("the word search with its cell looks (selected, hinted, miss, found chip)");
    await tab("addwords"); await p.click("details.adder:not(.vbox) summary"); await p.click("#awRow");
    await p.fill("#awRows [data-f=en]","quiver"); await p.fill("#awRows [data-f=he]","לרעוד");
    await scanState("the words tab with the add form open and one row typed");
+   const fmtFont=m=>[...m.values()].map(o=>`${o.sel}  ${o.text?'"'+o.text+'"  ':""}${o.weight?"font-weight "+o.weight:"font-family "+o.family}  (in: ${[...o.states].join("; ")})`);
+   check(`every visible text in the ${TOTAL_STATES} scanned states uses the font weight 400, 500 or 600 (no 700 / bold)`,WEIGHT_BAD.size===0&&fontTexts>=100,WEIGHT_BAD.size?fmtFont(WEIGHT_BAD).join("\n   "):`only ${fontTexts} texts were found to scan (expected at least 100)`);
+   check(`Fredoka is on no tab label, answer button, chip or input in the ${TOTAL_STATES} scanned states (Fredoka is only for the big English word, revealed hangman letters and big numbers)`,FREDOKA_BAD.size===0&&fontTexts>=100,FREDOKA_BAD.size?fmtFont(FREDOKA_BAD).join("\n   "):`only ${fontTexts} texts were found to scan (expected at least 100)`);
    check("no page errors in the browser parts",app.errors.length===0,app.errors.join("|"));
   });
  }catch(e){
@@ -623,6 +707,16 @@ setTimeout(async()=>{ check("the whole brand test finishes within 4 minutes (no 
   }
   const vars=["--purple","--dark","--muted","--bg","--card","--green","--red"], vhits=vars.flatMap(v=>hitsFile("style.css",new RegExp("var\\(\\s*"+v+"\\b|"+v+"\\s*:")));
   check("the old color variables (--purple --dark --muted --bg --card --green --red) are replaced everywhere in style.css",vhits.length===0,fmtHits(vhits));
+  // the first-round (v1) palette: derived tints and the seven word-search tints. The kit v2 replaced it completely.
+  const V1=[["#E8DDD6","the first-round border color (the kit line color is #EDE3DC)"],["#E9F0E6","the first-round sage-soft"],["#EBC9C4","the first-round blush-press"],["#F4EBE4","the first-round cream-soft"],["#4A6644","the first-round sage-ink"],
+   ["#CFE0CA","the word-search found-word tint f0"],["#F1E3C8","the word-search tint f2"],["#D6E3EA","the word-search tint f3"],["#E4DCEB","the word-search tint f4"],["#F9DCC4","the word-search tint f5"],["#D3E6E0","the word-search tint f6"]];
+  for(const [hexv,what] of V1){
+   const re=new RegExp(hexv+"(?![0-9a-f])","i"), hits=files.flatMap(f=>hitsFile(f,re));
+   check(`${hexv} (${what}) appears nowhere in style.css, index.html, manifest.json or the app's .js files`,hits.length===0,fmtHits(hits));
+  }
+  const v1names=["cream","blush","blush-press","rose","rose-deep","sage","sage-soft","sage-ink","ink","ink-muted","border","surface","cream-soft","f0","f1","f2","f3","f4","f5","f6","r-sm","r-md","r-lg"];
+  const v1hits=v1names.flatMap(v=>["style.css","index.html",...APP_JS].flatMap(f=>hitsFile(f,new RegExp("(?<![\\w-])--"+v+"(?![\\w-])"))));
+  check("the first-round variable names (--cream --blush --blush-press --rose --sage --ink --border --surface --f0..--f6 --r-sm --r-md --r-lg ...) are used or declared nowhere (the kit tokens are all --stw-*)",v1hits.length===0,fmtHits(v1hits));
  });
 
  done();
