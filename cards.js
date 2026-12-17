@@ -7,7 +7,7 @@ let dir=store.get("wqCardDir","en"), queue=[], total=0, cur=null, shown=false, r
 
 const pool=()=>poolFor("cards");
 let sentSound=store.get("wqCardSent","1")!=="0";   // read the example sentence aloud when a card is revealed (flashcards only)
-const sentLabel=()=>sentSound?`${wqIcon("sound",20)}משפטים: פועל`:`${wqIcon("sound-off",20)}משפטים: כבוי`;
+const sentLabel=()=>sentSound?"משפטים: פועל":"משפטים: כבוי";   // the switch is an icon only (next to "?"): the text is its aria-label and title
 
 function start(){ begin(shuffle(pool())); }
 // keeps the "לא ידעתי (n)" option up to date while you answer
@@ -16,18 +16,17 @@ function refreshMissedLabel(){
 }
 function begin(list){ queue=list; total=list.length; first=new Map(); next(); }
 // one pass through the cards, then the summary right away (the words you missed can be practiced again from the summary)
-function next(){ cur=queue.shift(); shown=false; cur?card():summary(); }
-function front(w){ return dir==="en"?`<div class="word" dir="ltr">${w.w}</div>`:`<div class="word he">${w.he}</div>`; }
+function next(){ cur=queue.shift(); cur?card():summary(); }
+function front(w){ return dir==="en"?`<div class="word${w.w.length>10?" long":""}" dir="ltr">${w.w}</div>`:`<div class="word he">${w.he}</div>`; }
 function card(){
- const w=cur, left=queue.length+1;   // left: the cards still to answer, this one included; the bar shows how much of the round is done
- $("cdBody").innerHTML=`<div class="qtop"><span class="qchip">כרטיסיות</span><span class="qcount cdleft">נשארו ${left} כרטיסים</span></div>
- <div class="qprogress"><div style="width:${Math.round((total-left)/total*100)}%"></div></div>
- <div class="cdcard" id="cdTap">${front(w)}
-  ${dir==="en"?`<button class="sound" data-say="${w.w}" aria-label="השמעת מילה">${wqIcon("sound",22)}</button>`:""}
+ shown=false;   // every drawing of a card starts closed. (The direction button draws the SAME card again: with the answer already open, a stale `shown` made "הצגת תשובה" do nothing.)
+ const w=cur, left=queue.length+1;   // left: the cards still to answer, this one included; the bar shows how much of the round is done, the counter is the number of this card
+ $("cdBody").innerHTML=`<div class="cdprog"><div class="qprogress"><div style="width:${Math.round((total-left)/total*100)}%"></div></div><div class="qcount cdleft" dir="ltr">${total-left+1}/${total}</div></div>
+ <div class="cdcard" id="cdTap"><div class="cdhead">${front(w)}${dir==="en"?`<button class="sound" data-say="${w.w}" aria-label="השמעת מילה">${wqIcon("sound",22)}</button>`:""}</div>
+  <button class="next top" id="cdShow">הצגת תשובה</button>
   <div class="cdback" id="cdBack" hidden></div></div>
- <button class="next top" id="cdShow">הצגת תשובה</button>
  <div class="cdans" id="cdAns" hidden><button class="cdno" id="cdNo"><span class="mk" aria-hidden="true">✕</span>לא ידעתי</button><button class="cdmid" id="cdMid"><span class="mk" aria-hidden="true">≈</span>כמעט ידעתי</button><button class="cdok" id="cdOk"><span class="mk" aria-hidden="true">✓</span>ידעתי</button></div>`;
- $("cdShow").onclick=$("cdTap").onclick=e=>{ if(e.target.closest(".sound")) return; reveal(); };
+ $("cdTap").onclick=e=>{ if(e.target.closest(".sound")) return; reveal(); };   // the card, and the "הצגת תשובה" button inside it
  $("cdOk").onclick=()=>grade("ok"); $("cdMid").onclick=()=>grade("mid"); $("cdNo").onclick=()=>grade("no");
  if(dir==="en") speak(w.w);
 }
@@ -85,13 +84,15 @@ function intro(){
  $("cdStart").onclick=start;
 }
 
-HELP.cards=`<h3>${wqIcon("cards",22)}כרטיסיות</h3><p>רואים מילה, מנסים להיזכר בתרגום, ואז לוחצים ״הצגת תשובה״ ומסמנים אם ידעתם. בסוף הסבב רואים סיכום, ואפשר לתרגל שוב את המילים שלא ידעתם.</p><p>״כמעט ידעתי״ — לטעות קטנה: המילה נשארת ברמה שלה, לא נחשבת ״לא ידעתי״ ולא חוזרת באותו סבב.</p><p>הכפתור ״${wqIcon("sound",20)}משפטים״ למעלה מכבה או מדליק את הקראת המשפט בכל כרטיס — כבוי מאפשר לעבור מהר.</p><p>בסוף הסבב רואים כמה מילים ידעת, כמעט ידעת ולא ידעת, ואפשר לתרגל שוב את אלה שלא ידעת.</p><p>בסוף הסבב, למי שמחובר, אפשר לכתוב סיפור קצר באנגלית מהמילים שלא ידעת, עם תרגום לעברית משפט אחרי משפט. בכל סיפור עד 6 מילים, ואפשר לכתוב עד 5 סיפורים ביום.</p><p>הכפתור ״${wqIcon("refresh",20)}אנגלית ← עברית״ למעלה מחליף כיוון (אנגלית ← עברית או להפך).</p><p>למעלה בוחרים אילו מילים לתרגל: <b>הכל</b> (גם מילים שהסרתם), <b>לא ידעתי</b> (מילים שבפעם האחרונה סימנתם ״לא ידעתי״ — הן יוצאות מהרשימה כשתסמנו ״ידעתי״), <b>חדשות</b>, <b>חלשות</b>, <b>חזקות</b> והקבוצה שלי.</p>`;
+HELP.cards=`<h3>${wqIcon("cards",22)}כרטיסיות</h3><p>רואים מילה, מנסים להיזכר בתרגום, ואז לוחצים ״הצגת תשובה״ ומסמנים אם ידעתם. בסוף הסבב רואים סיכום, ואפשר לתרגל שוב את המילים שלא ידעתם.</p><p>״כמעט ידעתי״ — לטעות קטנה: המילה נשארת ברמה שלה, לא נחשבת ״לא ידעתי״ ולא חוזרת באותו סבב.</p><p>הכפתור ${wqIcon("sound",20)} ליד ״?״ מכבה או מדליק את הקראת המשפט בכל כרטיס — כבוי מאפשר לעבור מהר.</p><p>בסוף הסבב רואים כמה מילים ידעת, כמעט ידעת ולא ידעת, ואפשר לתרגל שוב את אלה שלא ידעת.</p><p>בסוף הסבב, למי שמחובר, אפשר לכתוב סיפור קצר באנגלית מהמילים שלא ידעת, עם תרגום לעברית משפט אחרי משפט. בכל סיפור עד 6 מילים, ואפשר לכתוב עד 5 סיפורים ביום.</p><p>הכפתור ״${wqIcon("refresh",20)}אנגלית ← עברית״ למעלה מחליף כיוון (אנגלית ← עברית או להפך).</p><p>למעלה בוחרים אילו מילים לתרגל: <b>הכל</b> (גם מילים שהסרתם), <b>לא ידעתי</b> (מילים שבפעם האחרונה סימנתם ״לא ידעתי״ — הן יוצאות מהרשימה כשתסמנו ״ידעתי״), <b>חדשות</b>, <b>חלשות</b>, <b>חזקות</b> והקבוצה שלי.</p>`;
 games.cards={render(c){
- c.innerHTML=gameBar("cards")+`<div class="tools top"><button id="cdDir"></button><button id="cdSent"></button></div><div id="cdBody"></div>`;
+ c.innerHTML=gameBar("cards",[{id:"cdSent",icon:sentSound?"sound":"sound-off",label:sentLabel(),pressed:sentSound}])+`<div class="tools top"><button id="cdDir"></button></div><div id="cdBody"></div>`;
  const mark=()=>$("cdDir").innerHTML=wqIcon("refresh",20)+(dir==="en"?"אנגלית ← עברית":"עברית ← אנגלית");
  mark();
- $("cdSent").innerHTML=sentLabel();
- $("cdSent").onclick=()=>{ sentSound=!sentSound; store.set("wqCardSent",sentSound?"1":"0"); $("cdSent").innerHTML=sentLabel(); };
+ $("cdSent").onclick=()=>{
+  sentSound=!sentSound; store.set("wqCardSent",sentSound?"1":"0");
+  const b=$("cdSent"); b.innerHTML=wqIcon(sentSound?"sound":"sound-off",20); b.setAttribute("aria-label",sentLabel()); b.title=sentLabel(); b.setAttribute("aria-pressed",String(sentSound));
+ };
  $("cdDir").onclick=()=>{ dir=dir==="en"?"he":"en"; store.set("wqCardDir",dir); mark(); if(cur&&!$("cdBody").querySelector(".win")) card(); else intro(); };
  cur=null; intro();
 }};

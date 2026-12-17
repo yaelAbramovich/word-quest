@@ -34,12 +34,12 @@ const mk=(w,he)=>({w,he,m:"",ex:`The ${w} is here today.`,exs:[`The ${w} is here
  check("the buttons are compact (not taller than 56px, the height of a main button)",info.t.every(x=>x.h<=56),JSON.stringify(info.t.map(x=>x.h)));
  // replay only the 'almost' word
  await p.click("#cdRepMid");
- check("'כמעט ידעתי' replays just that word",(await p.textContent(".cdleft")).includes("נשארו 1 כרטיסים")&&(await p.textContent(".cdcard .word"))===alm);
+ check("'כמעט ידעתי' replays just that word (the counter x/y is 1/1)",(await p.textContent(".cdleft")).trim()==="1/1"&&(await p.textContent(".cdcard .word"))===alm);
  await p.click("#cdShow"); await p.click("#cdOk");
  check("a one-word replay ends right away with 1 known",JSON.stringify(await nums())===JSON.stringify([1,0,0])&&!(await p.$("#cdRepNo"))&&!(await p.$("#cdRepMid")));
  // play again: replay ✗+≈ together, then ✗ only
  await p.click("#cdMore");
- check("'סבב נוסף' starts a round of all 4 words again",(await p.textContent(".cdleft")).includes("נשארו 4 כרטיסים"));
+ check("'סבב נוסף' starts a round of all 4 words again (the counter x/y is 1/4)",(await p.textContent(".cdleft")).trim()==="1/4");
  const r2=await play(plan); const kind2=Object.fromEntries(r2.order.map((w,i)=>[w,plan[i]]));
  await p.click("#cdRepBoth");
  const notOk=Object.keys(kind2).filter(w=>kind2[w]!=="ok").sort();

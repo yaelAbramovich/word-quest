@@ -689,10 +689,11 @@ const grouped=ents=>{ const m=new Map(); for(const e of ents){ if(!m.has(e.text)
   // round 1: before a row is added the save button is not shown at all (hidden), so it has no disabled look any more
   sc("hidden buttons: the add form's save button is not shown before a row is added (hidden, taking no room)","the words tab with the add form open (nothing typed yet)",(p,d)=>d.must("save button #awSave is hidden",p.saveHidden===true,"it is shown"));
   // secondary buttons: the .tools bars of crossword, word search, hangman, flashcards; and the add-word button
-  const secondary=[["the crossword tab","crossword"],["the word search tab","word search"],["the hangman tab","hangman"],["the cards tab (before the round starts)","flashcards"]];
-  for(const [state,label] of secondary) sc(`secondary buttons: the buttons of the ${label} tool bar are white with a 1.5px line border, radius 14 or 16, Rubik 500 ink, at least 44 px high`,state,(p,d)=>{
-   const ts=(p.tools||[]); d.must("buttons found",ts.length>=2,`only ${ts.length} tool buttons found`);
-   ts.forEach(t=>secondaryLook(d,`${t.sel} "${t.text}"`,t));
+  // round 1 (flashcards): the sentence-sound switch moved up next to "?" as an icon, so the flashcards tool bar is ONE slim 40 px button (the direction button)
+  const secondary=[["the crossword tab","crossword",2,44],["the word search tab","word search",2,44],["the hangman tab","hangman",2,44],["the cards tab (before the round starts)","flashcards",1,40]];
+  for(const [state,label,minCount,minH] of secondary) sc(`secondary buttons: the buttons of the ${label} tool bar are white with a 1.5px line border, radius 14 or 16, Rubik 500 ink, at least ${minH} px high`,state,(p,d)=>{
+   const ts=(p.tools||[]); d.must("buttons found",ts.length>=minCount,`only ${ts.length} tool buttons found`);
+   ts.forEach(t=>secondaryLook(d,`${t.sel} "${t.text}"`,t,minH));
   });
   // round 1: the add-form buttons are icon-only 40 px squares (40 is their minimum height)
   sc("secondary buttons: the add-word button and the image button are white icon-only squares, 1.5px line border, radius 14 or 16, Rubik 500 ink, 40 x 40","the words tab with the add form open (nothing typed yet)",(p,d)=>{ for(const [n,o] of [["add-word button #awRow",p.add],["image button #awUp",p.up]]) if(absent(d,n,o)){ secondaryLook(d,n,o,40); d.near(`${n} width`,o.rect.w,40,0.5); d.near(`${n} height`,o.rect.h,40,0.5); d.eq(`${n} visible text`,o.text,""); } });

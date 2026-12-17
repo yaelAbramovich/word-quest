@@ -19,7 +19,7 @@ const {openApp,check,done}=require("./helpers");
  check("'הכל' plays EVERY word, also the ones the old schedule hid and the done ones",seen.size===19,String(seen.size));
  check("the end of a round offers 'סבב נוסף'",(await page.textContent("#cdMore")).includes("סבב נוסף"));
  await page.click("#cdMore");
- check("'סבב נוסף' starts another full round",(await page.textContent(".cdleft")).includes("נשארו 19 כרטיסים"));
+ check("'סבב נוסף' starts another full round (the counter x/y is 1/19)",(await page.textContent(".cdleft")).trim()==="1/19");   // round 1: the counter is "card number/cards in the round" (was: נשארו 19 כרטיסים)
 
  // ---- the 'לא ידעתי' selection: only missed words, and it updates live ----
  await page.evaluate(([a,b,t])=>{ S.cards[a]={b:0,d:t,l:t}; S.cards[b]={b:0,d:t,l:t}; save(); },[n[3],n[4],today]);   // two misses
