@@ -34,14 +34,32 @@ const rejects=async(p)=>{ try{ await p; return null; }catch(e){ return e; } };
  }
  // ---- a story ----
  {
-  const {client,seen}=pretend(msg(goodStory(["daisy chain","feeble"]))); const c=makeClaude(client);
-  const r=await c.story({words:["daisy chain","feeble"],topic:"the sea"},"");
-  const b=seen[0].body;
+  const good=goodStory(["daisy chain","feeble"]);
+  const {client,seen}=pretend(msg(good)); const c=makeClaude(client);
+  const r=await c.story({words:["daisy chain","feeble"],topic:"the sea"},"").catch((e)=>({error:e}));
+  const b=seen[0].body, sch=b.output_config&&b.output_config.format&&b.output_config.format.schema;
   check("a story question asks the bigger model (Sonnet 5.5) and allows at most 3000 tokens",b.model==="claude-sonnet-5-5"&&b.max_tokens===3000,JSON.stringify([b.model,b.max_tokens]));
   check("the story rulebook and the group words and topic are sent",text(b.system)===rules.STORY_SYSTEM&&text(b.messages[0].content)==='Group words: "daisy chain", "feeble"\nTopic: "the sea"',text(b.messages[0].content));
-  check("a story answer is read back, and costs (700 x 2.0 + 300 x 10.0) / 1,000,000",r.data.title==="A Day in the Park"&&Math.abs(r.usage.cost-0.0044)<1e-12,JSON.stringify(r.usage));
-  await c.story({words:["feeble"],topic:""},"");
+  check("the story answer must follow the new fixed shape: a title and a list of sentences, each sentence with en and he (JSON schema)",!!sch&&Object.keys(sch.properties).sort().join()==="sentences,title"&&sch.properties.sentences.type==="array"&&!!sch.properties.sentences.items&&Object.keys(sch.properties.sentences.items.properties||{}).sort().join()==="en,he",JSON.stringify(sch&&sch.properties).slice(0,200));
+  check("a story answer is read back as a title and a list of {en, he} sentences (as given), and costs (700 x 2.0 + 300 x 10.0) / 1,000,000",!r.error&&r.data.title==="A Day in the Park"&&Array.isArray(r.data.sentences)&&r.data.sentences.length===good.sentences.length&&r.data.sentences.every((s,i)=>s.en===good.sentences[i].en&&s.he===good.sentences[i].he)&&r.data.story_en===undefined&&Math.abs(r.usage.cost-0.0044)<1e-12,r.error?"the answer was refused: "+String(r.error.message).slice(0,150):JSON.stringify(r.usage));
+  await c.story({words:["feeble"],topic:""},"").catch(()=>null);
   check("no topic: no topic line",text(seen[1].body.messages[0].content)==='Group words: "feeble"');
+ }
+ // ---- the story rulebook and the story answer shape ----
+ {
+  const S=rules.STORY_SYSTEM;
+  check("the rulebook says the words may have nothing to do with each other",S.includes("may have nothing to do with each other"));
+  check("... and tells the AI not to follow their order",S.includes("Do not follow their order"));
+  check("... and that silly is fine",S.includes("Silly is fine"));
+  check("... and that no sentence is longer than 14 words",S.includes("no sentence is longer than 14 words"));
+  check("... and asks for a list of sentences, each with its English sentence (en) and its Hebrew translation (he), in the same order",S.includes("list of sentences")&&S.includes("(en)")&&S.includes("(he)")&&S.includes("in the same order"));
+  check("... Hebrew only in he, and the old whole-story Hebrew field (story_he) is gone",S.includes("In he use Hebrew only, no English letters")&&!S.includes("story_he")&&!S.includes("story_en"));
+  check("... the rules that stay: 80 to 130 words, every word at least once (the ending may change), a short title, and a topic is only a theme",S.includes("80 to 130 words")&&S.includes("at least once")&&S.includes("quivered")&&S.includes("short title")&&S.includes("only a theme"));
+  const sentences=[{en:"Tom ran.",he:"תום רץ."},{en:"He sat.",he:"הוא ישב."}];
+  check("the story shape accepts a title and a list of {en, he} sentences",rules.StorySchema.safeParse({title:"A title",sentences}).success===true&&rules.StorySchema.safeParse(goodStory(["feeble"])).success===true);
+  check("... and rejects the old shape { title, story_en, story_he }",rules.StorySchema.safeParse({title:"A title",story_en:"Tom ran.",story_he:"תום רץ."}).success===false);
+  check("... and a sentence without he, a missing title, sentences that are one text, and sentences that are plain texts",
+   rules.StorySchema.safeParse({title:"A title",sentences:[{en:"Tom ran."}]}).success===false&&rules.StorySchema.safeParse({sentences}).success===false&&rules.StorySchema.safeParse({title:"A title",sentences:"Tom ran."}).success===false&&rules.StorySchema.safeParse({title:"A title",sentences:["Tom ran."]}).success===false);
  }
  // ---- when Claude does not give a usable answer ----
  {
@@ -54,6 +72,9 @@ const rejects=async(p)=>{ try{ await p; return null; }catch(e){ return e; } };
   const wrong=pretend(msg({input_word:"quiver"}));
   const e3=await rejects(makeClaude(wrong.client).word("quiver",""));
   check("an answer in the wrong shape (fields missing) is an error",!!e3,"no error");
+  const oldStory=pretend(msg({title:"A Day in the Park",story_en:"Tom ran to the park.",story_he:"תום רץ לפארק."}));
+  const e4=await rejects(makeClaude(oldStory.client).story({words:["feeble"],topic:""},""));
+  check("a story in the old shape (one English text and one Hebrew text) is an error, not an answer",!!e4,"no error");
  }
  check("the cost formula: 1,000,000 tokens in and out of Haiku = $0.10 + $0.50",Math.abs(dollars(rules.MODELS.word,{input_tokens:1e6,output_tokens:1e6})-0.6)<1e-12);
 
@@ -68,4 +89,4 @@ const rejects=async(p)=>{ try{ await p; return null; }catch(e){ return e; } };
  check("only the two project addresses may call it from a web page",/cors: \["https:\/\/slay-the-word\.web\.app", "https:\/\/slay-the-word\.firebaseapp\.com"\]/.test(src));
  check("no key or token is written in any server file",!/sk-ant|AIza|ya29\.|-----BEGIN/.test(["index.js","src/engine.js","src/db.js","src/claude.js","src/rules.js","src/checks.js","src/validate.js","package.json"].map((f)=>fs.readFileSync(path.join(__dirname,"..","functions",f),"utf8")).join("\n")));
  done();
-})();
+})().catch((e)=>{ check("the test ran to the end without a crash",false,e&&e.stack?String(e.stack).split("\n").slice(0,3).join(" / "):String(e)); done(); });

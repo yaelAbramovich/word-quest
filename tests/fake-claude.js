@@ -13,15 +13,33 @@ function goodWord(w, change) {
   };
 }
 
-// a story answer that passes every check (80 to 130 words, every group word used, short sentences, Hebrew only)
+// a story answer that passes every check, in the shape { title, sentences: [{ en, he }, ...] }:
+// 12 sentences (more only if there are more than 6 words), about 90 to 100 English words, every group word used,
+// no sentence over 14 words (the longest has 9), real Hebrew letters only in `he`, each `he` about as long as its `en`.
+// Up to 6 group words, one in each "slot" sentence (every second sentence); the Hebrew of a slot sentence has no English word in it.
+// `change` replaces any field of the answer.
 function goodStory(words, change) {
-  const base = ["Tom went to the park with his dog.", "It was a sunny and warm day.", "The grass was green and soft.", "Tom sat down under a big tree.",
-    "His dog ran after a small ball.", "A bird sang a happy song.", "Tom smiled and ate his apple.", "Then he saw something new.",
-    "The sky was blue and clear.", "A cool wind moved the leaves.", "Tom felt calm and glad.", "His dog came back to him.",
-    "They stayed there for a long time."];
-  const en = base.concat(words.map((w) => `Tom saw a ${w} near the tree.`)).join(" ");
-  const n = en.split(/\s+/).length;
-  return { title: "A Day in the Park", story_en: en, story_he: Array(n).fill("מילה").join(" "), ...(change || {}) };
+  const plain = [
+    ["Tom went to the park with his dog today.", "תום הלך לפארק עם הכלב שלו היום."],
+    ["It was a sunny and warm day.", "זה היה יום שמשי וחם מאוד."],
+    ["The grass was green and very soft.", "הדשא היה ירוק ורך מאוד."],
+    ["Tom sat down under a big tree.", "תום התיישב על הדשא מתחת לעץ גדול."],
+    ["His dog ran after a small red ball.", "הכלב שלו רץ אחרי כדור קטן ואדום."],
+    ["A little bird sang a happy song.", "ציפור קטנה שרה שיר שמח מאוד."],
+    ["Tom smiled and ate his sweet apple.", "תום חייך ואכל את התפוח המתוק שלו."],
+    ["Then he saw something new and funny.", "אז הוא ראה משהו חדש ומצחיק."],
+    ["The sky was blue and the air was clear.", "השמיים היו כחולים והאוויר היה צלול."],
+    ["A cool wind moved the green leaves.", "רוח קרירה הזיזה את העלים הירוקים."],
+    ["Tom felt calm and glad in the park.", "תום הרגיש רגוע ושמח מאוד בפארק."],
+    ["His dog came back and they went home.", "הכלב שלו חזר אליו ושניהם הלכו הביתה."],
+  ];
+  const slot = [1, 3, 5, 7, 9, 11];
+  const sentences = plain.map(([en, he]) => ({ en, he }));
+  words.forEach((w, i) => {
+    const s = { en: `Tom saw a ${w} near the old tree.`, he: "תום ראה משהו מוזר ליד העץ הישן." };
+    if (i < slot.length) sentences[slot[i]] = s; else sentences.push(s);
+  });
+  return { title: "A Day in the Park", sentences, ...(change || {}) };
 }
 
 // script: a function (kind, input, feedback, callNumber) that returns an answer, or throws. Default: always a good answer.

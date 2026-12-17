@@ -19,6 +19,8 @@ const as=(uid,job,data)=>({uid,email:uid+"@example.com",job,data:{job,...data}})
 const run=(m,req)=>handle(req,m.deps);
 const fails=async(m,req)=>{ try{ await handle(req,m.deps); return null; }catch(e){ return e; } };
 const doc=(m,p)=>m.data.get(p);
+const dn=(m,p)=>m.data.get(p)||{};                                  // like doc, but an empty record when there is none (so a missing record is a failed check, not a crash)
+const safe=(p)=>p.then((r)=>r,(e)=>({error:e}));                    // an answer, or { error } (so one wrong answer is a failed check, not a crash)
 const near=(a,b)=>Math.abs(a-b)<1e-12;
 const wordN=(n)=>"word"+String.fromCharCode(97+Math.floor(n/26))+String.fromCharCode(97+(n%26));   // wordaa, wordab, ... (letters only)
 const ask=(m,uid,w)=>run(m,as(uid,"word",{word:w}));
@@ -159,23 +161,37 @@ const ask=(m,uid,w)=>run(m,as(uid,"word",{word:w}));
 
  // ---- stories ----
  {
-  const m=mk();
-  const r=await run(m,as("u1","story",{words:["Daisy chain","feeble","Feeble"," quiver "],topic:"the  sea"}));
-  check("a story: the words are cleaned and de-duplicated, the topic is passed on, a story comes back",r.source==="ai"&&r.story.title==="A Day in the Park"&&JSON.stringify(m.claude.calls[0].input)===JSON.stringify({words:["daisy chain","feeble","quiver"],topic:"the sea"}),JSON.stringify(m.claude.calls[0]&&m.claude.calls[0].input));
-  check("... it counts 1 of 5 stories, and everybody's story count",r.usage.kind==="stories"&&r.usage.used===1&&r.usage.limit===5&&doc(m,"usageAll/"+DAY).stories===1);
-  await run(m,as("u1","story",{words:["daisy chain","feeble","quiver"],topic:"the sea"}));
+  const m=mk(); const good=goodStory(["daisy chain","feeble","quiver"]);
+  const r=await safe(run(m,as("u1","story",{words:["Daisy chain","feeble","Feeble"," quiver "],topic:"the  sea"})));
+  check("a story: the words are cleaned and de-duplicated, the topic is passed on, a story comes back",r.source==="ai"&&!!r.story&&r.story.title==="A Day in the Park"&&JSON.stringify(m.claude.calls[0].input)===JSON.stringify({words:["daisy chain","feeble","quiver"],topic:"the sea"}),JSON.stringify(r.error?String(r.error.message):m.claude.calls[0]&&m.claude.calls[0].input));
+  check("... it comes back as a title and a list of {en, he} sentences, exactly as the AI gave it (no story_en or story_he)",!!r.story&&Array.isArray(r.story.sentences)&&r.story.sentences.length>=12&&r.story.sentences.every((s)=>typeof s.en==="string"&&typeof s.he==="string")&&JSON.stringify(r.story)===JSON.stringify(good)&&r.story.story_en===undefined&&r.story.story_he===undefined,r.error?String(r.error.message):JSON.stringify(r.story).slice(0,120));
+  check("... it counts 1 of 5 stories, and everybody's story count",!!r.usage&&r.usage.kind==="stories"&&r.usage.used===1&&r.usage.limit===5&&dn(m,"usageAll/"+DAY).stories===1,JSON.stringify(r.usage));
+  await safe(run(m,as("u1","story",{words:["daisy chain","feeble","quiver"],topic:"the sea"})));
   check("stories are never saved or reused: the same request asks the AI again",m.claude.calls.length===2&&![...m.data.keys()].some((k)=>k.startsWith("dictionary/")));
-  for(let i=0;i<3;i++) await run(m,as("u1","story",{words:["feeble"]}));
+  for(let i=0;i<3;i++) await safe(run(m,as("u1","story",{words:["feeble"]})));
   const e=await fails(m,as("u1","story",{words:["feeble"]}));
-  check("the 6th story of the day is refused, in Hebrew",!!e&&e.code==="limit-reached"&&e.message===MSG.limit.stories&&e.details.kind==="stories"&&e.details.limit===5);
+  check("the 6th story of the day is refused, in Hebrew",!!e&&e.code==="limit-reached"&&e.message===MSG.limit.stories&&e.details.kind==="stories"&&e.details.limit===5,String(e&&e.code));
  }
  {
   const m=mk(); const out=[];
   for(const d of [{words:[]},{words:["a","b","c","d","e","f","g"]},{words:"bark"},{words:["bark","12"]},{words:["bark"],topic:'the "sea"'},{words:["bark"],topic:"x".repeat(41)}]) out.push(await fails(m,as("u1","story",d)));
   check("a story with 0 or 7 words, a bad word or a bad topic is refused, before anything is counted or asked",out.every((e)=>e&&e.code==="invalid-input")&&m.claude.calls.length===0&&m.data.size===0,out.map((e)=>e&&e.code).join());
-  const f=mk((k,input)=>goodStory(input.words,{story_he:"hello"}));
+ }
+ {
+  const emptyHe=(input)=>{ const g=goodStory(input.words); return {...g,sentences:g.sentences.map((s,j)=>(j===4?{...s,he:""}:s))}; };   // one sentence without its Hebrew
+  const HE_NAME="Every Hebrew sentence is Hebrew only and not empty";
+  const f=mk((k,input)=>emptyHe(input));
   const e=await fails(f,as("u1","story",{words:["bark"]}));
-  check("a story that fails the checks twice is never shown, and the use is given back",!!e&&e.code==="failed"&&f.claude.calls.length===2&&doc(f,"usage/u1_"+DAY).stories===0);
+  check("a story with an empty Hebrew sentence fails the checks twice and is never shown, and the use is given back",!!e&&e.code==="failed"&&e.message===MSG.failed&&f.claude.calls.length===2&&dn(f,"usage/u1_"+DAY).stories===0,String(e&&e.code));
+  check("... the second try is told which check failed, the first is not told anything",String(f.claude.calls[1]&&f.claude.calls[1].feedback).includes(HE_NAME)&&!f.claude.calls[0].feedback,String(f.claude.calls[1]&&f.claude.calls[1].feedback));
+  check("... both tries are counted as cost, and nothing is saved",near(dn(f,"usage/u1_"+DAY).costUsd,2*COST)&&![...f.data.keys()].some((k)=>k.startsWith("dictionary/")),JSON.stringify(doc(f,"usage/u1_"+DAY)));
+  const g=mk((k,input,fb,n)=>n===1?emptyHe(input):goodStory(input.words));
+  const r=await safe(run(g,as("u1","story",{words:["bark"]})));
+  check("a story that fails once but passes on the second try is shown: 2 AI calls, 1 use counted, 2 tries of cost",!!r.story&&Array.isArray(r.story.sentences)&&r.story.sentences.every((s)=>s.he!=="")&&g.claude.calls.length===2&&dn(g,"usage/u1_"+DAY).stories===1&&near(dn(g,"usage/u1_"+DAY).costUsd,2*COST),r.error?String(r.error.message):JSON.stringify(doc(g,"usage/u1_"+DAY)));
+  check("... and the second try was told 'Every Hebrew sentence is Hebrew only and not empty'",String(g.claude.calls[1]&&g.claude.calls[1].feedback).includes(HE_NAME),String(g.claude.calls[1]&&g.claude.calls[1].feedback));
+  const old=mk((k,input)=>{ const x=goodStory(input.words); return {title:x.title,story_en:x.sentences.map((s)=>s.en).join(" "),story_he:x.sentences.map((s)=>s.he).join(" ")}; });
+  const eo=await fails(old,as("u1","story",{words:["bark"]}));
+  check("an answer in the old shape (one English text, one Hebrew text) is never shown: it fails the checks twice and the use is given back",!!eo&&eo.code==="failed"&&old.claude.calls.length===2&&dn(old,"usage/u1_"+DAY).stories===0,String(eo&&eo.code));
  }
 
  // ---- "this answer is wrong" requests ----
@@ -206,7 +222,7 @@ const ask=(m,uid,w)=>run(m,as(uid,"word",{word:w}));
 
  // ---- privacy ----
  {
-  const m=mk(); await ask(m,"u1","quiver"); await ask(m,"u2","bark"); await run(m,as("u1","story",{words:["bark"],topic:"the sea"}));
+  const m=mk(); await ask(m,"u1","quiver"); await ask(m,"u2","bark"); await safe(run(m,as("u1","story",{words:["bark"],topic:"the sea"})));
   await run(m,as("u1","report",{word:"quiver",note:"hmm"}));
   const keys=[...m.data.keys()];
   const dictOk=keys.filter((k)=>k.startsWith("dictionary/")).every((k)=>Object.keys(m.data.get(k)).every((f)=>["word","answer","model","rulesVersion","createdAt","locked"].includes(f)));
@@ -219,4 +235,4 @@ const ask=(m,uid,w)=>run(m,as(uid,"word",{word:w}));
   check("giving back a use that was never taken never goes below zero",!doc(m,"usage/ghost_"+DAY)||doc(m,"usage/ghost_"+DAY).words===undefined||doc(m,"usage/ghost_"+DAY).words===0);
  }
  done();
-})();
+})().catch((e)=>{ check("the test ran to the end without a crash",false,e&&e.stack?String(e.stack).split("\n").slice(0,3).join(" / "):String(e)); done(); });

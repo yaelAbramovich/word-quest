@@ -53,25 +53,6 @@ const phrase=goodWord("daisy chain");
 check("a two-word phrase is checked as a phrase",checkWord("daisy chain",phrase).ok===true&&checkWord("daisy chain",{...phrase,sentences:goodWord("daisy").sentences}).ok===false);
 check("a word with two meanings may fill other_meaning_he in Hebrew",checkWord("bark",goodWord("bark",{other_meaning_he:"אפשר גם: קליפת עץ."})).ok===true);
 
-// ---- the checks on a story answer ----
-const G=["daisy chain","feeble","quiver"], story=goodStory(G);
-const sc=(g,r)=>checkStory(g,r);
-check("a good story passes every check",sc(G,story).ok===true,sc(G,story).failed.join("|"));
-const sonly=(name,r,g)=>{ const x=sc(g||G,r); return x.failed.length===1&&x.failed[0].startsWith(name)?"":`${name}: failed=[${x.failed.join(" | ")}]`; };
-const he=(en)=>Array(en.split(/\s+/).length).fill("מילה").join(" ");
-const long=story.story_en+" "+Array(9).fill("It was a nice day for all of us.").join(" ");        // too many words, every sentence still short
-const short=["Tom went to the park."].concat(G.map((w)=>`Tom saw a ${w} there.`)).join(" ");   // too few words, every group word still used
-const sbad=[
- sonly("Story is 80 to 130 words",{...story,story_en:short,story_he:he(short)}),
- sonly("Story is 80 to 130 words",{...story,story_en:long,story_he:he(long)}),
- sonly("Uses every group word",{...story,story_en:story.story_en.replace("feeble","tired")}),
- sonly("Short sentences",{...story,story_en:story.story_en.replace("Tom went to the park with his dog.","Tom went to the park with his dog and his cat and his bird and his fish and his old friend Sam.")}),
- sonly("Hebrew translation is Hebrew only",{...story,story_he:story.story_he+" hello"}),
- sonly("Hebrew translation looks complete",{...story,story_he:"מילה מילה מילה"}),
- sonly("Title is not empty",{...story,title:"  "}),
-].filter(Boolean);
-check("each story rule catches its own kind of mistake (and only that one)",sbad.length===0,sbad.join(" || "));
-check("a story may bend a group word (quiver -> quivered)",sc(["quiver"],goodStory(["quivered"])).ok===true,sc(["quiver"],goodStory(["quivered"])).failed.join("|"));
-check("a story for one word is fine",sc(["feeble"],goodStory(["feeble"])).ok===true,sc(["feeble"],goodStory(["feeble"])).failed.join("|"));
+// ---- the checks on a story answer: see tests/ai-story-checks.test.js (the story answer is a list of sentence pairs now) ----
 check("the checks never crash on a broken answer (missing fields)",(()=>{ try{ return checkWord("a",{}).ok===false&&checkStory(["a"],{}).ok===false; }catch(e){ return false; } })());
 done();
