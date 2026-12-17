@@ -304,7 +304,9 @@ function add(){
  if(added) celebrate(`נוספו ${added} מילים!`);
 }
 
-// ---- voice settings ----
+// ---- Settings: a full-screen sheet opened by the gear button in the header (#stgBtn). It holds three boxes that used to be in the Words tab:
+//      sound and pronunciation (the voice), backup and transfer (backup.js: backupBoxHtml + wireBackupBox), back to default. Every id and behavior is the same as before.
+//      It is a sheet, not a tab: the game underneath stays as it is. After a restore or merge, backup.js reloads the page and starts on the Words tab once (wqStartOnce).
 function fillVoices(){
  const sel=$("vSel"); if(!sel) return;
  const cur=store.get("wqVoice","");
@@ -312,16 +314,52 @@ function fillVoices(){
  const pv=pickVoice(); $("vNow").textContent=pv?`הקול הנוכחי: ${pv.name}`:"לא נמצאו קולות באנגלית במכשיר";
 }
 function markRate(){ document.querySelectorAll("[data-rate]").forEach(b=>b.classList.toggle("on",+b.dataset.rate===getRate())); }
+const TRY_TEXT="She picked a daisy in the garden.";
+function settingsHtml(){
+ return `<div class="achead"><h3 id="stgT">הגדרות</h3><button type="button" class="acx" id="stgClose" aria-label="סגירה" title="סגירה">${wqIcon("x",20)}</button></div>
+ <section class="vbox"><h4>${wqIcon("sound",20)}קול והגייה</h4>
+  <div class="st" id="vNow"></div>
+  <select id="vSel" aria-label="בחירת קול"></select>
+  <div class="tools" id="vRate"><button data-rate="0.7">איטי</button><button data-rate="0.85">רגיל</button><button data-rate="1">מהיר</button></div>
+  <div class="tools"><button id="vTry">${wqIcon("sound",20)}נסי את הקול</button></div>
+  <p class="tip">לקול טבעי יותר באייפון: הגדרות ← נגישות ← תוכן מדובר ← קולות ← English, והורידי קול שכתוב לידו Enhanced או Premium (למשל Ava או Samantha). אחרי ההורדה הוא ייבחר אוטומטית, או שאפשר לבחור אותו כאן.</p>
+ </section>
+ ${backupBoxHtml()}
+ <div class="resetbox"><h4>${wqIcon("undo",20)}חזרה לברירת מחדל</h4>
+  <p class="tip">מוחק את כל מה ששמרת במכשיר הזה (מילים שהוספת, עריכות, מילים שמחקת או הסרת, הקבוצה, ההתקדמות וההגדרות) ומחזיר את 10 מילות ברירת המחדל. אי אפשר לבטל.</p>
+  <button type="button" id="awDefault">${wqIcon("undo",20)}חזרה לברירת מחדל</button></div>`;
+}
+let stgOnKey=null;
+function closeSettings(){
+ if(stgOnKey){ document.removeEventListener("keydown",stgOnKey,true); stgOnKey=null; }
+ const sh=document.querySelector(".stgsheet"); if(!sh) return;
+ sh.remove();
+ const b=$("stgBtn"); if(b) b.focus();
+}
+function openSettings(){
+ if(document.querySelector(".stgsheet")) return;
+ const d=document.createElement("div"); d.className="bksheet stgsheet";
+ d.innerHTML=`<div class="bkpanel" role="dialog" aria-modal="true" aria-labelledby="stgT" tabindex="-1">${settingsHtml()}</div>`;
+ document.body.appendChild(d);
+ fillVoices(); markRate(); wireBackupBox();
+ $("awDefault").onclick=()=>{
+  if(confirm("לחזור לברירת המחדל?\nזה ימחק הכל: מילים שהוספת, עריכות של משמעויות ומשפטים, מילים שמחקת או הסרת, הקבוצה, כל ההתקדמות וההגדרות (קול, מהירות, השתקה).\nיוצגו שוב רק 10 מילות ברירת המחדל. אי אפשר לבטל.")) resetToDefault();
+ };
+ $("vSel").onchange=e=>{ store.set("wqVoice",e.target.value); fillVoices(); speak(TRY_TEXT,true); };
+ $("vRate").onclick=e=>{ const b=e.target.closest("[data-rate]"); if(!b) return; store.set("wqRate",b.dataset.rate); markRate(); speak(TRY_TEXT,true); };
+ $("vTry").onclick=()=>speak(TRY_TEXT,true);
+ $("stgClose").onclick=closeSettings;
+ // Escape closes Settings, unless a window above it (the backup question, a help window) is open: Escape then closes only that one.
+ // The listener is a capturing one, so it looks BEFORE that window's own Escape handler removes it.
+ stgOnKey=e=>{ if(e.key==="Escape"&&!document.querySelector(".bksheet:not(.stgsheet),.helpov")) closeSettings(); };
+ document.addEventListener("keydown",stgOnKey,true);
+ try{ d.firstElementChild.focus(); }catch(x){}
+}
+try{ speechSynthesis.onvoiceschanged=fillVoices; }catch(e){}   // the list of voices arrives late on some devices; fillVoices does nothing while Settings is closed
+{ const b=$("stgBtn"); if(b) b.onclick=openSettings; }
 
 games.addwords={render(c){ rows=rows.filter(r=>!emptyRow(r));
  c.innerHTML=`
- <details class="adder vbox"><summary>${wqIcon("sound",20)}קול והגייה</summary>
- <div class="st" id="vNow"></div>
- <select id="vSel" aria-label="בחירת קול"></select>
- <div class="tools" id="vRate"><button data-rate="0.7">איטי</button><button data-rate="0.85">רגיל</button><button data-rate="1">מהיר</button></div>
- <div class="tools"><button id="vTry">${wqIcon("sound",20)}נסי את הקול</button></div>
- <p class="tip">לקול טבעי יותר באייפון: הגדרות ← נגישות ← תוכן מדובר ← קולות ← English, והורידי קול שכתוב לידו Enhanced או Premium (למשל Ava או Samantha). אחרי ההורדה הוא ייבחר אוטומטית, או שאפשר לבחור אותו כאן.</p>
- </details>
  <details class="adder"><summary>${wqIcon("plus",20)}הוספת מילים חדשות (מתמונה או ידנית)</summary>
  <p class="sub">העלי תמונה עם מילים (למשל צילום של רשימה), ואני אזהה את הטקסט. אפשר לתקן, ולהוסיף הסבר מורחב ומשפטים באנגלית בכל שורה (כל משפט בשדה נפרד, וכפתור ＋ משמאל לשדה המשפט מוסיף עוד שדה). התמונה נשארת במכשיר שלך.</p>
  <label class="up">${wqIcon("camera",20)}העלאת תמונה<input type="file" accept="image/*" id="awFile"></label>
@@ -331,19 +369,7 @@ games.addwords={render(c){ rows=rows.filter(r=>!emptyRow(r));
  <hr class="awsep">
  <div class="awbar"><button type="button" id="awRow">${wqIcon("plus",20)}הוספת מילה חדשה</button><button type="button" id="awSave" class="primary" disabled>${wqIcon("save",20)}שמירה</button></div>
  </details>
- <div id="awList"></div>
- ${backupBoxHtml()}
- <div class="resetbox"><h4>${wqIcon("undo",20)}חזרה לברירת מחדל</h4>
-  <p class="tip">מוחק את כל מה ששמרת במכשיר הזה (מילים שהוספת, עריכות, מילים שמחקת או הסרת, הקבוצה, ההתקדמות וההגדרות) ומחזיר את 10 מילות ברירת המחדל. אי אפשר לבטל.</p>
-  <button type="button" id="awDefault">${wqIcon("undo",20)}חזרה לברירת מחדל</button></div>`;
- fillVoices(); markRate(); wireBackupBox();
- $("awDefault").onclick=()=>{
-  if(confirm("לחזור לברירת המחדל?\nזה ימחק הכל: מילים שהוספת, עריכות של משמעויות ומשפטים, מילים שמחקת או הסרת, הקבוצה, כל ההתקדמות וההגדרות (קול, מהירות, השתקה).\nיוצגו שוב רק 10 מילות ברירת המחדל. אי אפשר לבטל.")) resetToDefault();
- };
- try{ speechSynthesis.onvoiceschanged=fillVoices; }catch(e){}
- $("vSel").onchange=e=>{ store.set("wqVoice",e.target.value); fillVoices(); speak("She picked a daisy in the garden.",true); };
- $("vRate").onclick=e=>{ const b=e.target.closest("[data-rate]"); if(!b) return; store.set("wqRate",b.dataset.rate); markRate(); speak("She picked a daisy in the garden.",true); };
- $("vTry").onclick=()=>speak("She picked a daisy in the garden.",true);
+ <div id="awList"></div>`;
  $("awFile").onchange=e=>{onImage(e.target.files[0]); e.target.value=""};
  $("awRow").onclick=()=>{rows.push({en:"",he:"",m:"",exs:[""]}); drawRows(); $("awRows").querySelector(".wr:last-child input")?.focus()};
  $("awSave").onclick=add;
@@ -359,7 +385,7 @@ games.addwords={render(c){ rows=rows.filter(r=>!emptyRow(r));
   const a=e.target.closest("[data-addsent]");
   if(a){ const r=rows[+a.dataset.i]; r.exs=(r.exs&&r.exs.length?r.exs:[""]).concat(""); drawRows(); const l=$("awRows").querySelectorAll(`.sin[data-i="${a.dataset.i}"]`); l[l.length-1].focus(); }
  });
- document.querySelector("details.adder:not(.vbox)").addEventListener("toggle",growAll);   // fields inside a closed section have no height until it opens
+ document.querySelector("details.adder").addEventListener("toggle",growAll);   // fields inside a closed section have no height until it opens
  $("awList").addEventListener("click",e=>{
   if(groupClick(e)) return;
   if(clearClick(e)) return;

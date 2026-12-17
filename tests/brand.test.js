@@ -572,7 +572,7 @@ setTimeout(async()=>{ check("the whole brand test finishes within 15 minutes (no
    check("document.title is Slay the Word",head.title==="Slay the Word",JSON.stringify(head.title));
    for(const [id,what] of [["mute","sound button"],["acct","profile button"]]){
     const b=head[id], all4=(arr,v)=>!!arr&&arr.length===4&&arr.every(x=>x===v);
-    check(`the ${what} (#${id}) is 44 x 44 px (within 0.5 px)`,!!b&&near(b.w,44,0.5)&&near(b.h,44,0.5),b?`it is ${b.w} x ${b.h} px (want 44 x 44)`:J(b));
+    check(`the ${what} (#${id}) is 40 x 40 px, the height of the header logo (owner rule of 2026-12-18; within 0.5 px)`,!!b&&near(b.w,40,0.5)&&near(b.h,40,0.5),b?`it is ${b.w} x ${b.h} px (want 40 x 40)`:J(b));
     check(`the ${what} (#${id}) is white, with a 1.5px solid border in the --stw-line color and corner radius 14px`,!!b&&b.bg===kitRgb("white")&&all4(b.width,"1.5px")&&all4(b.style,"solid")&&all4(b.color,kitRgb("line"))&&all4(b.radius,"14px"),b?`background ${b.bg} (want ${kitRgb("white")}); border widths ${b.width} (want 1.5px); styles ${b.style}; colors ${b.color} (want ${kitRgb("line")}); radii ${b.radius} (want 14px)`:J(b));
     check(`the ${what} (#${id}) sits to the LEFT of the logo (its right edge is not past the logo's left edge)`,!!b&&!!I&&b.right<=I.left+0.5,b&&I?`button right edge ${b.right}, logo left edge ${I.left}`:!b?`the button #${id} is not in the page`:"the logo img.wordmark is not in the header yet (nothing to compare with)");
    }

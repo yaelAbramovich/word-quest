@@ -6,8 +6,8 @@ const fs=require("fs");
  const storage={wqCustom:[custom],wqEdits:{[names[0]]:{he:"שונה",m:"הסבר שונה",exs:["I edited this."]}},wqGroup:{name:"מילים של השבוע",words:names.slice(3,8)},wqVoice:"x",wqMuted:"1"};
  const src=await openApp({strong:names.slice(0,3),weak:names.slice(3,10),removed:names.slice(10,13),storage});
  const page=src.page;
- await page.click("[data-tab=addwords]");
- check("the backup box is in the Words tab",!!(await page.$("#bkSave"))&&!!(await page.$("#bkCopy"))&&!!(await page.$("#bkFile"))&&!!(await page.$("#bkPasteBtn")));
+ await page.click("#stgBtn");   // the backup box lives in Settings now
+ check("the backup box is in Settings, not in the Words tab",await page.evaluate(()=>!document.getElementById("view").querySelector(".bkbox"))&&!!(await page.$(".stgsheet #bkSave"))&&!!(await page.$(".stgsheet #bkCopy"))&&!!(await page.$(".stgsheet #bkFile"))&&!!(await page.$(".stgsheet #bkPasteBtn")));
  check("it sits above the 'back to default' box",await page.evaluate(()=>!!(document.querySelector(".bkbox").compareDocumentPosition(document.querySelector(".resetbox"))&Node.DOCUMENT_POSITION_FOLLOWING)));
  check("the paste field is hidden until asked",(await page.isVisible("#bkText"))===false);
 
@@ -41,10 +41,10 @@ const fs=require("fs");
  // ---- restore from a file on another device (it has its own data, which must be replaced) ----
  const old={pack:"raw",storage:{wqPack:"starter",wqMuted:"0",wqVoice:"old",wqCustom:[{w:"zzold",he:"ישן",m:"",ex:"A zzold word.",exs:["A zzold word."],custom:1}]}};
  let dst=await openApp(old); let p2=dst.page;
- await p2.click("[data-tab=addwords]");
+ await p2.click("#stgBtn");
  await p2.setInputFiles("#bkFile",{name:"backup.json",mimeType:"application/json",buffer:Buffer.from(text)});
- await p2.waitForSelector(".bksheet");
- const sheet=await p2.textContent(".bksheet");
+ await p2.waitForSelector(".bksheet:not(.stgsheet)");
+ const sheet=await p2.textContent(".bksheet:not(.stgsheet)");
  check("the window shows what is in the file and writes out both choices",sheet.includes("לשחזר את הגיבוי")&&sheet.includes("מילים של השבוע")&&sheet.includes("19 המילים המקוריות")&&sheet.includes("הוספה למילים הקיימות")&&sheet.includes("יישארו בדיוק כמו שהן כאן")&&sheet.includes("החלפת הכול")&&sheet.includes("אי אפשר לבטל"),sheet);
  check("it explains what happens to the group",sheet.includes("הקבוצה")&&sheet.includes("מילים של השבוע"),sheet);
  check("with no word in common the window says so, and that words already here stay as they are",sheet.includes("אף אחת מהמילים בגיבוי לא קיימת כאן")&&sheet.includes("יישארו בדיוק כמו שהן כאן"),sheet);
@@ -56,34 +56,34 @@ const fs=require("fs");
  await dst.close();
 
  // ---- restore from pasted text ----
- dst=await openApp(old); p2=dst.page; await p2.click("[data-tab=addwords]");
+ dst=await openApp(old); p2=dst.page; await p2.click("#stgBtn");
  await p2.click("#bkPasteBtn");
  check("the paste field opens",await p2.isVisible("#bkText"));
  await p2.fill("#bkText",text);
- await p2.click("#bkGo"); await p2.waitForSelector(".bksheet");
+ await p2.click("#bkGo"); await p2.waitForSelector(".bksheet:not(.stgsheet)");
  await Promise.all([p2.waitForEvent("load"),p2.click("#bkRep")]);
  check("pasted text restores the same data",(await p2.evaluate(()=>allWords.some(w=>w.w==="zzcustom")&&!allWords.some(w=>w.w==="zzold"))));
  await dst.close();
 
  // ---- cancel: nothing changes, no reload ----
- dst=await openApp(old); p2=dst.page; await p2.click("[data-tab=addwords]");
+ dst=await openApp(old); p2=dst.page; await p2.click("#stgBtn");
  await p2.evaluate(()=>{ window.__marker=1; });
  const openSheet=()=>p2.setInputFiles("#bkFile",{name:"backup.json",mimeType:"application/json",buffer:Buffer.from(text)});
  const untouched=()=>p2.evaluate(()=>window.__marker===1&&localStorage.getItem("wqVoice")==="old"&&allWords.some(w=>w.w==="zzold")&&!allWords.some(w=>w.w==="zzcustom"));
- await openSheet(); await p2.waitForSelector(".bksheet");
+ await openSheet(); await p2.waitForSelector(".bksheet:not(.stgsheet)");
  await p2.click("#bkNo");
- check("the cancel button closes the window, changes nothing and does not reload",(await p2.$(".bksheet"))===null&&await untouched());
- await openSheet(); await p2.waitForSelector(".bksheet");
+ check("the cancel button closes the window, changes nothing and does not reload",(await p2.$(".bksheet:not(.stgsheet)"))===null&&await untouched());
+ await openSheet(); await p2.waitForSelector(".bksheet:not(.stgsheet)");
  await p2.keyboard.press("Escape");
- check("Escape closes the window and changes nothing",(await p2.$(".bksheet"))===null&&await untouched());
- await openSheet(); await p2.waitForSelector(".bksheet");
+ check("Escape closes the window and changes nothing",(await p2.$(".bksheet:not(.stgsheet)"))===null&&await untouched());
+ await openSheet(); await p2.waitForSelector(".bksheet:not(.stgsheet)");
  await p2.mouse.click(5,5);
- check("a tap on the dark area outside the panel closes the window and changes nothing",(await p2.$(".bksheet"))===null&&await untouched());
+ check("a tap on the dark area outside the panel closes the window and changes nothing",(await p2.$(".bksheet:not(.stgsheet)"))===null&&await untouched());
 
  // ---- add instead of replace: the device keeps its own words, settings and set, and gets the new words ----
- const addDev=await openApp(old); const p3=addDev.page; await p3.click("[data-tab=addwords]");
+ const addDev=await openApp(old); const p3=addDev.page; await p3.click("#stgBtn");
  await p3.setInputFiles("#bkFile",{name:"backup.json",mimeType:"application/json",buffer:Buffer.from(text)});
- await p3.waitForSelector(".bksheet");
+ await p3.waitForSelector(".bksheet:not(.stgsheet)");
  await Promise.all([p3.waitForEvent("load"),p3.click("#bkAdd")]);
  const ad=await p3.evaluate(()=>({old:allWords.some(w=>w.w==="zzold"),custom:allWords.find(w=>w.w==="zzcustom"),pack:localStorage.getItem("wqPack"),voice:localStorage.getItem("wqVoice"),tab:localStorage.getItem("wqTab")}));
  check("adding keeps this device's own word and brings in the backup's word with its sentences",ad.old&&ad.custom&&ad.custom.exs.length===2,JSON.stringify(ad));
@@ -93,13 +93,13 @@ const fs=require("fs");
  await addDev.close();
 
  // ---- nothing to add: a backup of the device itself ----
- const selfDev=await openApp(old); const p4=selfDev.page; await p4.click("[data-tab=addwords]");
+ const selfDev=await openApp(old); const p4=selfDev.page; await p4.click("#stgBtn");
  const selfText=JSON.stringify(await p4.evaluate(()=>buildBackup()));
  await p4.click("#bkPasteBtn"); await p4.fill("#bkText",selfText); await p4.click("#bkGo");
- await p4.waitForSelector(".bksheet");
- check("when the backup has no new words the add button is greyed out and the window says so",await p4.isDisabled("#bkAdd")&&(await p4.textContent(".bksheet")).includes("אין מה להוסיף"));
+ await p4.waitForSelector(".bksheet:not(.stgsheet)");
+ check("when the backup has no new words the add button is greyed out and the window says so",await p4.isDisabled("#bkAdd")&&(await p4.textContent(".bksheet:not(.stgsheet)")).includes("אין מה להוסיף"));
  await p4.click("#bkNo");
- check("closing it leaves no window",(await p4.$(".bksheet"))===null&&selfDev.errors.length===0,selfDev.errors.join("|"));
+ check("closing it leaves no window",(await p4.$(".bksheet:not(.stgsheet)"))===null&&selfDev.errors.length===0,selfDev.errors.join("|"));
  await selfDev.close();
 
  // ---- a wrong file: a message, nothing changes ----

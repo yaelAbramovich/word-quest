@@ -99,7 +99,7 @@ function mergeBackup(data){
  }catch(e){ try{ put(old); }catch(x){} return false; }
 }
 
-// ---- the box in the Words tab ----
+// ---- the box in the Settings sheet (addwords.js builds the sheet) ----
 const backupName=()=>`word-quest-backup-${new Date().toISOString().slice(0,10)}.json`;
 const backupText=()=>JSON.stringify(buildBackup(),null,1);
 
@@ -120,7 +120,7 @@ async function saveBackupFile(){
 // ---- the question after a file/text was chosen: add to what is here, or replace everything ----
 // Hebrew counts: "אין מילים" / "מילה אחת" / "3 מילים"
 const bkWords=n=>n===0?"אין מילים":n===1?"מילה אחת":`${n} מילים`;
-function closeSheet(){ document.querySelectorAll(".bksheet").forEach(x=>x.remove()); }
+function closeSheet(){ document.querySelectorAll(".bksheet:not(.stgsheet)").forEach(x=>x.remove()); }   // the question windows; the Settings sheet (.stgsheet) that holds the backup box stays open under them
 function askRestore(text){
  closeSheet();
  const r=parseBackup(text);

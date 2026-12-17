@@ -82,11 +82,11 @@ body{margin:0;background:var(--stw-bg);color:var(--stw-text);font-family:var(--s
 .ic{display:inline-block;flex:none;color:inherit;vertical-align:-0.2em}
 .app{max-width:680px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
 
-/* ---- header: the wordmark at the right, two icon buttons at the left ---- */
+/* ---- header: the wordmark at the right, the icon buttons (sound, profile, settings) at the left; every icon button is 40 px, the height of the logo ---- */
 header{display:flex;align-items:center;justify-content:space-between;min-height:48px}
 .wordmark{height:40px;width:auto;display:block}
 .mini{display:flex;gap:8px;flex:none}
-.mute{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;background:var(--stw-surface);border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);color:var(--stw-ink)}
+.mute{flex:none;width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;background:var(--stw-surface);border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);color:var(--stw-ink)}
 .acct{position:relative}
 .acct.on{border-color:var(--stw-sage)}
 .acct.on::after{content:"";position:absolute;top:-5px;inset-inline-end:-5px;width:11px;height:11px;border-radius:50%;background:var(--stw-sage-deep);border:2px solid var(--stw-bg)}
@@ -145,8 +145,11 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 
 /* quiz settings under the card: the word group, the "?" and the four types (small secondary buttons) */
 .gbar{display:flex;gap:8px;align-items:center;margin:0}
-.scopesel{flex:1;min-width:0;min-height:44px;font-size:16px;padding:0 12px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink)}
+.scopesel{flex:1;min-width:0;height:44px;font-size:16px;padding:0 12px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink)}
 .helpbtn{flex:none;width:44px;height:44px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink);font-size:18px;font-weight:600;padding:0}
+/* gameBar extras: icon-only buttons next to "?", the same 44 px square; a pressed / on state is the filled blush */
+.gbtn{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink)}
+.gbtn[aria-pressed="true"]{background:var(--stw-tab-active);border-color:var(--stw-tab-active)}
 .modes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .mode{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 8px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink);font-size:14px;font-weight:500}
 .mode.active{background:var(--stw-tab-active);border-color:var(--stw-tab-active);font-weight:600}
@@ -362,8 +365,9 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .helpsheet .editbox textarea{margin:6px 0}
 
 /* game bar messages, shared lock, notes */
-.scopelock{flex:1;min-width:0;background:var(--stw-cream);border-radius:var(--stw-radius-md);padding:7px 10px;font-size:13px;line-height:1.35}
-.scopelock small{display:block;color:var(--stw-text-muted);font-size:11.5px}
+.scopelock{flex:1;min-width:0;height:44px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;background:var(--stw-cream);border-radius:var(--stw-radius-md);padding:2px 10px;font-size:13px;line-height:1.35}   /* as high as the select and the buttons of the row */
+.scopelock .slk,.scopelock small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scopelock small{color:var(--stw-text-muted);font-size:12px}
 .gwarn{background:var(--stw-cream);border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-md);padding:12px;margin:0 0 10px;font-size:14px;line-height:1.5}
 .gnote{font-size:13px;color:var(--stw-text-muted);margin:6px 0;line-height:1.5}
 .sharedbox{background:var(--stw-cream);border-radius:var(--stw-radius-md);padding:10px 12px;margin:8px 0}
@@ -647,8 +651,17 @@ button:disabled:not(.answer):not(.key){background:var(--stw-track);border-color:
 .stbatch-h b{font-weight:600;color:var(--stw-ink)}
 .stform .stnote{margin:8px 0 0}
 .stform .tools{margin:8px 0 0}
-.stsheet{align-items:stretch}
-.stsheet .bkpanel{width:min(100%,680px);height:100%;max-height:100%;border-radius:0;padding-top:calc(16px + env(safe-area-inset-top,0px))}
+.stsheet,.stgsheet{align-items:stretch}
+.stsheet .bkpanel,.stgsheet .bkpanel{width:min(100%,680px);height:100%;max-height:100%;border-radius:0;padding-top:calc(16px + env(safe-area-inset-top,0px))}
+/* Settings (opened from the header): three boxes (sound and pronunciation, backup, back to default), each moved here from the Words tab with its own look */
+.stgsheet .bkpanel{outline:0}
+.stgsheet .achead{margin-bottom:4px}
+.stgsheet .vbox{margin:14px 0 6px;padding:12px;border:1.5px dashed var(--stw-border);border-radius:var(--stw-radius-md);background:var(--stw-cream)}
+.stgsheet .vbox h4{margin:0 0 4px;font-size:15px;color:var(--stw-ink)}
+.stgsheet .vbox h4 .ic{margin-inline-end:8px}
+.stgsheet .bkbox,.stgsheet .resetbox{margin:14px 0 6px}
+.stgsheet .bkpanel p.tip,.stgsheet p.tip{font-size:12.5px}
+.stgsheet .tools button{font-size:14px;padding:8px 6px}   /* the same compact tool buttons as in the Words tab (the sheet panel would make them 15px with 12px padding) */
 /* Splash screen (installed Home-Screen app, or ?splash in the address), about 2.9 s: solid cream; the logo rises in; then the sentence appears one beat at a time (Say it. / Play it. / Slay it.); then it all fades out. index.html decides in <head>; it lets taps through. */
 #splash{display:none}
 html.splash-on #splash{display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;padding-bottom:12vh;position:fixed;inset:0;z-index:100000;background:var(--stw-cream);pointer-events:none;animation:stwSplash 2.9s linear both}

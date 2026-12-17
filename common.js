@@ -195,13 +195,16 @@ function scopeLabel(s,game){
  }
  return `${CAT_NAME[s]} (${n})`;
 }
-// compact game bar: which words to play + a small "?" that opens the instructions
-function gameBar(game){
+// the shared top bar of every game, ONE row: the word list (or the shared-choice box), the "?" button, then the extras.
+// extras (optional): [{id, icon, label, pressed}], each one an icon-only button next to "?" (aria-label + title = label; aria-pressed only when `pressed` is given).
+// Every item of the row is as high as the select (44 px); "?" and the icon buttons are 44 px squares (style.css: .gbar).
+function gameBar(game,extras){
  const sc=getScope(game);
  const pick=isShared()
-  ?`<div class="scopelock">${wqIcon("link",20)} בחירה משותפת: <b>${scopeLabel(sc,game)}</b><small>לשינוי: לשונית מילים</small></div>`
+  ?`<div class="scopelock"><span class="slk">${wqIcon("link",20)} בחירה משותפת: <b>${scopeLabel(sc,game)}</b></span><small>לשינוי: לשונית מילים</small></div>`
   :`<select class="scopesel" id="scopeSel" aria-label="אילו מילים לשחק">${SCOPES.filter(s=>(s!=="group"||group)&&(s!=="missed"||game==="cards")).map(s=>`<option value="${s}"${s===sc?" selected":""}>${scopeLabel(s,game)}</option>`).join("")}</select>`;
- return `<div class="gbar">${pick}<button class="helpbtn" data-help="${game}" aria-label="הוראות" aria-haspopup="dialog">?</button></div><div id="gMsg"></div>`;
+ const more=(extras||[]).map(x=>`<button type="button" class="gbtn" id="${x.id}" aria-label="${escHtml(x.label)}" title="${escHtml(x.label)}"${x.pressed===undefined||x.pressed===null?"":` aria-pressed="${!!x.pressed}"`}>${wqIcon(x.icon,20)}</button>`).join("");
+ return `<div class="gbar">${pick}<button class="helpbtn" data-help="${game}" aria-label="הוראות" aria-haspopup="dialog">?</button>${more}</div><div id="gMsg"></div>`;
 }
 // true = the game may run. With a message: show it (instead of the game) and hide the game body `#gBody`
 function gateGame(msg){

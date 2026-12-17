@@ -8,11 +8,12 @@ const KEYS=["wqCustom","wqEdits","wqDeleted","wqHidden","wqGroup","wqStats","wqT
   wqGroup:{name:"מילים של השבוע",words:names.slice(3,8)},wqVoice:"x",wqRate:"1",wqMuted:"1",wqFilter:"weak",wqScope_quiz:"weak",wqScopeShared:"1",wqScopeSharedValue:"weak",wqGrpOpen:"1",
   wqTotals:{bank:{s:1,m:0,h:0}},wqCards:{bank:{b:1,d:5,l:1}},wqMistakes:{bank:2},wqLearned:["bank"]}});
  const {page}=app;
- await page.click("[data-tab=addwords]");
+ await page.click("#stgBtn");   // the reset box lives in Settings now (the header button next to the profile button)
  const present=await page.evaluate(k=>k.filter(x=>localStorage.getItem(x)!==null),KEYS);
  check("before: the user has data under every key",present.length===KEYS.length,JSON.stringify(KEYS.filter(k=>!present.includes(k))));
  const before=await page.evaluate(()=>words.length);
- check("the button is there",!!(await page.$("#awDefault")));
+ check("the button is there, inside the Settings sheet",!!(await page.$(".stgsheet #awDefault")));
+ check("... and not in the Words tab",await page.evaluate(()=>!document.getElementById("view").querySelector("#awDefault,.resetbox")));
 
  // cancel changes nothing (and does not reload)
  await page.evaluate(()=>{ window.__marker=1; });
@@ -24,7 +25,7 @@ const KEYS=["wqCustom","wqEdits","wqDeleted","wqHidden","wqGroup","wqStats","wqT
  // accept: everything is erased and the 10 starter words are shown
  page.once("dialog",d=>d.accept());
  await Promise.all([page.waitForEvent("load"),page.click("#awDefault")]);
- await page.click("[data-tab=addwords]");
+ await page.click("[data-tab=addwords]");   // the Words tab, to read the list of words after the reset
  const after=await page.evaluate(k=>({pack:localStorage.getItem("wqPack"),left:k.filter(x=>localStorage.getItem(x)!==null),names:words.map(w=>w.w).sort(),all:allWords.length,group,muted}),KEYS);
  check("the 10 starter words are shown",JSON.stringify(after.names)===JSON.stringify([...starterNames()].sort())&&after.all===10,JSON.stringify(after.names));
  check("the device is marked as a new one (starter pack)",after.pack==="starter");
@@ -38,7 +39,7 @@ const KEYS=["wqCustom","wqEdits","wqDeleted","wqHidden","wqGroup","wqStats","wqT
  // someone who had the old 19 words also gets the 10 starter words
  const old=await openApp({pack:"raw",storage:{wqTab:"quiz"}});
  check("before: this user has the 19 old words",(await old.page.evaluate(()=>words.length))===19);
- await old.page.click("[data-tab=addwords]");
+ await old.page.click("#stgBtn");
  old.page.once("dialog",d=>d.accept());
  await Promise.all([old.page.waitForEvent("load"),old.page.click("#awDefault")]);
  check("after: the same user gets the 10 starter words",(await old.page.evaluate(()=>[words.length,localStorage.getItem("wqPack")])).join()==="10,starter");

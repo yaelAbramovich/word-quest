@@ -198,9 +198,12 @@ qc("quiz screen: the header logo is the kit's wordmark-header.svg, same size and
  d.eq("logo alt text",a.logo.alt,r.logo.alt); d.must("logo file",/(^|\/)brand\/logo\/wordmark-header\.svg$/.test(a.logo.src||""),"the image address is "+J(a.logo.src)); d.must("logo image",a.logo.loaded,"the image did not load (naturalWidth is 0)");
 });
 for(const [key,label] of [["btnSound","sound"],["btnProfile","profile"]]){
- qc(`quiz screen: the ${label} icon button is like the reference (44 x 44, white, 1.5px line border, radius 14, same place, 22 px ink icon)`,[key],(a,r,d)=>{
+ qc(`quiz screen: the ${label} icon button is like the reference (white, 1.5px line border, radius 14, 22 px ink icon) and, by the owner rule of 2026-12-18, 40 x 40 like the header logo, on the logo line`,[key,"logo"],(a,r,d,owner)=>{
   const A=a[key], Rf=r[key];
-  d.near("width",A.rect.w,Rf.rect.w); d.near("height",A.rect.h,Rf.rect.h); d.near("left edge",A.rect.l,Rf.rect.l); d.near("top",A.rect.t,Rf.rect.t);
+  // The owner asked for header icon buttons as high as the logo (40). With a third button (settings) the left edges are no longer the reference ones, so for the app the size and the line
+  // are checked against the 40 px rule and the logo; the reference-against-reference run (the self-checks of this file) still compares everything with the reference.
+  if(owner){ d.near("width",A.rect.w,40,0.5); d.near("height",A.rect.h,40,0.5); d.near("top (the logo line)",A.rect.t,a.logo.rect.t,0.5); }
+  else{ d.near("width",A.rect.w,Rf.rect.w); d.near("height",A.rect.h,Rf.rect.h); d.near("left edge",A.rect.l,Rf.rect.l); d.near("top",A.rect.t,Rf.rect.t); }
   d.col("background",A.cs.backgroundColor,Rf.cs.backgroundColor); d.arr("border widths (top, right, bottom, left)",A.bw,Rf.bw); d.arr("border colors",side(A,"Color"),side(Rf,"Color")); d.arr("border styles",side(A,"Style"),side(Rf,"Style")); d.arr("corner radii",radii(A),radii(Rf));
   d.must("icon",!!A.icon,"there is no svg icon inside the button");
   if(A.icon){ d.near("icon width",A.icon.rect.w,Rf.icon.rect.w,0.5); d.near("icon height",A.icon.rect.h,Rf.icon.rect.h,0.5); d.col("icon color (stroke)",A.icon.cs.stroke,Rf.icon.cs.stroke); d.eq("icon stroke width",A.icon.cs.strokeWidth,Rf.icon.cs.strokeWidth); }
@@ -295,11 +298,11 @@ qc("quiz screen: the main button (next) is blush, 56 px high, full width, radius
  d.eq("visible border",seenBorder(A),"none"); d.eq("font family (first name)",fam(A),fam(Rf)); d.eq("font weight",A.cs.fontWeight,Rf.cs.fontWeight); d.eq("font size",A.cs.fontSize,Rf.cs.fontSize); d.col("text color",A.cs.color,Rf.cs.color);
  d.must("enabled",!A.disabled,"the button is disabled after an answer");
 });
-function runQuizChecks(A,Rf,report){
+function runQuizChecks(A,Rf,report,owner){
  for(const c of QUIZ_CHECKS){
   const miss=c.needs.filter(k=>!(k==="page"?A.page:A.found[k]));
   if(miss.length){ report(c.name,false,"the app has no "+miss.map(k=>WHAT[k]||k).join(" and no ")+" yet"); continue; }
-  const d=Diff(); try{ c.run(A,Rf,d); }catch(e){ d.out.push("the comparison could not run: "+e.message); }
+  const d=Diff(); try{ c.run(A,Rf,d,owner); }catch(e){ d.out.push("the comparison could not run: "+e.message); }
   report(c.name,d.out.length===0,capLines(d.out,40).join("\n   "));
  }
 }
@@ -607,7 +610,7 @@ setTimeout(async()=>{ check("the whole brand-screens test finishes within 15 min
   }
   check("the app's quiz was put in the reference state: a wrong answer chosen, the correct one marked, the feedback box shown",A.found.ansWrong&&A.found.ansCorrect&&A.found.fb,`wrong answer found: ${A.found.ansWrong}, correct answer found: ${A.found.ansCorrect}, feedback found: ${A.found.fb}`);
   check("the app has 6 tabs like the reference",A.tabCount===6,"the app has "+A.tabCount+" tab buttons (#tabs button[data-tab])");
-  runQuizChecks(A,R,check);
+  runQuizChecks(A,R,check,true);   // true: the owner header rule (40 px icon buttons) applies to the app
  });
 
  // =============================================================================================================
