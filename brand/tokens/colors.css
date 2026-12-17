@@ -1,0 +1,38 @@
+/* Slay the Word — brand tokens
+   Import once at the root of the app (e.g. in your global stylesheet). */
+
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Rubik:wght@400;500;700&display=swap");
+
+:root {
+  /* Core palette */
+  --stw-cream: #FBF6F0;      /* main background */
+  --stw-blush: #F4D9D5;      /* soft surfaces, cards, icon background */
+  --stw-rose: #D9837E;       /* accent: bubble, "wow" lines, highlights (decorative / large only) */
+  --stw-rose-deep: #A4524D;  /* rose for text, links and buttons (passes contrast) */
+  --stw-sage: #A9C2A3;       /* secondary accent: success, progress, "learned" */
+  --stw-ink: #3A3548;        /* main text, outlines */
+  --stw-ink-muted: #5E5870;  /* secondary text */
+
+  /* Semantic roles */
+  --stw-bg: var(--stw-cream);
+  --stw-surface: #FFFFFF;
+  --stw-surface-soft: var(--stw-blush);
+  --stw-text: var(--stw-ink);
+  --stw-text-muted: var(--stw-ink-muted);
+  --stw-accent: var(--stw-rose);
+  --stw-link: var(--stw-rose-deep);
+  --stw-primary: var(--stw-rose-deep);      /* primary button background */
+  --stw-on-primary: var(--stw-cream);       /* primary button text */
+  --stw-success: var(--stw-sage);
+  --stw-border: #E8DDD6;
+
+  /* Type */
+  --stw-font-display: "Fredoka", "Rubik", system-ui, sans-serif; /* headings, logo-style text (Latin only) */
+  --stw-font-body: "Rubik", system-ui, sans-serif;                /* body text, supports Hebrew */
+
+  /* Shape */
+  --stw-radius-sm: 10px;
+  --stw-radius-md: 16px;
+  --stw-radius-lg: 24px;
+  --stw-radius-pill: 999px;
+}
