@@ -51,6 +51,7 @@ const rejects=async(p)=>{ try{ await p; return null; }catch(e){ return e; } };
   check("the rulebook says the words may have nothing to do with each other",S.includes("may have nothing to do with each other"));
   check("... and tells the AI not to follow their order",S.includes("Do not follow their order"));
   check("... and that silly is fine",S.includes("Silly is fine"));
+  check("... and that a word is used as it is written or with another ending, and never turned into a different word",S.includes("exactly as it is written")&&S.includes("doze off, dozed off")&&S.includes("not struck"),"");
   check("... and that no sentence is longer than 14 words",S.includes("no sentence is longer than 14 words"));
   check("... and asks for a list of sentences, each with its English sentence (en) and its Hebrew translation (he), in the same order",S.includes("list of sentences")&&S.includes("(en)")&&S.includes("(he)")&&S.includes("in the same order"));
   check("... Hebrew only in he, and the old whole-story Hebrew field (story_he) is gone",S.includes("In he use Hebrew only, no English letters")&&!S.includes("story_he")&&!S.includes("story_en"));

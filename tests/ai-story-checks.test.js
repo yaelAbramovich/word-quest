@@ -77,6 +77,14 @@ fails("a different word is not the group word (tired for feeble)",["feeble"],goo
 passes("a bent word is fine: quivered for quiver",["quiver"],goodStory(["quivered"]));
 passes("a bent word is fine: quivering for quiver",["quiver"],goodStory(["quivering"]));
 passes("a bent phrase is fine: daisy chains for daisy chain",["daisy chain"],goodStory(["daisy chains"]));
+passes("a bent phrase: 'dozed off' for the group word 'doze off' (the first word of a phrase may change too)",["doze off"],goodStory(["dozed off"]));
+passes("a bent phrase: 'dozing off' for 'doze off'",["doze off"],goodStory(["dozing off"]));
+passes("a bent phrase: 'dozes off' for 'doze off'",["doze off"],goodStory(["dozes off"]));
+passes("a bent word: 'curtsied' for 'curtsey'",["curtsey"],goodStory(["curtsied"]));
+passes("a bent word: 'curtsies' for 'curtsey'",["curtsey"],goodStory(["curtsies"]));
+fails("a different word is still not the group word ('offer' for 'doze off')",["doze off"],goodStory(["offer"]),N.uses);
+fails("a short word is not matched by a different word ('keen' for 'key')",["key"],goodStory(["keen"]),N.uses);
+fails("a phrase needs all its words ('doze' alone is not 'doze off')",["doze off"],goodStory(["doze"]),N.uses);
 passes("the group word may be in capital letters in the story",["feeble"],goodStory(["Feeble"]));
 
 // ---- check 4: short sentences (none over 14 words, average 10 or less) ----

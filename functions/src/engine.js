@@ -72,13 +72,18 @@ async function lookup(key, deps) {
 // Ask the AI, check the answer in code, and ask once more (telling it what was wrong) if the check fails.
 async function askChecked(kind, input, deps) {
   let cost = 0, feedback = "";
+  const failedNames = [];
   for (let attempt = 1; attempt <= 2; attempt++) {
     const r = await deps.claude[kind](input, feedback);
     cost += r.usage.cost;
     const chk = kind === "word" ? checkWord(input, r.data) : checkStory(input.words, r.data);
     if (chk.ok) return { data: r.data, cost };
-    feedback = chk.failed.join("; ");
+    failedNames.push(chk.failed.join("; "));
+    // what the AI is told: the check and its detail (for example "Uses every group word (missing: strike)")
+    feedback = chk.checks.filter((c) => !c.pass).map((c) => (c.detail ? `${c.name} (${c.detail})` : c.name)).join("; ");
   }
+  // for a story: the NAMES of the checks that failed, in both tries (no words and no text of the story), so a failing story can be understood later
+  if (kind === "story" && deps.log) deps.log("the story failed the checks: " + failedNames.join(" | "));
   const e = new AppError("failed", MSG.failed);
   e.cost = cost;
   throw e;

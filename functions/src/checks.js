@@ -12,12 +12,10 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // the exact word (or phrase), as a whole word
 const exactRe = (w) => new RegExp("\\b" + w.trim().split(/\s+/).map(escRe).join("\\s+") + "\\b", "i");
-// the word with a changed ending (quiver -> quivered, quivering). Used for the story, which is allowed to bend the word.
-const looseRe = (w) => {
-  const p = w.trim().split(/\s+/);
-  p[p.length - 1] = p[p.length - 1].replace(/(ed|e|y)$/i, "");
-  return new RegExp("\\b" + p.map(escRe).join("\\s+") + "\\w*", "i");
-};
+// the word with a changed ending (quiver -> quivered, quivering; curtsey -> curtsied). Used for the story, which is allowed to bend the word.
+// EVERY word of a phrase may change (doze off -> dozed off, dozing off). The stem keeps at least 3 letters (key stays key: it is not keen).
+const stemOf = (w) => { const m = w.match(/^(.{3,}?)(?:ed|ey|e|y)$/i); return m ? m[1] : w; };
+const looseRe = (w) => new RegExp("\\b" + w.trim().split(/\s+/).map((x) => escRe(stemOf(x)) + "\\w*").join("\\s+"), "i");
 
 const finish = (checks) => {
   const failed = checks.filter((c) => !c.pass).map((c) => c.name);

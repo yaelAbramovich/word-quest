@@ -192,6 +192,19 @@ const ask=(m,uid,w)=>run(m,as(uid,"word",{word:w}));
   const old=mk((k,input)=>{ const x=goodStory(input.words); return {title:x.title,story_en:x.sentences.map((s)=>s.en).join(" "),story_he:x.sentences.map((s)=>s.he).join(" ")}; });
   const eo=await fails(old,as("u1","story",{words:["bark"]}));
   check("an answer in the old shape (one English text, one Hebrew text) is never shown: it fails the checks twice and the use is given back",!!eo&&eo.code==="failed"&&old.claude.calls.length===2&&dn(old,"usage/u1_"+DAY).stories===0,String(eo&&eo.code));
+  {
+   // a story that leaves out a word: the second try is told WHICH word, and the log gets the names of the failed checks only
+   const lacking=(input)=>goodStory(input.words.map((w)=>(w==="feeble"?"tired":w)));
+   const h=mk((k,input)=>lacking(input));
+   const eh=await fails(h,as("u1","story",{words:["daisy chain","feeble"]}));
+   check("a story that leaves out a word fails twice and is never shown",!!eh&&eh.code==="failed"&&h.claude.calls.length===2&&dn(h,"usage/u1_"+DAY).stories===0,String(eh&&eh.code));
+   const fb=String(h.claude.calls[1]&&h.claude.calls[1].feedback);
+   check("... the second try is told the check AND which word is missing",fb.includes("Uses every group word")&&fb.includes("missing: feeble"),fb);
+   check("... the server log gets one line with the names of the failed checks, and no word and no story text",h.logs.length===1&&h.logs[0].startsWith("the story failed the checks:")&&h.logs[0].includes("Uses every group word")&&!/feeble|daisy|tired|Tom/.test(h.logs[0]),h.logs.join("|"));
+   const ok2=mk((k,input,fb2,n)=>(n===1?lacking(input):goodStory(input.words)));
+   const r2=await safe(run(ok2,as("u1","story",{words:["daisy chain","feeble"]})));
+   check("a story that passes on the second try writes nothing to the log",!!r2.story&&ok2.logs.length===0,ok2.logs.join("|"));
+  }
  }
 
  // ---- "this answer is wrong" requests ----
