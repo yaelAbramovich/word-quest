@@ -503,7 +503,7 @@ setTimeout(async()=>{ check("the whole brand-screens test finishes within 15 min
    const S=window.__bs, hit=document.querySelector("#view .key.hit"), miss=document.querySelector("#view .key.miss"), hls=[...document.querySelectorAll("#view .hl")], shown=hls.find(h=>h.textContent.trim());
    const o=S.snap([hit,miss,shown]);
    const hearts=[...document.querySelectorAll("#hmLives svg")].map(s=>{ const sh=s.querySelector("path,circle,rect,line,polygon,ellipse"), a=getComputedStyle(s).strokeDasharray, b=sh?getComputedStyle(sh).strokeDasharray:"none"; return {dashed:(a&&a!=="none")||(b&&b!=="none"),dash:a+" / "+b,color:getComputedStyle(s).color}; });
-   return {hit:o[0],miss:o[1],revealed:o[2],hearts}; }));
+   return {hit:o[0],miss:o[1],revealed:o[2],hearts,misses:document.querySelectorAll("#view .key.miss").length}; }));
   // 4. quiz
   await state("the quiz tab, before an answer",()=>tab("quiz"),async()=>({next:(await p.evaluate(()=>window.__bs.snap([document.getElementById("next")])))[0],sound:await probeSound("#qgame .sound"),select:(await p.evaluate(()=>{ const s=document.getElementById("scopeSel"); return s?window.__bs.snap([s])[0]:null; })),bars:await probeBars(APP)}));
   await state("the quiz after a WRONG answer (the reference state: a wrong answer chosen, the correct one shown)",async()=>{
@@ -753,7 +753,7 @@ const grouped=ents=>{ const m=new Map(); for(const e of ents){ if(!m.has(e.text)
   sc("hangman: a key that hit is sage-soft with a sage border",hm,(p,d)=>{ if(!absent(d,"hit key",p.hit)) return; d.col("fill",p.hit.cs.backgroundColor,C["sage-soft"]); d.arr("border colors",side(p.hit,"Color"),[0,1,2,3].map(()=>C.sage)); });
   sc("hangman: a key that missed is blush-soft with a wrong-border border, rose-deep text and a line through it",hm,(p,d)=>{ if(!absent(d,"miss key",p.miss)) return; d.col("fill",p.miss.cs.backgroundColor,C["blush-soft"]); d.arr("border colors",side(p.miss,"Color"),[0,1,2,3].map(()=>C["wrong-border"])); d.col("text color",p.miss.cs.color,C["rose-deep"]); d.must("line-through",/line-through/.test(p.miss.cs.textDecorationLine),"text-decoration is "+p.miss.cs.textDecorationLine); });
   sc("hangman: a revealed letter is set in Fredoka",hm,(p,d)=>{ if(!absent(d,"revealed letter .hl",p.revealed)) return; d.eq("revealed letter font (first name)",fam(p.revealed),"Fredoka"); });
-  sc("hangman: lives are 6 heart icons: the kept ones have a solid outline, the lost one (after 1 miss) a dotted outline",hm,(p,d)=>{ d.eq("number of heart icons",p.hearts.length,6); d.eq("hearts with a dotted outline",p.hearts.filter(h=>h.dashed).length,1); d.eq("hearts with a solid outline",p.hearts.filter(h=>!h.dashed).length,5); });
+  sc("hangman: lives are 6 heart icons: the kept ones have a solid outline, one dotted heart for every wrong letter played, the rest solid",hm,(p,d)=>{ d.eq("number of heart icons",p.hearts.length,6); d.eq("at least one wrong letter was played",p.misses>=1,true); d.eq("hearts with a dotted outline (= wrong letters played: "+p.misses+")",p.hearts.filter(h=>h.dashed).length,p.misses); d.eq("hearts with a solid outline",p.hearts.filter(h=>!h.dashed).length,6-p.misses); });
  });
  await section("4g flashcards",async()=>{
   const fc="a flashcard with its answer shown (the three answer buttons)";
