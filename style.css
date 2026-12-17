@@ -20,6 +20,16 @@
   --stw-track: #F1E9E4;      /* empty part of the progress bar */
   --stw-wrong-border: #E8B9B4;
 
+  /* Word search only: the colors of the found words (the owner's choice, 2026-12-17). These 7 are not part of the brand kit.
+     Only .ws.found.wN and .chip.done.wN (below) may use them; every other screen stays on the 14 kit colors above. */
+  --stw-ws-0: #C9F2D9;       /* green */
+  --stw-ws-1: #CFE3FF;       /* blue */
+  --stw-ws-2: #FFD9E6;       /* pink */
+  --stw-ws-3: #FFE9BD;       /* yellow */
+  --stw-ws-4: #E2D6FF;       /* lavender */
+  --stw-ws-5: #C9F0F2;       /* aqua */
+  --stw-ws-6: #E6F0B8;       /* lime */
+
   /* Semantic roles */
   --stw-bg: var(--stw-cream);
   --stw-surface: var(--stw-white);
@@ -189,13 +199,26 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 /* word search */
 .wsgrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;max-width:400px;margin:0 auto;touch-action:none;-webkit-user-select:none;user-select:none;direction:ltr}
 .ws{aspect-ratio:1;display:grid;place-items:center;background:var(--stw-cream);border:1.5px solid transparent;border-radius:8px;font-weight:600;font-size:clamp(14px,4.4vw,19px);color:var(--stw-ink)}
-.ws.found{background:var(--stw-correct-bg);border-color:var(--stw-correct-border)}   /* every cell of every found word looks alike: no per-word colors */
+/* a found word has the color of its number (flat: fill = border, ink letter). The :not() keeps the selection and the wrong-guess looks on top of it */
+.ws.found.w0:not(.sel):not(.miss){background:var(--stw-ws-0);border-color:var(--stw-ws-0)}
+.ws.found.w1:not(.sel):not(.miss){background:var(--stw-ws-1);border-color:var(--stw-ws-1)}
+.ws.found.w2:not(.sel):not(.miss){background:var(--stw-ws-2);border-color:var(--stw-ws-2)}
+.ws.found.w3:not(.sel):not(.miss){background:var(--stw-ws-3);border-color:var(--stw-ws-3)}
+.ws.found.w4:not(.sel):not(.miss){background:var(--stw-ws-4);border-color:var(--stw-ws-4)}
+.ws.found.w5:not(.sel):not(.miss){background:var(--stw-ws-5);border-color:var(--stw-ws-5)}
+.ws.found.w6:not(.sel):not(.miss){background:var(--stw-ws-6);border-color:var(--stw-ws-6)}
 .ws.sel{background:var(--stw-tab-active);border-color:var(--stw-rose)}
 .ws.hinted{animation:pulse .7s infinite alternate}
 .ws.miss{background:var(--stw-wrong-bg);border-color:var(--stw-wrong-border-color);animation:shake .3s}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 4px}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--stw-surface);border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-pill);padding:6px 12px;font-size:14px;font-weight:500;color:var(--stw-ink)}
-.chip.done{background:var(--stw-correct-bg);border-color:var(--stw-correct-border)}
+.chip.done.w0{background:var(--stw-ws-0);border-color:var(--stw-ws-0)}
+.chip.done.w1{background:var(--stw-ws-1);border-color:var(--stw-ws-1)}
+.chip.done.w2{background:var(--stw-ws-2);border-color:var(--stw-ws-2)}
+.chip.done.w3{background:var(--stw-ws-3);border-color:var(--stw-ws-3)}
+.chip.done.w4{background:var(--stw-ws-4);border-color:var(--stw-ws-4)}
+.chip.done.w5{background:var(--stw-ws-5);border-color:var(--stw-ws-5)}
+.chip.done.w6{background:var(--stw-ws-6);border-color:var(--stw-ws-6)}
 .chip.done::before{content:"✓";color:var(--stw-correct-mark);font-weight:600}
 
 /* hangman */

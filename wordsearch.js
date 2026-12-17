@@ -5,6 +5,7 @@ const HARD=[[0,1],[1,0],[1,1],[0,-1],[-1,0],[-1,-1],[1,-1],[-1,1]];
 let G, els=[], sel=[], dragging=false, moved=false, down=null, anchor=null, anchorT=0, mode="first";
 
 const CAP=7;
+const COLORS=7;   // one color per found word: the classes w0 .. w6 are styled in style.css
 const fitWords=()=>poolFor("wordsearch").filter(w=>{const n=letters(w).length;return n>=3&&n<=SIZE;});
 function attempt(ws,dirs){
  const grid=Array.from({length:SIZE},()=>Array(SIZE).fill(""));
@@ -42,7 +43,7 @@ function generate(){
  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++) if(!grid[r][c]) grid[r][c]=pool2[Math.floor(Math.random()*pool2.length)];
  // words that did not make it into this grid (or are too short/long for it) are listed, never replaced by other words
  const missed=sub?[]:ws.filter(w=>!placed.some(p=>p.w===w)).concat(pool.filter(w=>!fit.includes(w)));
- return {grid,placed,hard,foundCells:new Set(),won:false,hintCell:null,miss:new Set(),missed,shown:sub?placed.length:null,total:pool.length};
+ return {grid,placed,hard,foundCells:new Set(),colors:new Map(),won:false,hintCell:null,miss:new Set(),missed,shown:sub?placed.length:null,total:pool.length};
 }
 
 // The grid is built once and only its classes change while dragging.
@@ -57,11 +58,11 @@ function paint(){
  const selSet=new Set(sel.map(x=>x.join()));
  els.forEach((el,i)=>{
   const r=Math.floor(i/SIZE), c=i%SIZE, k=r+","+c;
-  el.className="ws"+(selSet.has(k)?" sel":"")+(G.miss.has(k)?" miss":"")+(G.foundCells.has(k)?" found":"")+(G.hintCell===k?" hinted":"");
+  el.className="ws"+(selSet.has(k)?" sel":"")+(G.miss.has(k)?" miss":"")+(G.foundCells.has(k)?" found w"+G.colors.get(k):"")+(G.hintCell===k?" hinted":"");
  });
 }
 function drawList(){
- $("wsList").innerHTML=G.placed.map(p=>`<span class="chip${p.found?" done":""}" ${p.found?`data-sw="${p.w.w}"`:""}>${
+ $("wsList").innerHTML=G.placed.map((p,i)=>`<span class="chip${p.found?" done w"+i%COLORS:""}" ${p.found?`data-sw="${p.w.w}"`:""}>${
   p.found?`<b dir="ltr">${p.w.w}</b> — ${p.w.he} ${wqIcon("sound",20)}`:G.hard?p.w.he:`<span dir="ltr">${p.w.w}</span>`}</span>`).join("");
  $("wsHard").textContent=G.hard?"מצב אתגר: פעיל":"מצב רגיל";
  $("wsHard").classList.toggle("on",G.hard);   // the active challenge mode looks like an active tab (blush)
@@ -104,7 +105,9 @@ function finish(){
  }
  if(hit){
   const {p,cells}=hit;
-  p.found=true; cells.forEach(([r,c])=>G.foundCells.add(r+","+c));
+  p.found=true;
+  const n=G.placed.indexOf(p)%COLORS;   // the word's own color: its place in the list (the chip gets the same one); a shared letter keeps the color of the word found last
+  cells.forEach(([r,c])=>{ G.foundCells.add(r+","+c); G.colors.set(r+","+c,n); });
   good(p.w); speakWithSentence(p.w);
   $("wsInfo").innerHTML=wordCard(p.w,`<span class="mk" aria-hidden="true">✓</span> מצאת!`,true);
   if(G.placed.every(x=>x.found)){
