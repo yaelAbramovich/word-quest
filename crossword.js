@@ -111,9 +111,9 @@ function draw(){
  $("cwGrid").style.gridTemplateColumns=`repeat(${P.W},minmax(0,1fr))`;
  $("cwGrid").style.setProperty("--n",P.W);   // the letter size follows the number of columns
  $("cwGrid").innerHTML=h;
- $("cwClue").innerHTML=`<b>${e.num} ${e.d?"אנכי ⬇":"אופקי ➡"}</b> · ${e.w.he} <small>(${e.L.length} אותיות)</small>`;
+ $("cwClue").innerHTML=`<b>${e.num} ${e.d?"אנכי":"אופקי"}${wqIcon(e.d?"arrow-down":"arrow-right",20)}</b> · ${e.w.he} <small>(${e.L.length} אותיות)</small>`;
  const list=d=>P.entries.map((x,i)=>x.d===d?`<li data-e="${i}" data-en="${x.w.w}" class="${x.solved?"done":""}${i===P.ei?" cur":""}">${x.num}. ${x.solved?`<b dir="ltr">${x.w.w}</b> — `:""}${x.w.he}</li>`:"").join("");
- $("cwLists").innerHTML=`<h4>➡ אופקי</h4><ul>${list(0)}</ul><h4>⬇ אנכי</h4><ul>${list(1)}</ul>`;
+ $("cwLists").innerHTML=`<h4>${wqIcon("arrow-right",20)}אופקי</h4><ul>${list(0)}</ul><h4>${wqIcon("arrow-down",20)}אנכי</h4><ul>${list(1)}</ul>`;
  const n=P.note, parts=[];
  if(n.shown!==null) parts.push(`מוצגות ${n.shown} מתוך ${n.total} מילים`);
  if(n.left.length) parts.push(`לא נכנסו הפעם: ${n.left.map(w=>`<b dir="ltr">${w.w}</b>`).join(", ")}`);
@@ -150,8 +150,8 @@ function check(ei){
 let P0;
 // one compact line under the clue, so the grid and the keyboard stay in view; the meaning and the sentence open on demand
 function resultHTML(w,mark){
- return `<div class="cwres"><button class="sound sm" data-sw="${w.w}" aria-label="השמעה">🔊</button>
-  <span class="cwtxt">${mark?mark+" ":""}<b class="en" dir="ltr">${w.w}</b> — ${w.he}</span>
+ return `<div class="cwres"><button class="sound sm" data-sw="${w.w}" aria-label="השמעה">${wqIcon("sound",22)}</button>
+  <span class="cwtxt">${mark?`<span class="mk" aria-hidden="true">${mark}</span> `:""}<b class="en" dir="ltr">${w.w}</b> — ${w.he}</span>
   <button class="cwmore" aria-expanded="false">פרטים ▾</button></div>
   <div class="cwdet" hidden>${w.he}${w.m?`<div class="mean">${w.m}</div>`:""}${w.ex?exBlock(w):""}
   <button class="known" data-known="${w.w}">✓ מכירה טוב — להסיר מהמשחקים</button></div>`;
@@ -165,7 +165,7 @@ function solve(e,earned){
  if(P.entries.every(x=>x.solved)){
   P.won=true; save();
   celebrate("פתרת את כל התשבץ!");
-  $("cwInfo").insertAdjacentHTML("afterbegin",`<div class="win cwwin">🎉 התשבץ הושלם!</div>`);
+  $("cwInfo").insertAdjacentHTML("afterbegin",`<div class="win cwwin"><span class="mk" aria-hidden="true">✓</span> התשבץ הושלם!</div>`);
   draw(); return;
  }
  const nxt=P.entries.findIndex((x,i)=>i!==P.ei&&!x.solved&&x.d===e.d&&i>P.ei);
@@ -225,10 +225,10 @@ function newPuzzle(){
  draw();
 }
 
-HELP.crossword=`<h3>🧩 תשבץ</h3><p>בוחרים משבצת ומקלידים באנגלית. לחיצה נוספת על אותה משבצת מחליפה בין אופקי לאנכי. כשמילה נכונה — שומעים אותה ורואים את התרגום (״פרטים״ מציג הסבר ומשפט).</p><p>💡 רמז חושף אות. 👁 גלי מילה חושף את כל המילה. רשימת ההגדרות נמצאת מתחת למקלדת.</p><p>בתשבץ צריך לפחות 4 מילים (באורך 3–11 אותיות); כדאי 5 ומעלה. למעלה בוחרים אילו מילים לשחק. מילים שלא נכנסו ללוח מופיעות מתחתיו.</p>`;
+HELP.crossword=`<h3>${wqIcon("crossword",22)}תשבץ</h3><p>בוחרים משבצת ומקלידים באנגלית. לחיצה נוספת על אותה משבצת מחליפה בין אופקי לאנכי. כשמילה נכונה — שומעים אותה ורואים את התרגום (״פרטים״ מציג הסבר ומשפט).</p><p>${wqIcon("hint",20)} רמז חושף אות. ${wqIcon("eye",20)} גלי מילה חושף את כל המילה. רשימת ההגדרות נמצאת מתחת למקלדת.</p><p>בתשבץ צריך לפחות 4 מילים (באורך 3–11 אותיות); כדאי 5 ומעלה. למעלה בוחרים אילו מילים לשחק. מילים שלא נכנסו ללוח מופיעות מתחתיו.</p>`;
 games.crossword={render(c){
  c.innerHTML=gameBar("crossword")+`<div id="gBody">
- <div class="tools top"><button id="cwHint">💡 רמז</button><button id="cwReveal">👁 גלי מילה</button><button id="cwNew">🔄 תשבץ חדש</button></div>
+ <div class="tools top"><button id="cwHint">${wqIcon("hint",20)}רמז</button><button id="cwReveal">${wqIcon("eye",20)}גלי מילה</button><button id="cwNew">${wqIcon("refresh",20)}תשבץ חדש</button></div>
  <div class="cwwrap"><div class="cw" id="cwGrid" dir="ltr"></div></div>
  <div class="clue" id="cwClue"></div>
  <div id="cwInfo"></div>

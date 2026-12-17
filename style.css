@@ -142,7 +142,7 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .mode.active{background:var(--stw-tab-active);border-color:var(--stw-tab-active);font-weight:600}
 
 /* ---- other games: shared pieces ---- */
-.clue{background:var(--stw-cream);border-radius:var(--stw-radius-md);padding:10px 12px;margin:12px 0 10px;font-size:15px;line-height:1.5;min-height:44px;color:var(--stw-ink)}.clue small{color:var(--stw-text-muted)}
+.clue{background:var(--stw-cream);border-radius:var(--stw-radius-md);padding:10px 12px;margin:12px 0 10px;font-size:15px;line-height:1.5;min-height:44px;color:var(--stw-ink)}.clue small{color:var(--stw-text-muted)}.clue .ic{margin-inline-start:6px}
 .tools{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
 .tools button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink);font-size:14px;font-weight:500;padding:8px 6px;white-space:nowrap}
 .tools button.on{background:var(--stw-tab-active);border-color:var(--stw-tab-active);font-weight:600}
@@ -156,7 +156,8 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .wcard.miss .wtitle .mk{color:var(--stw-rose-deep)}
 .mean{color:var(--stw-text-muted);font-size:13.5px;margin-top:3px}
 .wcard .example{margin-top:6px;padding:9px 11px;font-size:14px;background:var(--stw-surface)}
-.win{background:var(--stw-correct-bg);border:1.5px solid var(--stw-correct-border);border-radius:var(--stw-radius-md);padding:11px;text-align:center;font-weight:600;margin:10px 0}
+.win{background:var(--stw-correct-bg);border:1.5px solid var(--stw-correct-border);border-radius:var(--stw-radius-md);padding:11px;text-align:center;font-weight:600;color:var(--stw-ink);margin:10px 0}
+.win .mk{color:var(--stw-correct-mark);margin-inline-end:4px}
 
 /* keyboard (hangman) */
 .kb{margin:10px 0 4px;-webkit-user-select:none;user-select:none}
@@ -178,16 +179,16 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .cx.ok{background:var(--stw-correct-bg);border-color:var(--stw-correct-border);color:var(--stw-ink)}
 .cx.bad{background:var(--stw-wrong-bg);border:1.5px dashed var(--stw-wrong-border-color);color:var(--stw-rose-deep);animation:shake .3s}
 .cx.hintd{background:var(--stw-correct-bg);border:1.5px dashed var(--stw-correct-border);color:var(--stw-ink)}
-.lists h4{margin:14px 0 4px;font-size:14px}
-.lists ul{list-style:none;padding:0;margin:0}
-.lists li{padding:8px 10px;border-radius:10px;font-size:14px;line-height:1.4}
-.lists li.cur{background:var(--stw-blush-soft)}
-.lists li.done{color:var(--stw-text-muted);text-decoration:line-through}
+.lists h4{display:flex;align-items:center;gap:6px;margin:16px 0 8px;font-size:15px;font-weight:600;color:var(--stw-ink)}
+.lists ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.lists li{min-height:44px;padding:12px 14px;background:var(--stw-surface);border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);font-size:14px;line-height:1.4;color:var(--stw-ink);cursor:pointer}   /* rows like the Words list: white, line border */
+.lists li.done{background:var(--stw-correct-bg);border-color:var(--stw-correct-border);color:var(--stw-text-muted);text-decoration:line-through}   /* solved: sage, and the line-through says it too */
+.lists li.cur{background:var(--stw-blush-soft);border-color:var(--stw-blush)}
 
 /* word search */
 .wsgrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;max-width:400px;margin:0 auto;touch-action:none;-webkit-user-select:none;user-select:none;direction:ltr}
 .ws{aspect-ratio:1;display:grid;place-items:center;background:var(--stw-cream);border:1.5px solid transparent;border-radius:8px;font-weight:600;font-size:clamp(14px,4.4vw,19px);color:var(--stw-ink)}
-.ws[class*=" f"]{background:var(--stw-correct-bg);border-color:var(--stw-correct-border)}   /* every found word looks alike (the page code adds a per-word class; its color is not used) */
+.ws.found{background:var(--stw-correct-bg);border-color:var(--stw-correct-border)}   /* every cell of every found word looks alike: no per-word colors */
 .ws.sel{background:var(--stw-tab-active);border-color:var(--stw-rose)}
 .ws.hinted{animation:pulse .7s infinite alternate}
 .ws.miss{background:var(--stw-wrong-bg);border-color:var(--stw-wrong-border-color);animation:shake .3s}
@@ -353,9 +354,10 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .cwres{display:flex;gap:8px;align-items:center;background:var(--stw-correct-bg);border:1.5px solid var(--stw-correct-border);border-radius:var(--stw-radius-md);padding:6px 8px;margin:0 0 10px}
 .cwres:empty{display:none}
 .cwres .sound.sm{margin:0;flex:none}
+.cwtxt .mk{color:var(--stw-correct-mark);font-weight:600}
 .cwtxt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
 .cwmore{flex:none;border:0;background:transparent;color:var(--stw-ink);font-size:13px;font-weight:600;padding:6px 4px;min-height:44px}
-.cwdet{background:var(--stw-correct-bg);border-radius:var(--stw-radius-md);padding:10px 12px;margin:-4px 0 10px;line-height:1.5;font-size:14.5px}
+.cwdet{background:var(--stw-correct-bg);border:1.5px solid var(--stw-correct-border);border-radius:var(--stw-radius-md);padding:10px 12px;margin:-4px 0 10px;line-height:1.5;font-size:14.5px}
 .cwdet .example{background:var(--stw-surface);margin-top:6px;font-size:14px;padding:9px 11px}
 .win.cwwin{margin:0 0 8px;padding:8px 12px;font-size:14.5px}
 .lists li,.wcard,.chip,.clue{overflow-wrap:anywhere}

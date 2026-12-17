@@ -20,7 +20,7 @@ function attempt(ws,dirs){
    for(let i=0;i<L.length&&ok;i++){const x=grid[r+dr*i][c+dc*i]; if(x&&x!==L[i]) ok=false}
    if(!ok) continue;
    for(let i=0;i<L.length;i++) grid[r+dr*i][c+dc*i]=L[i];
-   placed.push({w,L,found:false,idx:placed.length});
+   placed.push({w,L,found:false});
    break;
   }
  }
@@ -42,7 +42,7 @@ function generate(){
  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++) if(!grid[r][c]) grid[r][c]=pool2[Math.floor(Math.random()*pool2.length)];
  // words that did not make it into this grid (or are too short/long for it) are listed, never replaced by other words
  const missed=sub?[]:ws.filter(w=>!placed.some(p=>p.w===w)).concat(pool.filter(w=>!fit.includes(w)));
- return {grid,placed,hard,colors:{},won:false,hintCell:null,miss:new Set(),missed,shown:sub?placed.length:null,total:pool.length};
+ return {grid,placed,hard,foundCells:new Set(),won:false,hintCell:null,miss:new Set(),missed,shown:sub?placed.length:null,total:pool.length};
 }
 
 // The grid is built once and only its classes change while dragging.
@@ -56,14 +56,15 @@ function buildGrid(){
 function paint(){
  const selSet=new Set(sel.map(x=>x.join()));
  els.forEach((el,i)=>{
-  const r=Math.floor(i/SIZE), c=i%SIZE, k=r+","+c, col=G.colors[k];
-  el.className="ws"+(selSet.has(k)?" sel":"")+(G.miss.has(k)?" miss":"")+(col!==undefined?" f"+col:"")+(G.hintCell===k?" hinted":"");
+  const r=Math.floor(i/SIZE), c=i%SIZE, k=r+","+c;
+  el.className="ws"+(selSet.has(k)?" sel":"")+(G.miss.has(k)?" miss":"")+(G.foundCells.has(k)?" found":"")+(G.hintCell===k?" hinted":"");
  });
 }
 function drawList(){
- $("wsList").innerHTML=G.placed.map(p=>`<span class="chip${p.found?" done f"+p.idx:""}" ${p.found?`data-sw="${p.w.w}"`:""}>${
-  p.found?`<b dir="ltr">${p.w.w}</b> — ${p.w.he} 🔊`:G.hard?p.w.he:`<span dir="ltr">${p.w.w}</span>`}</span>`).join("");
- $("wsHard").textContent=G.hard?"🔥 מצב אתגר: פעיל":"🌱 מצב רגיל";
+ $("wsList").innerHTML=G.placed.map(p=>`<span class="chip${p.found?" done":""}" ${p.found?`data-sw="${p.w.w}"`:""}>${
+  p.found?`<b dir="ltr">${p.w.w}</b> — ${p.w.he} ${wqIcon("sound",20)}`:G.hard?p.w.he:`<span dir="ltr">${p.w.w}</span>`}</span>`).join("");
+ $("wsHard").textContent=G.hard?"מצב אתגר: פעיל":"מצב רגיל";
+ $("wsHard").classList.toggle("on",G.hard);   // the active challenge mode looks like an active tab (blush)
  const parts=[];
  if(G.shown!==null) parts.push(`מוצגות ${G.shown} מתוך ${G.total} מילים`);
  if(G.missed.length) parts.push(`לא נכנסו הפעם: ${G.missed.map(w=>`<b dir="ltr">${w.w}</b>`).join(", ")}`);
@@ -103,13 +104,13 @@ function finish(){
  }
  if(hit){
   const {p,cells}=hit;
-  p.found=true; cells.forEach(([r,c])=>G.colors[r+","+c]=p.idx);
+  p.found=true; cells.forEach(([r,c])=>G.foundCells.add(r+","+c));
   good(p.w); speakWithSentence(p.w);
-  $("wsInfo").innerHTML=wordCard(p.w,"✓ מצאת!",true);
+  $("wsInfo").innerHTML=wordCard(p.w,`<span class="mk" aria-hidden="true">✓</span> מצאת!`,true);
   if(G.placed.every(x=>x.found)){
    save(); G.won=true;
    celebrate("מצאת את כל המילים!");
-   $("wsInfo").insertAdjacentHTML("afterbegin",`<div class="win">🎉 כל המילים נמצאו!</div>`);
+   $("wsInfo").insertAdjacentHTML("afterbegin",`<div class="win"><span class="mk" aria-hidden="true">✓</span> כל המילים נמצאו!</div>`);
   }
   sel=[]; drawList(); paint();
  } else {
@@ -164,10 +165,10 @@ function hint(){
  }
 }
 
-HELP.wordsearch=`<h3>🔎 תפזורת</h3><p>גוררים את האצבע על האותיות (או לוחצים על האות הראשונה ואז על האחרונה) כדי לסמן מילה מהרשימה. כל מילה שנמצאה נשמעת ומתורגמת.</p><p>🌱/🔥 מצב אתגר מציג את הרשימה בעברית ומאפשר כיוונים הפוכים ואלכסוניים.</p><p>בתפזורת צריך לפחות 3 מילים (באורך 3–10 אותיות). למעלה בוחרים אילו מילים לשחק; המשחק משתמש רק בהן, ומילים שלא נכנסו מופיעות מתחת ללוח.</p>`;
+HELP.wordsearch=`<h3>${wqIcon("search",22)}תפזורת</h3><p>גוררים את האצבע על האותיות (או לוחצים על האות הראשונה ואז על האחרונה) כדי לסמן מילה מהרשימה. כל מילה שנמצאה נשמעת ומתורגמת.</p><p>מצב אתגר מציג את הרשימה בעברית ומאפשר כיוונים הפוכים ואלכסוניים.</p><p>בתפזורת צריך לפחות 3 מילים (באורך 3–10 אותיות). למעלה בוחרים אילו מילים לשחק; המשחק משתמש רק בהן, ומילים שלא נכנסו מופיעות מתחת ללוח.</p>`;
 games.wordsearch={render(c){
  c.innerHTML=gameBar("wordsearch")+`<div id="gBody">
- <div class="tools top"><button id="wsHintBtn">💡 רמז</button><button id="wsHard"></button><button id="wsNew">🔄 תפזורת חדשה</button></div>
+ <div class="tools top"><button id="wsHintBtn">${wqIcon("hint",20)}רמז</button><button id="wsHard"></button><button id="wsNew">${wqIcon("refresh",20)}תפזורת חדשה</button></div>
  <div class="wsgrid" id="wsGrid" dir="ltr"></div>
  <div class="chips" id="wsList"></div>
  <div class="gnote" id="wsNote"></div>
