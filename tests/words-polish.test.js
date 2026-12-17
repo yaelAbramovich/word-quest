@@ -1,5 +1,5 @@
 const {openApp,check,done}=require("./helpers");
-// icon-only action bar in one row, right-to-left explanation, centered progress with a friendly two-line text
+// icon-only action bar in one row, right-to-left explanation, centered progress with a friendly one-line text (the two sentences are joined by a small bullet)
 const mk=(w,he,m,exs)=>({w,he,m,ex:exs[0]||"",exs,custom:1});
 (async()=>{
  const day="2026-11-01";
@@ -21,16 +21,15 @@ const mk=(w,he,m,exs)=>({w,he,m,ex:exs[0]||"",exs,custom:1});
  const dirs=await li("zznine").evaluate(e=>({m:getComputedStyle(e.querySelector(".mtxt .sent")).direction,ma:getComputedStyle(e.querySelector(".mtxt .sent")).textAlign,s:getComputedStyle(e.querySelector(".ex-line:not(.mtxt) .sent")).direction}));
  check("the explanation is right-to-left and right-aligned",dirs.m==="rtl"&&["right","start"].includes(dirs.ma),JSON.stringify(dirs));
  check("English sentences stay left-to-right",dirs.s==="ltr",JSON.stringify(dirs));
- // 3. centered progress + friendly text
+ // 3. centered progress + friendly text (round 1: the two sentences are ONE line joined by a small bullet; the details are in words-compact.test.js)
  const lay=await li("zznine").evaluate(e=>{ const q=s=>e.querySelector(s).getBoundingClientRect(), c=e.getBoundingClientRect(), d=q(".dots"), rows=[...e.querySelectorAll(".st2.lbl")].map(x=>x.getBoundingClientRect()), tot=q(".st2.tot");
-  return {cx:Math.round(c.x+c.width/2),dx:Math.round(d.x+d.width/2),dots:d.y,l1:rows[0].y,l2:rows[1].y,tot:tot.y,txt:[...e.querySelectorAll(".st2.lbl")].map(x=>x.textContent.trim()),all:e.textContent}; });
+  return {cx:Math.round(c.x+c.width/2),dx:Math.round(d.x+d.width/2),dots:d.y,l1:rows[0].y,tot:tot.y,txt:[...e.querySelectorAll(".st2.lbl")].map(x=>x.textContent.trim()),all:e.textContent}; });
  check("the dots are centered in the card",Math.abs(lay.cx-lay.dx)<=6,JSON.stringify(lay));
- check("friendly text, line 1: 'תרגלת 9 מתוך 10'",lay.txt[0]==="תרגלת 9 מתוך 10",JSON.stringify(lay.txt));
- check("friendly text, line 2: 'עוד תרגול אחד ונדע כמה המילה חזקה'",lay.txt[1]==="עוד תרגול אחד ונדע כמה המילה חזקה",JSON.stringify(lay.txt));
- check("order: dots, then the two text lines, then the success/error counts",lay.dots<lay.l1&&lay.l1<lay.l2&&lay.l2<lay.tot,JSON.stringify(lay));
+ check("friendly text: ONE line, 'תרגלת 9 מתוך 10 · עוד תרגול אחד ונדע כמה המילה חזקה'",lay.txt.length===1&&lay.txt[0]==="תרגלת 9 מתוך 10 · עוד תרגול אחד ונדע כמה המילה חזקה",JSON.stringify(lay.txt));
+ check("order: dots, then the text line, then the success/error counts",lay.dots<lay.l1&&lay.l1<lay.tot,JSON.stringify(lay));
  check("the old wording 'בלמידה' is gone",!lay.all.includes("בלמידה"));
  const t2=await li("zztwo").evaluate(e=>[...e.querySelectorAll(".st2.lbl")].map(x=>x.textContent.trim()));
- check("2 attempts: 'עוד 8 תרגולים ונדע כמה המילה חזקה'",t2[0]==="תרגלת 2 מתוך 10"&&t2[1]==="עוד 8 תרגולים ונדע כמה המילה חזקה",JSON.stringify(t2));
+ check("2 attempts: 'תרגלת 2 מתוך 10 · עוד 8 תרגולים ונדע כמה המילה חזקה'",t2.length===1&&t2[0]==="תרגלת 2 מתוך 10 · עוד 8 תרגולים ונדע כמה המילה חזקה",JSON.stringify(t2));
  const t10=await li("zzten").evaluate(e=>[...e.querySelectorAll(".st2.lbl")].map(x=>x.textContent.trim()));
  check("10 attempts: the percentage is shown as before",t10.length===1&&t10[0].startsWith("80%"),JSON.stringify(t10));
  check("no page errors",app.errors.length===0,app.errors.join("|"));

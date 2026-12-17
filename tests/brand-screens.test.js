@@ -533,11 +533,11 @@ setTimeout(async()=>{ check("the whole brand-screens test finishes within 15 min
   await state("the words tab (word cards, the group card)",()=>tab("addwords"),()=>p.evaluate(()=>{
    const S=window.__bs, row=document.querySelector("#awMain li.wc:not(.ingrp)"), grp=document.querySelector("details.grp.card2"), tog=document.querySelector("#awMain .extoggle");
    const o=S.snap([row,grp,tog]); return {row:o[0],group:o[1],toggle:o[2],rows:document.querySelectorAll("#awMain li.wc").length}; }));
-  await state("the words tab with the add form open (nothing typed yet)",async()=>{ await p.click("details.adder:not(.vbox) summary"); },()=>p.evaluate(()=>{ const S=window.__bs, o=S.snap([document.getElementById("awSave"),document.getElementById("awRow")]); return {save:o[0],add:o[1]}; }));
+  await state("the words tab with the add form open (nothing typed yet)",async()=>{ await p.click("details.adder:not(.vbox) summary"); },()=>p.evaluate(()=>{ const S=window.__bs, sv=document.getElementById("awSave"), o=S.snap([sv,document.getElementById("awRow"),document.getElementById("awUp")]); return {save:o[0],add:o[1],up:o[2],saveHidden:sv.hidden&&sv.getBoundingClientRect().width===0}; }));
   await state("the words tab with one row typed and the English field focused",async()=>{
    await p.click("#awRow"); await p.fill("#awRows [data-f=en]","quiver"); await p.fill("#awRows [data-f=he]","לרעוד"); await p.focus("#awRows [data-f=en]");
-  },()=>p.evaluate(()=>{ const S=window.__bs, en=document.querySelector("#awRows [data-f=en]"), he=document.querySelector("#awRows [data-f=he]"), mx=document.querySelector("#awRows textarea.mx"), save=document.getElementById("awSave");
-   const o=S.snap([en,he,mx,save]); return {en:o[0],he:o[1],mx:o[2],save:o[3],focused:document.activeElement===en}; }));
+  },()=>p.evaluate(()=>{ const S=window.__bs, en=document.querySelector("#awRows [data-f=en]"), he=document.querySelector("#awRows [data-f=he]"), mx=document.querySelector("#awRows textarea.mx"), save=document.getElementById("awSave"), sic=save.querySelector("svg");
+   const o=S.snap([en,he,mx,save]), ic=sic?S.snap([sic])[0]:null; return {en:o[0],he:o[1],mx:o[2],save:o[3],saveIcon:ic,saveAria:save.getAttribute("aria-label")||"",focused:document.activeElement===en}; }));
   // 7. a sheet
   await state("the help sheet open (a dialog over the page)",async()=>{ await tab("quiz"); await p.click(".helpbtn"); await p.waitForSelector(".helpsheet"); },()=>p.evaluate(()=>{ const S=window.__bs, ov=document.querySelector(".helpov"), sh=document.querySelector(".helpsheet"), o=S.snap([ov,sh]); return {overlay:o[0],sheet:o[1]}; }));
   // the icon API and the kit's icon paths (read in the same browser, before it is closed)
@@ -671,9 +671,9 @@ const grouped=ents=>{ const m=new Map(); for(const e of ents){ if(!m.has(e.text)
  const absent=(d,what,o)=>{ if(!o){ d.out.push(`the app has no ${what} yet`); return false; } return true; };
  // the main-button look of the plan: blush, 56 high, radius 16, no border, Rubik 600 17px ink (the quiz screen check above also tests the full width of the quiz button)
  const mainLook=(d,label,o)=>{ if(!absent(d,label,o)) return; d.col(`${label} fill`,o.cs.backgroundColor,C.blush); d.near(`${label} height`,o.rect.h,56,0.5); d.arr(`${label} corner radii`,radii(o),["16px","16px","16px","16px"]); noBorder(d,label,o); fontIs(d,label,o,{fam:"Rubik",weight:"600",size:"17",color:"ink"}); };
- const secondaryLook=(d,label,o)=>{
+ const secondaryLook=(d,label,o,minH=44)=>{
   d.col(`${label} fill`,o.cs.backgroundColor,C.white); d.arr(`${label} border widths`,o.bw,["1.5px","1.5px","1.5px","1.5px"]); d.arr(`${label} border colors`,side(o,"Color"),[0,1,2,3].map(()=>C.line));
-  d.must(`${label} corner radius`,["14px","16px"].includes(radii(o)[0])&&new Set(radii(o)).size===1,`radii ${radii(o)} (want 14px for small buttons or 16px)`); d.must(`${label} height`,o.rect.h>=43.5,`${Math.round(o.rect.h*10)/10}px (min 44)`);
+  d.must(`${label} corner radius`,["14px","16px"].includes(radii(o)[0])&&new Set(radii(o)).size===1,`radii ${radii(o)} (want 14px for small buttons or 16px)`); d.must(`${label} height`,o.rect.h>=minH-0.5,`${Math.round(o.rect.h*10)/10}px (min ${minH})`);
   fontIs(d,label,o,{fam:"Rubik",weight:"500",color:"ink"});
  };
  await section("4a main and secondary buttons",async()=>{
@@ -681,18 +681,21 @@ const grouped=ents=>{ const m=new Map(); for(const e of ents){ if(!m.has(e.text)
   sc("main buttons: the flashcards' start button is blush, 56 px, radius 16, no border, Rubik 600 17px ink","the cards tab (before the round starts)",(p,d)=>mainLook(d,"start button #cdStart",p.start));
   sc("main buttons: the flashcards' show-answer button is blush, 56 px, radius 16, no border, Rubik 600 17px ink","a flashcard, question side",(p,d)=>mainLook(d,"show-answer button #cdShow",p.show));
   sc("main buttons: the flashcards' summary button (another round) is blush, 56 px, radius 16, no border, Rubik 600 17px ink","the flashcards summary (after one round of 5 cards)",(p,d)=>{ mainLook(d,"summary button #cdMore",p.more); if(p.primary) mainLook(d,"summary replay button .primary",p.primary); });
-  sc("main buttons: the add form's save button is blush, 56 px, radius 16, no border, Rubik 600 17px ink","the words tab with one row typed and the English field focused",(p,d)=>mainLook(d,"save button #awSave",p.save));
+  // round 1: the add form's save button is an icon-only 40 px square (it is shown only when there is a row to save)
+  sc("icon buttons: the add form's save button (shown once there is a row) is blush, a 40 x 40 square, radius 14, no border, with an ink icon and an aria-label, no visible text","the words tab with one row typed and the English field focused",(p,d)=>{ const o=p.save; if(!absent(d,"save button #awSave",o)) return; d.col("save button fill",o.cs.backgroundColor,C.blush); d.near("save button width",o.rect.w,40,0.5); d.near("save button height",o.rect.h,40,0.5); d.arr("save button corner radii",radii(o),["14px","14px","14px","14px"]); noBorder(d,"save button",o); d.eq("save button visible text",o.text,""); d.must("save button has an aria-label",!!p.saveAria,"none"); d.must("save button icon",!!p.saveIcon,"no svg icon inside"); if(p.saveIcon) d.col("save button icon color",p.saveIcon.cs.stroke,C.ink); });
   // disabled controls use token colors, no opacity: the disabled look is track fill and ink-muted text (the plan's rule for disabled buttons)
   const disabledLook=(d,label,o)=>{ if(!absent(d,label,o)) return; d.must(`${label} is disabled`,o.disabled,"it is not disabled in this state"); d.col(`${label} fill`,o.cs.backgroundColor,C.track); d.col(`${label} text color`,o.cs.color,C["ink-muted"]); d.eq(`${label} opacity`,o.cs.opacity,"1"); };
   sc("disabled buttons: the quiz's next button before an answer uses the track fill and ink-muted text, with no opacity","the quiz tab, before an answer",(p,d)=>disabledLook(d,"next button #next",p.next));
-  sc("disabled buttons: the add form's save button before a row is added uses the track fill and ink-muted text, with no opacity","the words tab with the add form open (nothing typed yet)",(p,d)=>disabledLook(d,"save button #awSave",p.save));
+  // round 1: before a row is added the save button is not shown at all (hidden), so it has no disabled look any more
+  sc("hidden buttons: the add form's save button is not shown before a row is added (hidden, taking no room)","the words tab with the add form open (nothing typed yet)",(p,d)=>d.must("save button #awSave is hidden",p.saveHidden===true,"it is shown"));
   // secondary buttons: the .tools bars of crossword, word search, hangman, flashcards; and the add-word button
   const secondary=[["the crossword tab","crossword"],["the word search tab","word search"],["the hangman tab","hangman"],["the cards tab (before the round starts)","flashcards"]];
   for(const [state,label] of secondary) sc(`secondary buttons: the buttons of the ${label} tool bar are white with a 1.5px line border, radius 14 or 16, Rubik 500 ink, at least 44 px high`,state,(p,d)=>{
    const ts=(p.tools||[]); d.must("buttons found",ts.length>=2,`only ${ts.length} tool buttons found`);
    ts.forEach(t=>secondaryLook(d,`${t.sel} "${t.text}"`,t));
   });
-  sc("secondary buttons: the add-word button is white with a 1.5px line border, radius 14 or 16, Rubik 500 ink, at least 44 px high","the words tab with the add form open (nothing typed yet)",(p,d)=>{ if(absent(d,"add-word button #awRow",p.add)) secondaryLook(d,"add-word button #awRow",p.add); });
+  // round 1: the add-form buttons are icon-only 40 px squares (40 is their minimum height)
+  sc("secondary buttons: the add-word button and the image button are white icon-only squares, 1.5px line border, radius 14 or 16, Rubik 500 ink, 40 x 40","the words tab with the add form open (nothing typed yet)",(p,d)=>{ for(const [n,o] of [["add-word button #awRow",p.add],["image button #awUp",p.up]]) if(absent(d,n,o)){ secondaryLook(d,n,o,40); d.near(`${n} width`,o.rect.w,40,0.5); d.near(`${n} height`,o.rect.h,40,0.5); d.eq(`${n} visible text`,o.text,""); } });
  });
  await section("4b pronunciation buttons and the card",async()=>{
   const sound=(d,label,o)=>{
@@ -775,7 +778,7 @@ const grouped=ents=>{ const m=new Map(); for(const e of ents){ if(!m.has(e.text)
   const words="the words tab (word cards, the group card)";
   sc("words tab: a word row is a white card with radius 24 and a 1px solid track border",words,(p,d)=>{ if(!absent(d,"word row #awMain li.wc (not in the group)",p.row)) return; d.col("fill",p.row.cs.backgroundColor,C.white); d.arr("corner radii",radii(p.row),["24px","24px","24px","24px"]); d.arr("border widths",p.row.bw,["1px","1px","1px","1px"]); d.arr("border colors",side(p.row,"Color"),[0,1,2,3].map(()=>C.track)); });
   sc("words tab: the group card is a white card with radius 24 and a 1px solid track border",words,(p,d)=>{ if(!absent(d,"group card details.grp.card2",p.group)) return; d.col("fill",p.group.cs.backgroundColor,C.white); d.arr("corner radii",radii(p.group),["24px","24px","24px","24px"]); d.arr("border widths",p.group.bw,["1px","1px","1px","1px"]); d.arr("border colors",side(p.group,"Color"),[0,1,2,3].map(()=>C.track)); });
-  sc("words tab: the sentence / explanation toggles are secondary buttons (white, 1.5px line border, radius 14 or 16, Rubik 500 ink, at least 44 px high)",words,(p,d)=>{ if(!absent(d,"toggle button .extoggle",p.toggle)) return; secondaryLook(d,"toggle .extoggle",p.toggle); });
+  sc("words tab: the sentence / explanation toggles are secondary buttons (white, 1.5px line border, radius 14 or 16, Rubik 500 ink, at least 36 px high: the word card buttons are 36 px since round 1)",words,(p,d)=>{ if(!absent(d,"toggle button .extoggle",p.toggle)) return; secondaryLook(d,"toggle .extoggle",p.toggle,36); });
   const form="the words tab with one row typed and the English field focused";
   const inputLook=(d,label,o)=>{ if(!absent(d,label,o)) return; d.col(`${label} fill`,o.cs.backgroundColor,C.white); d.arr(`${label} border widths`,o.bw,["1.5px","1.5px","1.5px","1.5px"]); d.arr(`${label} border colors`,side(o,"Color"),[0,1,2,3].map(()=>C.line)); d.arr(`${label} corner radii`,radii(o),["14px","14px","14px","14px"]); fontIs(d,label,o,{fam:"Rubik",size:"16",color:"ink"}); };
   sc("inputs: the English and Hebrew fields of the add form are white, 1.5px line border, radius 14, Rubik 16px ink (the focused one has the focus outline, so its border is read on the other)",form,(p,d)=>{ inputLook(d,"Hebrew field",p.he); });

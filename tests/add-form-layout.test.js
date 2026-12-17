@@ -1,9 +1,9 @@
 const {openApp,check,done}=require("./helpers");
-// add form: ＋ for a sentence at the left of the sentence field (last row only), a separator, then ＋ הוספת מילה חדשה and 💾 שמירה on one row
+// add form: ＋ for a sentence at the left of the sentence field (last row only), a separator, then the icon-only buttons (image, ＋ new word, save) on one row; the save button is hidden until there is a row
 (async()=>{
  const app=await openApp(); const p=app.page;
  await p.click("[data-tab=addwords]"); await p.click("details.adder:not(.vbox) summary");
- check("with no rows, 💾 שמירה is disabled and ＋ הוספת מילה חדשה is available",await p.$eval("#awSave",b=>b.disabled)&&!(await p.$eval("#awRow",b=>b.disabled)));
+ check("with no rows, the save button is hidden (not just disabled) and the add-a-word button is available",await p.$eval("#awSave",b=>b.hidden&&b.getBoundingClientRect().width===0)&&!(await p.$eval("#awRow",b=>b.disabled)));
  await p.click("#awRow");
  check("a new word row has one sentence field and one small ＋ button",(await p.$$("#awRows .sin")).length===1&&(await p.$$("#awRows [data-addsent]")).length===1);
  const pos=async()=>p.evaluate(()=>{ const s=document.querySelector("#awRows .sin").getBoundingClientRect(), a=document.querySelector("#awRows [data-addsent]").getBoundingClientRect(); return {sx:s.x,ax:a.x,aw:Math.round(a.width),ah:Math.round(a.height)}; });
@@ -16,11 +16,11 @@ const {openApp,check,done}=require("./helpers");
  check("only the LAST sentence row has the ＋ button",(await p.$$("#awRows [data-addsent]")).length===1&&await p.evaluate(()=>{ const rows=[...document.querySelectorAll("#awRows .srow")]; return !!rows[rows.length-1].querySelector("[data-addsent]")&&!rows[0].querySelector("[data-addsent]"); }));
  check("the sentence fields keep the same width (the first row has a spacer)",await p.evaluate(()=>{ const f=[...document.querySelectorAll("#awRows .fld")].filter(x=>x.querySelector(".sin")).map(x=>Math.round(x.getBoundingClientRect().width)); return f.length===2&&f[0]===f[1]; }));
  // bottom bar
- const bar=await p.evaluate(()=>{ const a=document.querySelector("#awRow").getBoundingClientRect(), s=document.querySelector("#awSave").getBoundingClientRect(), sep=document.querySelector(".awsep"), rows=document.querySelector("#awRows").getBoundingClientRect(); return {at:document.querySelector("#awRow").textContent.trim(),st:document.querySelector("#awSave").textContent.trim(),ay:Math.round(a.y),sy:Math.round(s.y),sep:sep?Math.round(sep.getBoundingClientRect().y):null,rowsEnd:Math.round(rows.bottom),save:document.querySelector("#awSave").disabled}; });
- check("the two buttons say 'הוספת מילה חדשה' and 'שמירה'",bar.at.includes("הוספת מילה חדשה")&&bar.st.includes("שמירה"),JSON.stringify(bar));
+ const bar=await p.evaluate(()=>{ const a=document.querySelector("#awRow").getBoundingClientRect(), s=document.querySelector("#awSave").getBoundingClientRect(), sep=document.querySelector(".awsep"), rows=document.querySelector("#awRows").getBoundingClientRect(); return {at:document.querySelector("#awRow").getAttribute("aria-label")||"",st:document.querySelector("#awSave").getAttribute("aria-label")||"",txt:document.querySelector("#awRow").textContent.trim()+document.querySelector("#awSave").textContent.trim(),ay:Math.round(a.y),sy:Math.round(s.y),sep:sep?Math.round(sep.getBoundingClientRect().y):null,rowsEnd:Math.round(rows.bottom),save:document.querySelector("#awSave").disabled||document.querySelector("#awSave").hidden}; });
+ check("the two buttons show no words; their accessible names are 'הוספת מילה חדשה' and 'שמירה'",bar.at.includes("הוספת מילה חדשה")&&bar.st.includes("שמירה")&&!/[\p{L}\p{N}]/u.test(bar.txt),JSON.stringify(bar));
  check("the two buttons are on the same row",bar.ay===bar.sy,JSON.stringify(bar));
  check("a separator is between the rows and the buttons",bar.sep!==null&&bar.sep>=bar.rowsEnd-1&&bar.sep<bar.ay,JSON.stringify(bar));
- check("💾 שמירה is enabled once there is a row",bar.save===false);
+ check("the save button is shown and enabled once there is a row",bar.save===false);
  // a word can be saved
  await p.fill("#awRows [data-f=en]","zzlayout"); await p.fill("#awRows [data-f=he]","פריסה");
  await p.click("#awSave");

@@ -250,9 +250,7 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 @keyframes pulse{from{background:var(--stw-blush-soft)}to{background:var(--stw-blush)}}
 .toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--stw-blush);color:var(--stw-ink);padding:11px 16px;border-radius:var(--stw-radius-sm);font-size:14px;font-weight:500;z-index:60;max-width:90vw;text-align:center}
 
-/* upload, status, rows of the add form */
-.up{display:flex;align-items:center;justify-content:center;gap:8px;height:56px;background:var(--stw-button);color:var(--stw-on-button);border-radius:var(--stw-radius-md);padding:0 16px;font-weight:600;font-size:17px;margin:12px 0;cursor:pointer}
-.up input{display:none}
+/* status and rows of the add form */
 .pv{max-width:100%;max-height:160px;border-radius:var(--stw-radius-md);display:block;margin:8px auto}
 .st{color:var(--stw-text-muted);font-size:13.5px;margin:8px 0;min-height:20px}
 .st:empty{display:none}
@@ -271,28 +269,27 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .cl{list-style:none;padding:0;margin:0}
 .cl li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid var(--stw-track);font-size:15px;overflow-wrap:anywhere}
 .cl li span{flex:1}
-.cl button{width:44px;height:44px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink)}
+.cl button{width:36px;height:36px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink)}   /* every button of a word card is 36 px high; the icon-only ones are 36 px squares */
 .cl button.wide{width:auto;padding:0 10px;font-size:13px}
-.cl button[data-copy]{width:44px;display:grid;place-items:center;color:var(--stw-ink)}
-.cl .extoggle{display:flex;align-items:center;gap:5px;width:auto;height:auto;min-height:44px;flex-basis:auto;padding:5px 8px;font-size:13px;font-weight:500;color:var(--stw-ink);background:var(--stw-surface)}
-.cl .extoggle.wc-say{width:44px;padding:0;justify-content:center}   /* the speaker: a 44 x 44 icon button next to the toggles */
+.cl button[data-copy]{width:36px;display:grid;place-items:center;color:var(--stw-ink)}
+.cl .extoggle{display:flex;align-items:center;gap:5px;width:auto;height:36px;min-height:0;flex-basis:auto;padding:0 8px;font-size:13px;font-weight:500;color:var(--stw-ink);background:var(--stw-surface)}   /* the icon and its text share one center line */
+.cl .extoggle.wc-say{width:36px;padding:0;justify-content:center}   /* the speaker: a 36 x 36 icon button next to the toggles */
 .cl .togs{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap}
 .cl .mtxt{color:var(--stw-ink)}
 .sent{font-style:italic;color:var(--stw-ink);direction:ltr;text-align:left}
 .cl .mtxt .sent{direction:rtl;text-align:right;font-style:normal;line-height:1.5}
 .cl .ex-line{flex-basis:100%;font-size:13px}
-.cl .ex-line button{width:auto;min-width:44px;padding:0 8px;margin-inline-start:6px;height:44px;font-size:12px}
+.cl .ex-line button{width:36px;min-width:0;padding:0;margin-inline-start:6px;height:36px;font-size:12px}
 .known{display:block;margin:6px 0 4px;border:1.5px solid var(--stw-border);background:var(--stw-surface);color:var(--stw-ink);border-radius:var(--stw-radius-sm);min-height:44px;padding:7px 10px;font-size:13px;font-weight:600}
 .known:disabled{color:var(--stw-ink-muted)}
 .st2{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:var(--stw-text-muted)}
 .st2 b{color:var(--stw-ink);font-size:13px;min-width:34px}
 .st2.ctr{justify-content:center;text-align:center}
 .cl li .st2.ctr span{flex:0 1 auto}
-.st2.lbl{font-size:13px;margin-top:2px}
+.st2.lbl{font-size:12px;margin-top:2px}   /* the one-line statistics (both parts, a bullet between) fit a 390 px phone only at 12 px */
 .cl .rec,.cl .badge{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:var(--stw-radius-pill);background:var(--stw-chip);color:var(--stw-ink);font-size:13px;font-weight:500}   /* badges are chips */
 .cl .st2 .mk,.sum .mk,.win .mk,.gbcol h5 .mk{color:var(--stw-correct-mark);font-weight:600}
 .cl .st2 .r .mk{color:var(--stw-wrong-mark)}
-.cl .st2 .ic{margin-inline-end:4px}
 .pm{display:inline-flex;align-items:center;gap:8px}   /* the number and its meter wrap together */
 .pmeter{display:block;width:64px;height:6px;border-radius:var(--stw-radius-pill);background:var(--stw-progress-track);overflow:hidden}   /* the strength meter: fill colors only (sage, rose, rose-deep); the number next to it is ink */
 .cl li .st2.ctr .pm{flex:none}
@@ -306,7 +303,7 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .d.ok{background:var(--stw-sage)}
 .d.no{background:var(--stw-rose);border-radius:2px}
 .tot{margin-top:-2px}
-.tot span{font-weight:600}
+.tot span{display:inline-flex;align-items:center;gap:4px;font-weight:600}   /* the mark or icon and its text: centered on one line */
 .recl{font-size:13px;background:var(--stw-correct-bg);border:1.5px solid var(--stw-correct-border);border-radius:var(--stw-radius-md);padding:8px 10px;margin:8px 0;line-height:1.9}
 .next.recbtn{margin:8px 0}
 .sum{background:var(--stw-cream);border:1.5px solid var(--stw-cream);border-radius:var(--stw-radius-md);padding:9px 12px;font-size:14px;margin-bottom:8px}   /* info box: cream; warn = error box; ok = success box */
@@ -489,19 +486,19 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .exs{flex-basis:100%}
 
 /* word cards (Words tab): white cards with the card border */
-.cl li.wc{display:block;background:var(--stw-surface);border:1px solid var(--stw-track);border-radius:var(--stw-radius-lg);padding:12px 14px;margin:0 0 10px}
+.cl li.wc{display:block;background:var(--stw-surface);border:1px solid var(--stw-track);border-radius:var(--stw-radius-lg);padding:8px 12px;margin:0 0 8px}
 .cl li.wc.ingrp{background:var(--stw-blush-soft)}
 .wc-top{display:flex;align-items:center;gap:8px}
 .wc-top b{font-size:16px;color:var(--stw-ink);flex:none;max-width:55%;overflow-wrap:anywhere}
 .cl li .wc-he{flex:1;min-width:0;color:var(--stw-text-muted);font-size:13px;overflow-wrap:anywhere}
 .wc-he::before{content:"— ";color:var(--stw-ink-muted)}
-.wc .st2{margin-top:6px}
-.wc .togs{margin-top:8px}
-.wc .ex-line{margin-top:6px}
+.wc .st2{margin-top:4px}
+.wc .togs{margin-top:6px}
+.wc .ex-line{margin-top:4px}
 .wc .editbox{margin-top:8px}
-.wc-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--stw-track)}
-.cl .wc-acts button,.cl .wc-acts button[data-copy]{flex:1;width:auto;height:auto;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 6px;font-size:18px;white-space:nowrap}
-.cl .wc-acts button.wide{flex:3;font-size:14px}
+.wc-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid var(--stw-track)}
+.cl .wc-acts button,.cl .wc-acts button[data-copy]{flex:none;width:36px;height:36px;min-height:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:0;font-size:18px;white-space:nowrap}   /* icon-only: 36 px squares */
+.cl .wc-acts button.wide{flex:1 1 auto;width:auto;padding:0 10px;font-size:14px}   /* a button with words (החזרה, סיימתי ללמוד): fills the rest of the row, 36 px high */
 .cl .wc-acts button.del{color:var(--stw-ink)}   /* the trash is an icon: icons are ink */
 .cl .wc-acts button.ok{color:var(--stw-sage-deep);font-weight:600}
 
@@ -511,10 +508,9 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .srow .addsent,.srow .addsp{flex:none;width:44px}
 .srow .addsent{display:flex;align-items:center;justify-content:center;height:44px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink);padding:0}
 .awsep{border:0;border-top:1px solid var(--stw-track);margin:14px 0 10px}
-.awbar{display:flex;gap:8px;margin-bottom:6px}
-.awbar button{flex:1 1 auto;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink);font-size:15px;font-weight:500;padding:12px 6px}
-.awbar button.primary{height:56px;border:0;border-radius:var(--stw-radius-md);background:var(--stw-button);color:var(--stw-on-button);font-size:17px;font-weight:600}
-.awbar button:disabled{background:var(--stw-track);border-color:var(--stw-track);color:var(--stw-ink-muted)}
+.awbar{display:flex;flex-wrap:nowrap;gap:8px;margin-bottom:6px}   /* image, add a word, save: icon-only 40 px squares, always one row */
+.awbar button{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink);font-size:15px;font-weight:500;padding:0}
+.awbar button.primary{border:0;background:var(--stw-button);color:var(--stw-on-button)}   /* the save button: blush */
 /* a gentle line between different words in the add form */
 #awRows .wr+.wr{margin-top:14px;padding-top:14px;border-top:1px solid var(--stw-track)}
 

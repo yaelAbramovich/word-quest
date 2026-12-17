@@ -64,7 +64,7 @@ function parseText(text){
 
 function drawRows(){
  $("awRows").innerHTML=rows.map((r,i)=>`<div class="wr"><input class="en" dir="ltr" data-i="${i}" data-f="en" placeholder="English" value="${esc(r.en)}" autocapitalize="none" autocorrect="off"><input data-i="${i}" data-f="he" placeholder="תרגום" value="${esc(r.he)}"><button data-del="${i}" aria-label="מחיקה">✕</button>${window.wqFill?window.wqFill.rowHtml(i,r):""}<textarea class="mx" rows="2" data-i="${i}" data-f="m" placeholder="הסבר מורחב (לא חובה)">${esc(r.m||"")}</textarea><div class="exs"><div class="slist">${(r.exs&&r.exs.length?r.exs:[""]).map((t,s,a)=>sentRow(t,` data-i="${i}" data-s="${s}"`,s===a.length-1?` data-i="${i}"`:null)).join("")}</div></div></div>`).join("");
- $("awSave").disabled=!rows.length;
+ $("awSave").hidden=!rows.length;   // shown only when there is a row to save (add-a-word pressed, or an image import found rows)
  growAll();
 }
 let editing=null;
@@ -190,7 +190,7 @@ function statLine(w){
  let label;
  if(t.pct===null){
   const left=WINDOW-t.n;
-  label=`<div class="st2 ctr lbl"><span>תרגלת ${t.n} מתוך ${WINDOW}</span></div><div class="st2 ctr lbl"><span>עוד ${left===1?"תרגול אחד":left+" תרגולים"} ונדע כמה המילה חזקה</span></div>`;
+  label=`<div class="st2 ctr lbl"><span>תרגלת ${t.n} מתוך ${WINDOW} · עוד ${left===1?"תרגול אחד":left+" תרגולים"} ונדע כמה המילה חזקה</span></div>`;   // one line: both parts, a small bullet between them
  }else{
   const lvl=t.pct>=80?"s":t.pct>=50?"k":"n";   // meter fill: sage = strong, rose = middle, rose-deep = low (colors live in style.css); the number itself is ink
   label=`<div class="st2 ctr lbl"><span class="pm"><b>${t.pct}%</b><span class="pmeter" role="img" aria-label="${t.pct}%"><i class="${lvl}" style="width:${t.pct}%"></i></span></span>${t.capped?`<span>(עד 90% — צריך הצלחות ב-${DAYS_FOR_100} ימים שונים)</span>`:""}${t.mastered?`<span class="rec">${wqIcon("hint",20)}אפשר להסיר</span>`:""}</div>`;
@@ -299,6 +299,7 @@ function add(){
  }
  rows=keep; saveCustom(); applyHidden(); renderStats();
  drawRows(); drawCustom();
+ if($("awSave").hidden&&document.activeElement===document.body){ const b=$("awRow"); if(b) b.focus({preventScroll:true}); }   // the save button just disappeared: the focus goes to the add button
  if(added) setSt(`נוספו ${added} מילים למשחקים!${skipped?` (${skipped} שורות דולגו: חסר תרגום, או שהמילה כבר קיימת)`:""}`,"ok");
  else setSt("לא נוספו מילים — צריך גם מילה באנגלית וגם תרגום בכל שורה.","err");
  if(added) celebrate(`נוספו ${added} מילים!`);
@@ -362,14 +363,14 @@ games.addwords={render(c){ rows=rows.filter(r=>!emptyRow(r));
  c.innerHTML=`
  <details class="adder"><summary>${wqIcon("plus",20)}הוספת מילים חדשות (מתמונה או ידנית)</summary>
  <p class="sub">העלי תמונה עם מילים (למשל צילום של רשימה), ואני אזהה את הטקסט. אפשר לתקן, ולהוסיף הסבר מורחב ומשפטים באנגלית בכל שורה (כל משפט בשדה נפרד, וכפתור ＋ משמאל לשדה המשפט מוסיף עוד שדה). התמונה נשארת במכשיר שלך.</p>
- <label class="up">${wqIcon("camera",20)}העלאת תמונה<input type="file" accept="image/*" id="awFile"></label>
  <img class="pv" id="awPv" alt="" style="display:none">
  <div class="st" id="awSt"></div>
  <div id="awRows"></div>
  <hr class="awsep">
- <div class="awbar"><button type="button" id="awRow">${wqIcon("plus",20)}הוספת מילה חדשה</button><button type="button" id="awSave" class="primary" disabled>${wqIcon("save",20)}שמירה</button></div>
+ <div class="awbar"><button type="button" id="awUp" aria-label="העלאת תמונה" title="העלאת תמונה">${wqIcon("camera",20)}</button><button type="button" id="awRow" aria-label="הוספת מילה חדשה" title="הוספת מילה חדשה">${wqIcon("plus",20)}</button><button type="button" id="awSave" class="primary" aria-label="שמירה" title="שמירה" hidden>${wqIcon("save",20)}</button><input type="file" accept="image/*" id="awFile" hidden></div>
  </details>
  <div id="awList"></div>`;
+ $("awUp").onclick=()=>$("awFile").click();
  $("awFile").onchange=e=>{onImage(e.target.files[0]); e.target.value=""};
  $("awRow").onclick=()=>{rows.push({en:"",he:"",m:"",exs:[""]}); drawRows(); $("awRows").querySelector(".wr:last-child input")?.focus()};
  $("awSave").onclick=add;
