@@ -60,30 +60,50 @@ function checkWord(word, r) {
   return finish(checks);
 }
 
+// The answer is { title, sentences: [{ en, he }, ...] }. This function never throws: whatever the AI sent back (a missing field,
+// a text instead of a list, items that are not objects, parts that are not texts, the old { title, story_en, story_he }),
+// "Has 6 to 25 sentences" fails and every check that needs the sentences fails with it.
+// Comparisons of lengths use whole numbers (x * 10 >= y * 3 and not x >= y * 0.3), so the edges are exact.
 function checkStory(group, r) {
   const checks = [];
   const add = (name, pass, detail) => checks.push({ name, pass: !!pass, detail: detail || "" });
-  const text = String(r.story_en || "");
-  const n = enWords(text).length;
+  const a = r && typeof r === "object" ? r : {};
+  const words = (Array.isArray(group) ? group : []).map((w) => String(w));
+  const list = Array.isArray(a.sentences) ? a.sentences : null;
+  const wellFormed = !!list && list.every((x) => x && typeof x === "object" && !Array.isArray(x) && typeof x.en === "string" && typeof x.he === "string");
+  const S = wellFormed ? list : [];                                   // the sentences we can trust (none if the shape is wrong)
+  const en = S.map((x) => x.en), he = S.map((x) => x.he);
+  const enN = en.map((x) => enWords(x).length), heN = he.map((x) => heWords(x).length);
+  const n = enN.reduce((p, q) => p + q, 0);                           // all English words
+  const hw = heN.reduce((p, q) => p + q, 0);                          // all Hebrew words
+
   add("Story is 80 to 130 words", n >= 80 && n <= 130, `${n} words`);
 
-  const found = group.map((w) => {
-    if (exactRe(w).test(text)) return { w, ok: true };
-    return { w, ok: looseRe(w).test(text) };
-  });
-  const missing = found.filter((f) => !f.ok).map((f) => f.w);
-  add("Uses every group word", !missing.length, missing.length ? `missing: ${missing.join(", ")}` : "");
+  add("Has 6 to 25 sentences", wellFormed && S.length >= 6 && S.length <= 25,
+    wellFormed ? `${S.length} sentences` : "the answer is not a list of sentences, each with an en text and a he text");
 
-  const sentences = text.split(/[.!?]+/).map((x) => x.trim()).filter(Boolean).map((x) => enWords(x).length);
-  const longest = Math.max(0, ...sentences), avg = sentences.length ? sentences.reduce((a, b) => a + b, 0) / sentences.length : 0;
-  add("Short sentences (longest 14 words or less, average 10 or less)", longest <= 14 && avg <= 10, `longest ${longest}, average ${avg.toFixed(1)}`);
+  const missing = words.filter((w) => !en.some((x) => exactRe(w).test(x) || looseRe(w).test(x)));
+  add("Uses every group word", S.length > 0 && !missing.length, missing.length ? `missing: ${missing.join(", ")}` : S.length ? "" : "no sentences");
 
-  add("Title is not empty", String(r.title || "").trim().length > 0, "");
-  const he = String(r.story_he || "");
-  const h = count(he, HEB), l = count(he, LAT);
-  add("Hebrew translation is Hebrew only", h > 0 && l === 0, l ? `${l} English letters` : h ? "" : "no Hebrew");
-  const hw = heWords(he).length;
-  add("Hebrew translation looks complete (similar length)", n > 0 && hw >= n * 0.6 && hw <= n * 1.4, `${hw} Hebrew words for ${n} English words`);
+  const longest = enN.reduce((p, q) => Math.max(p, q), 0), avg = S.length ? n / S.length : 0;
+  add("Short sentences (longest 14 words or less, average 10 or less)", S.length > 0 && longest <= 14 && avg <= 10,
+    S.length ? `longest ${longest}, average ${avg.toFixed(1)}` : "no sentences");
+
+  add("Title is not empty", typeof a.title === "string" && a.title.trim().length > 0, "");
+
+  const badEn = en.map((x, i) => (count(x, LAT) > 0 && count(x, HEB) === 0 ? null : i + 1)).filter(Boolean);
+  add("Every English sentence is English only and not empty", S.length > 0 && !badEn.length,
+    S.length ? (badEn.length ? `sentence ${badEn.join(", ")} is empty or has Hebrew letters` : "") : "no sentences");
+
+  const badHe = he.map((x, i) => (count(x, HEB) > 0 && count(x, LAT) === 0 ? null : i + 1)).filter(Boolean);
+  add("Every Hebrew sentence is Hebrew only and not empty", S.length > 0 && !badHe.length,
+    S.length ? (badHe.length ? `sentence ${badHe.join(", ")} is empty or has English letters` : "") : "no sentences");
+
+  const badPer = heN.map((h, i) => (h * 10 >= enN[i] * 3 && h <= enN[i] * 3 ? null : `sentence ${i + 1} has ${h} Hebrew words for ${enN[i]} English words`)).filter(Boolean);
+  add("Each Hebrew sentence is about as long as its English sentence", S.length > 0 && !badPer.length,
+    S.length ? badPer.join("; ") : "no sentences");
+
+  add("Hebrew translation looks complete (similar length)", n > 0 && hw * 10 >= n * 6 && hw * 10 <= n * 14, `${hw} Hebrew words for ${n} English words`);
   return finish(checks);
 }
 
