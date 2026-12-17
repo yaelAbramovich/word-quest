@@ -231,7 +231,7 @@ function bad(w){S.mistakes[w.w]=(S.mistakes[w.w]||0)+1;save()}
 try{ speechSynthesis.getVoices(); }catch(e){}
 let muted=store.get("wqMuted","0")==="1";
 function renderMute(){
- const b=$("mute"); b.textContent=muted?"🔇":"🔊"; b.setAttribute("aria-pressed",muted);
+ const b=$("mute"); b.innerHTML=wqIcon(muted?"sound-off":"sound",22); b.setAttribute("aria-pressed",muted);
  b.setAttribute("aria-label",muted?"הפעלת קול":"השתקה");
 }
 function toast(t){
@@ -385,6 +385,7 @@ document.addEventListener("keydown",e=>{
 
 function showTab(name){
  currentTab=name; store.set("wqTab",name); S.keyHandler=null;
+ $("belowCard").innerHTML="";   // the slot under the card belongs to the quiz (main button and settings); every other screen leaves it empty
  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
  games[name].render($("view"));
 }

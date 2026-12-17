@@ -31,7 +31,7 @@ const mk=(w,he)=>({w,he,m:"",ex:`The ${w} is here today.`,exs:[`The ${w} is here
  // the buttons: compact, with clear labels
  const info=await p.evaluate(()=>({t:[...document.querySelectorAll(".cdrep button,#cdMore")].map(b=>({id:b.id,t:b.textContent.trim(),h:Math.round(b.getBoundingClientRect().height)}))}));
  check("replay buttons: לא ידעתי (2), כמעט ידעתי (1), לא ידעתי + כמעט ידעתי (3), and סבב נוסף",info.t.map(x=>x.id).join()==="cdRepNo,cdRepMid,cdRepBoth,cdMore"&&info.t[0].t.includes("לא ידעתי (2)")&&info.t[1].t.includes("כמעט ידעתי (1)")&&info.t[2].t.includes("לא ידעתי + כמעט ידעתי (3)")&&info.t[3].t.includes("סבב נוסף"),JSON.stringify(info));
- check("the buttons are compact (not taller than 46px)",info.t.every(x=>x.h<=46),JSON.stringify(info.t.map(x=>x.h)));
+ check("the buttons are compact (not taller than 56px, the height of a main button)",info.t.every(x=>x.h<=56),JSON.stringify(info.t.map(x=>x.h)));
  // replay only the 'almost' word
  await p.click("#cdRepMid");
  check("'כמעט ידעתי' replays just that word",(await p.textContent(".cdleft")).includes("נשארו 1 כרטיסים")&&(await p.textContent(".cdcard .word"))===alm);

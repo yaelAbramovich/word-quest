@@ -13,7 +13,7 @@ const msg=fn=>{ try{ fn(); return ""; }catch(e){ return e.message; } };
  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
  const scripts=[...html.matchAll(/<script src="([^"?]+)/g)].map(m=>m[1]);
  check("the real site: all scripts of index.html are staged",scripts.length>=10&&scripts.every(s=>files.includes(s)),scripts.join());
- const need=["style.css","manifest.json","brand/icon/icon-192.png","brand/icon/icon-512.png","brand/icon/icon.svg","brand/icon/apple-touch-icon.png","brand/favicon/favicon.svg","brand/favicon/favicon.ico","brand/logo/wordmark.svg","brand/fonts/rubik-latin.woff2","brand/fonts/rubik-hebrew.woff2","brand/fonts/fredoka-latin.woff2"];
+ const need=["style.css","manifest.json","brand/icon/icon-192.png","brand/icon/icon-512.png","brand/icon/icon.svg","brand/icon/apple-touch-icon.png","brand/favicon/favicon.svg","brand/favicon/favicon.ico","brand/logo/wordmark-header.svg","brand/fonts/rubik-latin.woff2","brand/fonts/rubik-hebrew.woff2","brand/fonts/fredoka-latin.woff2"];
  check("the real site: stylesheet, manifest, every icon, the favicons, the logo and the three font files are staged",need.every(f=>files.includes(f)),"missing: "+need.filter(f=>!files.includes(f)).join(", ")+"  | staged: "+files.join());
  const oldIcons=["icon.svg","icon-192.png","icon-512.png","apple-touch-icon.png"];
  check("the real site: the old icon files in the site root (replaced by brand/icon/*) are NOT staged",oldIcons.every(f=>!files.includes(f)),"still staged: "+oldIcons.filter(f=>files.includes(f)).join(", "));
