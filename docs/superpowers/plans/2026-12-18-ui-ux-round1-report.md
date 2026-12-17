@@ -6,7 +6,7 @@ Branch `ui-round1` (from `splash-start`). Plan: `2026-12-18-ui-ux-round1.md`.
 
 | Task | What | Status | Commit |
 |---|---|---|---|
-| 1 | Header, Settings panel, shared top bar | pending | |
+| 1 | Header, Settings panel, shared top bar | done | 7410176 |
 | 2 | Words screen | pending | |
 | 3 | Flashcards | pending | |
 | 4 | Quiz | pending | |
