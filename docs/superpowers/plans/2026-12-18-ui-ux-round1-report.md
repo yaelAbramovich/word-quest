@@ -17,7 +17,7 @@ Branch `ui-round1` (from `splash-start`). Plan: `2026-12-18-ui-ux-round1.md`.
 | 9 | Version, full suite, screenshots, deploy | pending | |
 
 ## Decisions taken where the list left room
-(none yet)
+- Task 1: Settings is a full-screen sheet built from addwords.js (voice, backup, reset moved there); header order is settings, profile, sound, all 40px; the settings icon is three sliders.
 
 ## Skipped or not finished, and why
 (none yet)
