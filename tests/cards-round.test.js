@@ -25,13 +25,13 @@ const {openApp,check,done}=require("./helpers");
  await page.evaluate(([a,b,t])=>{ S.cards[a]={b:0,d:t,l:t}; S.cards[b]={b:0,d:t,l:t}; save(); },[n[3],n[4],today]);   // two misses
  await page.click("[data-tab=quiz]"); await page.click("[data-tab=cards]");
  await page.selectOption("#scopeSel","missed");
- check("the selector counts the 2 missed words",(await page.$eval('#scopeSel option[value="missed"]',e=>e.textContent.trim()))==="❌ לא ידעתי (2)");
+ check("the selector counts the 2 missed words",(await page.$eval('#scopeSel option[value="missed"]',e=>e.textContent.trim()))==="לא ידעתי (2)");
  check("the intro says 2 cards",(await page.textContent("#cdBody .sub")).includes("2 כרטיסים בסבב"));
  await page.click("#cdStart");
  const first=await page.$eval(".cdcard .word",e=>e.textContent.trim());
  check("the round contains only missed words",[n[3],n[4]].includes(first),first);
  await page.click("#cdShow"); await page.click("#cdOk");
- check("answering 'ידעתי' makes the count drop at once",(await page.$eval('#scopeSel option[value="missed"]',e=>e.textContent.trim()))==="❌ לא ידעתי (1)");
+ check("answering 'ידעתי' makes the count drop at once",(await page.$eval('#scopeSel option[value="missed"]',e=>e.textContent.trim()))==="לא ידעתי (1)");
  await page.click("#cdShow"); await page.click("#cdOk");
  check("the round ends and says nothing is left in 'לא ידעתי'",(await page.textContent("#cdBody")).includes("אין יותר כרטיסים ב״לא ידעתי״"));
  await page.click("#cdMore");
@@ -45,7 +45,7 @@ const {openApp,check,done}=require("./helpers");
   await page.click("#cdShow"); await page.click(w===target?"#cdNo":"#cdOk");
  }
  const afterMiss=await page.$eval('#scopeSel option[value="missed"]',e=>e.textContent.trim());
- check("a word you keep missing joins 'לא ידעתי'",afterMiss==="❌ לא ידעתי (1)",afterMiss);
+ check("a word you keep missing joins 'לא ידעתי'",afterMiss==="לא ידעתי (1)",afterMiss);
  check("no page errors",app.errors.length===0,app.errors.join("|"));
  await app.close(); done();
 })();

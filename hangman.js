@@ -21,7 +21,9 @@ function draw(){
   `<line x1="80" y1="88" x2="94" y2="114"/>`];
  $("hmSvg").innerHTML=`<g class="gal"><line x1="10" y1="130" x2="90" y2="130"/><line x1="30" y1="130" x2="30" y2="15"/><line x1="30" y1="15" x2="80" y2="15"/><line x1="80" y1="15" x2="80" y2="32"/></g><g class="man">${parts.slice(0,H.wrong).join("")}</g>`;
  $("hmWord").innerHTML=[...H.w.w.toUpperCase()].map(ch=>/[A-Z]/.test(ch)?`<span class="hl">${H.guessed.has(ch)||H.done?ch:""}</span>`:`<span class="hs"></span>`).join("");
- $("hmLives").textContent="❤️".repeat(MAX-H.wrong)+"🖤".repeat(H.wrong);
+ // lives: 6 heart line icons; a kept life has a solid outline, a lost one a dotted outline (the .lost rule in style.css)
+ $("hmLives").innerHTML=Array.from({length:MAX},(_,i)=>`<span class="life${i<MAX-H.wrong?"":" lost"}">${wqIcon("heart",20)}</span>`).join("");
+ $("hmLives").setAttribute("aria-label",`נשארו ${MAX-H.wrong} חיים`);
  $("hmClue").innerHTML=`<b>התרגום:</b> ${H.w.he}`;
  document.querySelectorAll("#view .key").forEach(k=>{
   const ch=k.dataset.k, used=H.guessed.has(ch);
@@ -34,10 +36,11 @@ function draw(){
 
 function end(won){
  H.done=true;
- if(won){ good(H.w); celebrate("יפה מאוד! 🎉"); } else bad(H.w);
+ if(won){ good(H.w); celebrate("יפה מאוד!"); } else bad(H.w);
  speakWithSentence(H.w);
  draw();
- $("hmInfo").innerHTML=wordCard(H.w,won?"✓ ניצלת את האיש!":"😢 הפעם לא הצלחנו — המילה הייתה:",true);
+ $("hmInfo").innerHTML=wordCard(H.w,won?`<span class="mk" aria-hidden="true">✓</span> ניצלת את האיש!`:`<span class="mk" aria-hidden="true">✕</span> הפעם לא הצלחנו — המילה הייתה:`,true);
+ if(!won) $("hmInfo").firstElementChild.classList.add("miss");   // a lost game is an error box (blush-soft), a won one the success box
 }
 function key(ch){
  if(H.done||H.guessed.has(ch)) return;
@@ -53,12 +56,12 @@ function hint(){
  H.wrong++; key(left[Math.floor(Math.random()*left.length)]);
 }
 
-HELP.hangman=`<h3>🪢 איש תלוי</h3><p>מקשיבים למילה, קוראים את התרגום, ומנחשים אות אחר אות באמצעות המקלדת. כל טעות מוסיפה חלק לאיש התלוי — יש 6 חיים.</p><p>💡 רמז חושף אות אחת, ועולה בחיים.</p><p>למעלה בוחרים אילו מילים לשחק. המשחק משתמש רק במילים שנבחרו.</p>`;
+HELP.hangman=`<h3>${wqIcon("hangman",22)}איש תלוי</h3><p>מקשיבים למילה, קוראים את התרגום, ומנחשים אות אחר אות באמצעות המקלדת. כל טעות מוסיפה חלק לאיש התלוי — יש 6 חיים.</p><p>${wqIcon("hint",20)} רמז חושף אות אחת, ועולה בחיים.</p><p>למעלה בוחרים אילו מילים לשחק. המשחק משתמש רק במילים שנבחרו.</p>`;
 games.hangman={render(c){
  c.innerHTML=gameBar("hangman")+`<div id="gBody">
- <div class="tools top"><button id="hmHear">🔊 השמעה</button><button id="hmHint">💡 רמז (עולה חיים)</button></div>
+ <div class="tools top"><button id="hmHear">${wqIcon("sound",20)}השמעה</button><button id="hmHint">${wqIcon("hint",20)}רמז (עולה חיים)</button></div>
  <button class="next top" id="hmNext" disabled>למילה הבאה ←</button>
- <div class="hm"><svg id="hmSvg" viewBox="0 0 120 140" width="150" height="175" aria-hidden="true"></svg><div id="hmLives" class="lives"></div></div>
+ <div class="hm"><svg id="hmSvg" viewBox="0 0 120 140" width="150" height="175" aria-hidden="true"></svg><div id="hmLives" class="lives" role="img"></div></div>
  <div class="clue" id="hmClue"></div>
  <div class="hword" id="hmWord" dir="ltr"></div>
  ${keyboardHTML(false)}

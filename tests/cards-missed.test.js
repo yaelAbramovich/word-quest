@@ -12,7 +12,7 @@ const {openApp,check,done}=require("./helpers");
  await page.click("[data-tab=cards]");
  const opts=await page.$$eval("#scopeSel option",o=>o.map(x=>({v:x.value,t:x.textContent.trim()})));
  check("flashcards selector order: הכל, לא ידעתי, חדשות, חלשות, חזקות",JSON.stringify(opts.map(o=>o.v))==='["all","missed","new","weak","strong"]',JSON.stringify(opts));
- check("'לא ידעתי' label has the exact text and counts words missed on ANY date",opts[1].t==="❌ לא ידעתי (4)",opts[1].t);
+ check("'לא ידעתי' label has the exact text and counts words missed on ANY date",opts[1].t==="לא ידעתי (4)",opts[1].t);
  const pool=await page.evaluate(()=>poolOf("missed","cards").map(w=>w.w).sort());
  check("the pool is exactly the missed words (today's and the old one), not the due-again or the right ones",JSON.stringify(pool)===JSON.stringify([n[3],n[4],n[5],n[6]].sort()),JSON.stringify(pool));
  // it is live: it follows the stored answers

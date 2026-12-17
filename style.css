@@ -129,7 +129,7 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .feedback .example{background:transparent;padding:0}
 
 /* ---- main button (next, start, save, add, check, send) ---- */
-.next{display:block;width:100%;height:56px;padding:0 16px;border:0;border-radius:var(--stw-radius-md);background:var(--stw-button);color:var(--stw-on-button);font-size:17px;font-weight:600;text-align:center}
+.next{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:56px;padding:0 16px;border:0;border-radius:var(--stw-radius-md);background:var(--stw-button);color:var(--stw-on-button);font-size:17px;font-weight:600;text-align:center}
 .next:disabled{background:var(--stw-track);color:var(--stw-ink-muted)}
 .next.top{margin:0 0 12px}
 
@@ -144,13 +144,16 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 /* ---- other games: shared pieces ---- */
 .clue{background:var(--stw-cream);border-radius:var(--stw-radius-md);padding:10px 12px;margin:12px 0 10px;font-size:15px;line-height:1.5;min-height:44px;color:var(--stw-ink)}.clue small{color:var(--stw-text-muted)}
 .tools{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
-.tools button{flex:1;min-height:44px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink);font-size:14px;font-weight:500;padding:8px 6px;white-space:nowrap}
+.tools button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink);font-size:14px;font-weight:500;padding:8px 6px;white-space:nowrap}
 .tools button.on{background:var(--stw-tab-active);border-color:var(--stw-tab-active);font-weight:600}
 .tools.top{margin:10px 0 12px}
 .wcard{display:flex;gap:12px;align-items:flex-start;background:var(--stw-correct-bg);border:1.5px solid var(--stw-correct-border);border-radius:var(--stw-radius-md);padding:13px;margin:12px 0;line-height:1.5;font-size:15px}
 .wcard .sound.sm{margin:0;flex:none}
 .wcard .en{font-size:18px}
 .wtitle{font-weight:600;color:var(--stw-ink);margin-bottom:2px}
+.wtitle .mk{color:var(--stw-sage-deep)}
+.wcard.miss{background:var(--stw-wrong-bg);border-color:var(--stw-wrong-border-color)}
+.wcard.miss .wtitle .mk{color:var(--stw-rose-deep)}
 .mean{color:var(--stw-text-muted);font-size:13.5px;margin-top:3px}
 .wcard .example{margin-top:6px;padding:9px 11px;font-size:14px;background:var(--stw-surface)}
 .win{background:var(--stw-correct-bg);border:1.5px solid var(--stw-correct-border);border-radius:var(--stw-radius-md);padding:11px;text-align:center;font-weight:600;margin:10px 0}
@@ -194,22 +197,25 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .chip.done::before{content:"✓";color:var(--stw-correct-mark);font-weight:600}
 
 /* hangman */
-.hm{display:flex;align-items:center;justify-content:center;gap:16px}
-.hm svg{stroke:var(--stw-ink);stroke-width:4;stroke-linecap:round;fill:none}
+.hm{display:flex;flex-direction:column;align-items:center;gap:10px}
+#hmSvg{stroke:var(--stw-ink);stroke-width:4;stroke-linecap:round;fill:none}   /* the gallows and the man (the hearts are icons of their own) */
 .hm .man{stroke:var(--stw-rose)}
-.lives{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;font-size:15px;max-width:120px;line-height:1.6}
-.lives .ic{color:var(--stw-ink)}
-.lives .lost{stroke-dasharray:2 3}
-.hword{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:12px 0}
-.hl{width:30px;height:40px;border-bottom:4px solid var(--stw-rose);display:grid;place-items:end center;font-family:var(--stw-font-display);font-size:26px;font-weight:600;direction:ltr;color:var(--stw-ink)}
-.hs{width:14px}
+.lives{display:flex;gap:8px;justify-content:center;color:var(--stw-ink)}
+.lives .life{display:flex}
+.lives .lost{color:var(--stw-ink-muted);stroke-dasharray:2 3}
+.hword{display:flex;flex-wrap:wrap;gap:7px 6px;justify-content:center;margin:12px 0}
+.hl{flex:1 1 20px;max-width:30px;min-width:0;height:40px;border-bottom:4px solid var(--stw-rose);display:grid;place-items:end center;font-family:var(--stw-font-display);font-size:26px;font-weight:600;direction:ltr;color:var(--stw-ink)}   /* the blanks shrink a little so a long word stays on one line */
+.hs{flex:none;width:14px}
 
-/* celebration: small shapes in rose, blush and sage (the text inside the spans, if any, is not shown) */
+/* celebration: small round and rounded-square shapes in rose, blush and sage (empty spans: nothing to read) */
 .cele{position:fixed;inset:0;pointer-events:none;z-index:50;display:grid;place-items:center}
 .cele .msg{background:var(--stw-surface);border:1px solid var(--stw-track);border-radius:var(--stw-radius-lg);padding:16px 22px;font-weight:600;font-size:18px;animation:pop .35s;max-width:80vw;text-align:center}
-.rain span{position:absolute;top:-30px;width:12px;height:12px;border-radius:50%;font-size:0;animation:fall 1.6s ease-in forwards;background:var(--stw-rose)}
-.rain span:nth-child(3n+2){background:var(--stw-blush);border-radius:4px}
-.rain span:nth-child(3n){background:var(--stw-sage)}
+.rain span{position:absolute;top:-30px;width:12px;height:12px;animation:fall 1.6s ease-in forwards}
+.rain .dot{border-radius:50%}
+.rain .sq{border-radius:3px}
+.rain .rose{background:var(--stw-rose)}
+.rain .blush{background:var(--stw-blush);border:1.5px solid var(--stw-wrong-border)}
+.rain .sage{background:var(--stw-sage)}
 @keyframes fall{to{transform:translateY(110vh) rotate(260deg)}}
 @keyframes pop{from{transform:scale(.6)}}
 @keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
@@ -268,33 +274,40 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .vbox .tools button.on{background:var(--stw-tab-active);border-color:var(--stw-tab-active)}
 .tip{font-size:12.5px;color:var(--stw-text-muted);line-height:1.5;margin:6px 0 10px}
 
-/* flashcards, edit box */
-.cdleft{text-align:center;color:var(--stw-text-muted);font-size:13px;margin-bottom:8px}
-.cdcard{background:var(--stw-cream);border-radius:var(--stw-radius-lg);padding:22px 16px;text-align:center;margin-bottom:12px;min-height:150px}
+/* flashcards: the card top is the quiz card top (chip, counter, bar), the word is big, the three answers use the wrong / default / correct styles */
+#cdBody{display:flex;flex-direction:column;gap:14px}
+#cdBody .next.top{margin:0}
+#cdBody .sub{margin:0}
+.qchip.win{background:var(--stw-chip);border:0;border-radius:var(--stw-radius-pill);padding:5px 12px;margin:0;font-weight:500}
+.cdcard{text-align:center;min-height:150px;cursor:pointer}
 .cdcard .word{margin:6px 0 4px;overflow-wrap:anywhere}
 .cdcard .word.he{direction:rtl;font-size:28px}
-.cdback{margin-top:14px;border-top:1.5px dashed var(--stw-border);padding-top:12px}
+.cdcard .sound{margin:12px auto 0}
+.cdback{margin-top:14px;border-top:1px solid var(--stw-track);padding-top:14px}
 .cdback .ans{font-size:24px;font-weight:600;overflow-wrap:anywhere}
 .cdback .mean{margin:8px 0;font-size:14px;color:var(--stw-text-muted)}
 .cdback .example{text-align:left;margin-top:8px;overflow-wrap:anywhere}
 .cdans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.cdans button{min-height:56px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-md);background:var(--stw-surface);color:var(--stw-ink);font-size:15px;font-weight:600;padding:14px 4px}
-.cdans .cdno{background:var(--stw-wrong-bg);border-color:var(--stw-wrong-border-color)}
-.cdans .cdmid{background:var(--stw-surface);border-color:var(--stw-border)}
-.cdans .cdok{background:var(--stw-correct-bg);border-color:var(--stw-correct-border)}
-.cdsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px}
+.cdans button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:56px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-md);background:var(--stw-surface);color:var(--stw-ink);font-size:15px;font-weight:600;padding:0 4px}
+.cdans .mk{font-size:18px;font-weight:400;line-height:1}
+.cdans .cdno{background:var(--stw-wrong-bg);border-color:var(--stw-wrong-border-color)}.cdans .cdno .mk{color:var(--stw-wrong-mark)}
+.cdans .cdmid{background:var(--stw-surface);border-color:var(--stw-border)}.cdans .cdmid .mk{color:var(--stw-ink-muted)}
+.cdans .cdok{background:var(--stw-correct-bg);border-color:var(--stw-correct-border)}.cdans .cdok .mk{color:var(--stw-correct-mark)}
+.cdsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .cdsum div{border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-md);padding:10px 4px;text-align:center;background:var(--stw-surface);color:var(--stw-ink)}
-.cdsum b{display:block;font-family:var(--stw-font-display);font-size:26px;font-weight:600}
+.cdsum b{display:block;font-family:var(--stw-font-display);font-size:26px;font-weight:600;line-height:1.2}
 .cdsum span{font-size:13px}
-.cdsum .ok{background:var(--stw-correct-bg);border-color:var(--stw-correct-border)}
-.cdsum .no{background:var(--stw-wrong-bg);border-color:var(--stw-wrong-border-color)}
-.cdcap{margin:4px 0 6px;text-align:start}
-.cdrep{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-.cdrep button{min-height:44px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);padding:10px 8px;font-size:14px;font-weight:500;background:var(--stw-surface);color:var(--stw-ink)}
-.cdrep button.primary{height:56px;border:0;border-radius:var(--stw-radius-md);background:var(--stw-button);color:var(--stw-on-button);font-size:17px;font-weight:600}
+.cdsum .mk{font-style:normal;margin-inline-end:4px}
+.cdsum .ok{background:var(--stw-correct-bg);border-color:var(--stw-correct-border)}.cdsum .ok .mk{color:var(--stw-correct-mark)}
+.cdsum .mid .mk{color:var(--stw-ink-muted)}
+.cdsum .no{background:var(--stw-wrong-bg);border-color:var(--stw-wrong-border-color)}.cdsum .no .mk{color:var(--stw-wrong-mark)}
+.cdcap{margin:0;text-align:start}
+.cdrep{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cdrep button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);padding:10px 8px;font-size:14px;font-weight:500;background:var(--stw-surface);color:var(--stw-ink)}
 .cdrep button:only-child,.cdrep #cdRepBoth{grid-column:1/-1}
-.cdmore{display:block;width:100%;height:56px;border:0;border-radius:var(--stw-radius-md);background:var(--stw-button);color:var(--stw-on-button);font-size:17px;font-weight:600;padding:0 16px}
+.cdmore{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:56px;border:0;border-radius:var(--stw-radius-md);background:var(--stw-button);color:var(--stw-on-button);font-size:17px;font-weight:600;padding:0 16px}
 .tools.top #cdDir,.tools.top #cdSent{font-size:13.5px;padding:8px 4px}
+/* edit box */
 .editbox{flex-basis:100%;display:flex;flex-direction:column;gap:6px;background:var(--stw-cream);border-radius:var(--stw-radius-md);padding:10px}
 .editbox label{font-size:12px;color:var(--stw-text-muted)}
 .editbox input,.editbox textarea{font-size:16px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);padding:8px;width:100%;background:var(--stw-surface);color:var(--stw-ink)}

@@ -32,7 +32,7 @@ const {openApp,check,done}=require("./helpers");
  // games
  await page.click("[data-tab=quiz]");
  const opts=await page.$$eval("#scopeSel option",o=>o.map(x=>x.textContent.trim()));
- check("games offer the group with its name and count",opts.some(o=>o.includes("🎯 מילים של השבוע (5)")),JSON.stringify(opts));
+ check("games offer the group with its name and count",opts.some(o=>o.includes("מילים של השבוע (5)")),JSON.stringify(opts));
  await page.selectOption("#scopeSel","group");
  const g=new Set(stored.words), seen=new Set();
  for(let i=0;i<20;i++){ seen.add(await page.$eval("#qgame [data-say]",e=>e.dataset.say)); await page.click(".answer"); await page.click("#next"); }

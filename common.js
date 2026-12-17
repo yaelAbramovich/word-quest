@@ -157,7 +157,7 @@ function getScope(g){
 }
 function groupWords(){ return group?words.filter(w=>group.words.includes(w.w)):[]; }
 // the flashcards' "all" also includes the words you removed (they keep being reviewed)
-// flashcards: the last answer for this word was "✗ לא ידעתי" (a miss stores d = l = that day; a correct answer always stores a later d)
+// flashcards: the last answer for this word was "לא ידעתי" (a miss stores d = l = that day; a correct answer always stores a later d)
 const cardMissed=w=>{ const c=S.cards[w.w]; return !!c&&c.d<=c.l; };
 function poolOf(scope,game){
  if(scope==="missed") return allWords.filter(cardMissed);
@@ -187,8 +187,8 @@ const HELP={};
 const escHtml=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function scopeLabel(s,game){
  const n=poolOf(s,game).length;
- if(s==="missed") return `❌ לא ידעתי (${n})`;
- if(s==="group") return `🎯 ${escHtml(group.name)} (${n})`;
+ if(s==="missed") return `לא ידעתי (${n})`;
+ if(s==="group") return `${escHtml(group.name)} (${n})`;
  if(s==="all"){
   const gone=game==="cards"?allWords.length-words.length:0;
   return `הכל (${n}${gone?`, מתוכן ${gone} שהוסרו`:""})`;
@@ -199,7 +199,7 @@ function scopeLabel(s,game){
 function gameBar(game){
  const sc=getScope(game);
  const pick=isShared()
-  ?`<div class="scopelock">🔗 בחירה משותפת: <b>${scopeLabel(sc,game)}</b><small>לשינוי: לשונית מילים</small></div>`
+  ?`<div class="scopelock">${wqIcon("link",20)} בחירה משותפת: <b>${scopeLabel(sc,game)}</b><small>לשינוי: לשונית מילים</small></div>`
   :`<select class="scopesel" id="scopeSel" aria-label="אילו מילים לשחק">${SCOPES.filter(s=>(s!=="group"||group)&&(s!=="missed"||game==="cards")).map(s=>`<option value="${s}"${s===sc?" selected":""}>${scopeLabel(s,game)}</option>`).join("")}</select>`;
  return `<div class="gbar">${pick}<button class="helpbtn" data-help="${game}" aria-label="הוראות" aria-haspopup="dialog">?</button></div><div id="gMsg"></div>`;
 }
@@ -260,7 +260,7 @@ function pickVoice(){
 }
 const getRate=()=>+store.get("wqRate",0.85)||0.85;
 function say(texts,notify){
- if(muted){ if(notify) toast("🔇 הקול כבוי — אפשר להדליק למעלה"); return; }
+ if(muted){ if(notify) toast("הקול כבוי — אפשר להדליק למעלה"); return; }
  if(!("speechSynthesis" in window)) return;
  try{
   speechSynthesis.cancel();
@@ -297,20 +297,20 @@ document.addEventListener("click",e=>{
  const b=e.target.closest("[data-say]"); if(b) speak(b.dataset.say,true);
 });
 
-// ---- edit the sentence you are looking at, right where you see it (a small ✏️ next to every sentence) ----
+// ---- edit the sentence you are looking at, right where you see it (a small pencil button next to every sentence) ----
 // opts.text: what to display instead of the sentence (the quiz hides the word); opts.blank: this display is not overwritten on save
 function exBlock(w,opts){
  const o=opts||{};
- const edit=`<button class="exedit" data-exedit="${w.w}" aria-label="עריכת המשפט" title="עריכת המשפט">✏️</button>`;
- const side=o.sound?`<div class="exside">${edit}<button class="exedit exsay" data-sw="${w.w}" aria-label="השמעה" title="השמעה">🔊</button></div>`:edit;
+ const edit=`<button class="exedit" data-exedit="${w.w}" aria-label="עריכת המשפט" title="עריכת המשפט">${wqIcon("pencil",22)}</button>`;
+ const side=o.sound?`<div class="exside">${edit}<button class="exedit exsay" data-sw="${w.w}" aria-label="השמעה" title="השמעה">${wqIcon("sound",22)}</button></div>`:edit;
  return `<div class="exwrap${o.sound?" exstack":""}"${w.ex?"":' style="display:none"'}><div class="example" data-exfor="${w.w}"${o.blank?" data-blank":""}>${o.text!==undefined?o.text:w.ex}</div>${side}</div>`;
 }
 function editSentence(w){
  document.querySelectorAll(".helpov").forEach(x=>x.remove());
  const d=document.createElement("div"); d.className="helpov";
- d.innerHTML=`<div class="helpsheet" role="dialog" aria-modal="true"><h3>✏️ עריכת המשפט</h3><div class="editbox">
+ d.innerHTML=`<div class="helpsheet" role="dialog" aria-modal="true"><h3>${wqIcon("pencil",22)}עריכת המשפט</h3><div class="editbox">
   <b dir="ltr">${w.w}</b><textarea id="exEdit" dir="ltr" rows="4" autocapitalize="none"></textarea>
-  <div class="tools"><button class="wide" id="exSave">💾 שמירה</button><button class="wide" id="exCancel">ביטול</button></div></div></div>`;
+  <div class="tools"><button class="wide" id="exSave">${wqIcon("save",20)}שמירה</button><button class="wide" id="exCancel">ביטול</button></div></div></div>`;
  document.body.appendChild(d);
  const ta=d.querySelector("#exEdit"); ta.value=w.ex; ta.focus();
  d.onclick=e=>{ if(e.target===d||e.target.closest("#exCancel")) d.remove(); };
@@ -328,16 +328,18 @@ function editSentence(w){
 // the card shown after a word is used: sound button + translation + meaning + example
 function wordCard(w,title,noKnown){
  return `<div class="wcard">
-  <button class="sound sm" data-sw="${w.w}" aria-label="השמעה">🔊</button>
+  <button class="sound sm" data-sw="${w.w}" aria-label="השמעה">${wqIcon("sound",22)}</button>
   <div>${title?`<div class="wtitle">${title}</div>`:""}
    <b class="en" dir="ltr">${w.w}</b> — ${w.he}
    ${noKnown?"":`<button class="known" data-known="${w.w}">✓ מכירה טוב — להסיר מהמשחקים</button>`}
    ${w.m?`<div class="mean">${w.m}</div>`:""}${w.ex||w.custom?exBlock(w):""}</div></div>`;
 }
 
+// the message in a small card, and a rain of 14 small shapes (round and rounded-square, in rose, blush and sage) that fall and are removed with the card
 function celebrate(msg){
  const d=document.createElement("div"); d.className="cele";
- d.innerHTML=`<div class="rain">${Array.from({length:14},(_,i)=>`<span style="left:${Math.random()*92}%;animation-delay:${(Math.random()*.5).toFixed(2)}s">${["🎉","⭐","✨","🎊"][i%4]}</span>`).join("")}</div><div class="msg">${msg}</div>`;
+ const shape=i=>`<span class="${["rose","blush","sage"][i%3]} ${i%2?"sq":"dot"}" style="left:${Math.random()*92}%;animation-delay:${(Math.random()*.5).toFixed(2)}s"></span>`;
+ d.innerHTML=`<div class="rain" aria-hidden="true">${Array.from({length:14},(_,i)=>shape(i)).join("")}</div><div class="msg">${msg}</div>`;
  document.body.appendChild(d); setTimeout(()=>d.remove(),2000);
 }
 
