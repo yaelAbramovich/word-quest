@@ -59,3 +59,11 @@
 ### Task 3: Lead review and deploy (the assistant)
 
 - [ ] The whole suite from a fresh log (every file, 0 FAIL); deliberate breaks on a copy (splash shown in a normal browser; splash blocks taps; the start tab ignored; a hex color in the CSS; the old version number); real-app screenshots of the splash frame and the flashcards; staged site identical to the repo; deploy hosting only (`npx --yes firebase-tools@15.36.0 deploy --only hosting --project slay-the-word --non-interactive`); live check; report to the user. Merge only on the user's word "merge it" (Step 5's branch first, then this one).
+
+---
+
+## Revision 2 (2026-12-18): "three beats" (the user found the splash too sudden and chose version B of a motion demo)
+
+- **Structure:** `<div id="splash" aria-hidden="true"><img class="sp-logo" src="brand/logo/wordmark.svg" alt=""><div class="sp-tag"><span class="sp-t1">Say it.</span><span class="sp-t2">Play it.</span><span class="sp-t3">Slay it.</span></div></div>`. (Not the single file with the sentence inside: the sentence is live text in the brand's own style, Rubik 500, "Say it. Play it." in `--stw-ink-muted`, "Slay it." in `--stw-rose-deep`.)
+- **Motion (2.9 s in all):** the cream is solid at once; the logo `stwRise` .7s (after .1s) fades in and rises 14px, scale .96 to 1; `.sp-t1` `stwBeat` .45s after .8s; `.sp-t2` `stwBeat` .45s after 1.1s; `.sp-t3` `stwPop` .5s after 1.4s (scale 1.18 to 1); the whole `#splash` `stwSplash` 2.9s: opacity 1 until 83%, then 0 at 100%. Reduced motion: no animation on the logo or the sentence (visible at once), the splash shows .8s.
+- **Fallback timer** in the head script: 3400 ms. **Version** `?v=65`.
