@@ -505,7 +505,7 @@ setTimeout(async()=>{ check("the whole brand-screens test finishes within 15 min
    const hearts=[...document.querySelectorAll("#hmLives svg")].map(s=>{ const sh=s.querySelector("path,circle,rect,line,polygon,ellipse"), a=getComputedStyle(s).strokeDasharray, b=sh?getComputedStyle(sh).strokeDasharray:"none"; return {dashed:(a&&a!=="none")||(b&&b!=="none"),dash:a+" / "+b,color:getComputedStyle(s).color}; });
    return {hit:o[0],miss:o[1],revealed:o[2],hearts}; }));
   // 4. quiz
-  await state("the quiz tab, before an answer",()=>tab("quiz"),async()=>({next:(await p.evaluate(()=>window.__bs.snap([document.getElementById("next")]))[0]),sound:await probeSound("#qgame .sound"),select:(await p.evaluate(()=>{ const s=document.getElementById("scopeSel"); return s?window.__bs.snap([s])[0]:null; })),bars:await probeBars(APP)}));
+  await state("the quiz tab, before an answer",()=>tab("quiz"),async()=>({next:(await p.evaluate(()=>window.__bs.snap([document.getElementById("next")])))[0],sound:await probeSound("#qgame .sound"),select:(await p.evaluate(()=>{ const s=document.getElementById("scopeSel"); return s?window.__bs.snap([s])[0]:null; })),bars:await probeBars(APP)}));
   await state("the quiz after a WRONG answer (the reference state: a wrong answer chosen, the correct one shown)",async()=>{
    if(!(await quizAnswer(false))) throw new Error("no wrong answer could be chosen");
    await p.waitForSelector("#qgame .answer.wrong"); await p.waitForSelector("#qgame .answer.correct"); await p.waitForSelector("#feedback.show");

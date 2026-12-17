@@ -456,6 +456,7 @@ setTimeout(async()=>{ check("the whole brand test finishes within 15 minutes (no
   // font weights: kit rule "Rubik 400 / 500 / 600": those three are used, nothing heavier
   const weightBad=[], weightsUsed=new Set();
   for(const d of declsOf(CSS)){
+   if(/^@font-face/i.test(d.prelude)) continue;   // an @font-face weight is the RANGE a font file covers (300 900), not a weight the app uses
    if(d.prop==="font-weight"){ const v=d.value.toLowerCase(); weightsUsed.add(v); if(!["400","500","600","normal","inherit","initial","unset"].includes(v)) weightBad.push(fmtDecl(d)); }
    if(d.prop==="font"){ const m=d.value.match(/(?:^|\s)(bold|bolder|lighter|[1-9]00)(?=\s)/i); if(m){ weightsUsed.add(m[1]); if(!["400","500","600"].includes(m[1])) weightBad.push(fmtDecl(d)); } }
   }
