@@ -208,3 +208,35 @@ The **kit's own 8 icons** (paths exactly as in `brand/screens/quiz-screen.html`,
 
 - [ ] Show the side-by-side quiz comparison and screenshots of the other screens in simple English, and name every choice made where the kit is silent (found-word colors, the pronunciation button, confetti, hearts for lives, Fredoka only for the big word).
 - [ ] To see it on the iPhone WITHOUT replacing the live version: a Firebase Hosting preview address (`firebase hosting:channel:deploy brand-look --expires 7d --project slay-the-word`, pinned CLI 15.36.0). That publishes a website, so it needs the user's explicit yes at that moment. Sign-in and the AI button will not work there (not an approved address). Putting it on the real address and merging into `main` happen only on the user's explicit word, one at a time. Merge order: Step 4 (`firebase-fill-in`) first, then this branch. The iPhone Home-Screen icon and name only change after deleting and re-adding the Home-Screen app, which can erase saved words: make a backup in the app first.
+
+### Task 9: Word search, one color per found word (the owner's decision, 2026-12-17)
+
+**Decision (owner, after seeing mockups):** every found word in the word search gets its own color. The owner chose the 7 pastel colors of the OLD app's word search (their picture of the live app: tossing green, kettle blue, fling pink, giddy yellow, graze lavender, abide aqua, howl lime). These are NOT kit colors. They are allowed for the word search ONLY ("bright colors only, if needed, for this game"). This replaces the earlier choice "all found words look alike" (Task 4 and the plan's palette notes); every other screen stays on the 14 kit colors.
+
+| word number (its place in the list) | token (in `:root`) | hex | old class |
+|---|---|---|---|
+| 0 | `--stw-ws-0` | `#C9F2D9` | f0 green |
+| 1 | `--stw-ws-1` | `#CFE3FF` | f1 blue |
+| 2 | `--stw-ws-2` | `#FFD9E6` | f2 pink |
+| 3 | `--stw-ws-3` | `#FFE9BD` | f3 yellow |
+| 4 | `--stw-ws-4` | `#E2D6FF` | f4 lavender |
+| 5 | `--stw-ws-5` | `#C9F0F2` | f5 aqua |
+| 6 | `--stw-ws-6` | `#E6F0B8` | f6 lime |
+
+**Rules:**
+- `style.css` `:root` gets ONE labeled group of these 7 tokens (comment: word search only, owner's choice, not part of the brand kit). Hex only inside `:root`, as everywhere.
+- A found cell: `background` = the token of its word, `border-color` the same token (flat look, no ring), text ink. The chip of a found word: the same background and border, ink text. The chip's ✓ mark stays `--stw-correct-mark` (sage-deep) if the contrast scan passes (a mark needs 3:1), else ink; report which.
+- Class names: found cells get `found w<N>`, found chips get `done w<N>` (N = 0..6, `% 7` for safety). The cell keeps the color of the word found LAST when two words share a letter.
+- The selection (`.sel`) and the wrong-guess (`.miss`) looks must still show on top of a found cell; the hint pulse is unchanged.
+- Colors are remembered per puzzle (`G.colors`, a new puzzle starts empty). Nothing else in the game logic changes.
+- The 7 hexes appear in NO other file and NO other CSS rule. The `.js` and `.html` scans stay strict (kit colors only). The token scope check: `--stw-ws-N` may be used only in rules whose selector is `.ws.found.wN` or `.chip.done.wN` (and the matching `::before`).
+- Version `?v=61` becomes `?v=62` on all 14 tags.
+
+**Steps (helper, tests first):**
+- [ ] **Step 1: tests first.** Update `tests/brand.test.js` (a narrow, explicit exception: the approved list for `style.css` is the kit's 14 plus exactly these 7 hexes, only as the `--stw-ws-0..6` tokens in `:root`; the "nothing but the kit's tokens" and "outside :root uses kit tokens" checks accept exactly those 7 names; new checks for the scope rule above; add self-checks that an 8th unlisted color or a ws token used in another rule is refused). Update `tests/brand-screens.test.js` (the word search section currently expects ONE found look: change it to the new rule). Add `tests/wordsearch-colors.test.js`: in the real app, find all 7 words by real drags; every word's cells and its chip have the computed background of its token (compare as rgb of the hexes above), the 7 are all different, ink text on each is at least 4.5:1, a shared letter has the later word's color, a new puzzle starts with no colors, a cell of a found word that is dragged over again still shows the selection. Run these: they must FAIL for the right reason (print which checks fail). Commit `Tests first: word search colors` plus the trailer.
+- [ ] **Step 2: implement** in `wordsearch.js` and `style.css` (and version 62 in `index.html`) so the tests pass. Commit `Word search: one color for each found word` plus the trailer.
+- [ ] **Step 3: gates.** The three test files above pass; then the WHOLE suite (`node tests/run.js`, in the background with a log, read the log itself) passes with 0 FAIL; `git status` clean; staged site check (`node scripts/stage-site.js` then compare with the repo) unchanged except version.
+
+### Task 10: Lead review of Task 9 (not a helper)
+
+- [ ] Git state, rerun the three files and the whole suite myself, mutation proof on a copy (one ws hex off by one digit, a ws token used in `.answer.correct`, an 8th color in `:root`, a ws hex written in `wordsearch.js`: all must be caught), screenshots of the REAL app with all 7 words found, compared with the owner's picture. Then show the user; deploy or preview only on their explicit yes.
