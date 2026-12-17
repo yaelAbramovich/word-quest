@@ -75,7 +75,8 @@ function checkStory(group, r) {
   const n = enN.reduce((p, q) => p + q, 0);                           // all English words
   const hw = heN.reduce((p, q) => p + q, 0);                          // all Hebrew words
 
-  add("Story is 80 to 130 words", n >= 80 && n <= 130, `${n} words`);
+  // the rulebook asks for 80 to 130 words; the check leaves room (70 to 140) because an AI cannot count words exactly
+  add("Story is 70 to 140 words", n >= 70 && n <= 140, `${n} words`);
 
   add("Has 6 to 25 sentences", wellFormed && S.length >= 6 && S.length <= 25,
     wellFormed ? `${S.length} sentences` : "the answer is not a list of sentences, each with an en text and a he text");
@@ -93,9 +94,10 @@ function checkStory(group, r) {
   add("Every English sentence is English only and not empty", S.length > 0 && !badEn.length,
     S.length ? (badEn.length ? `sentence ${badEn.join(", ")} is empty or has Hebrew letters` : "") : "no sentences");
 
-  const badHe = he.map((x, i) => (count(x, HEB) > 0 && count(x, LAT) === 0 ? null : i + 1)).filter(Boolean);
-  add("Every Hebrew sentence is Hebrew only and not empty", S.length > 0 && !badHe.length,
-    S.length ? (badHe.length ? `sentence ${badHe.join(", ")} is empty or has English letters` : "") : "no sentences");
+  // a Hebrew sentence needs Hebrew letters; a few English letters (a word the AI kept in English) are fine, up to 20% of the letters
+  const badHe = he.map((x, i) => (count(x, HEB) > 0 && count(x, LAT) * 5 <= count(x, HEB) + count(x, LAT) ? null : i + 1)).filter(Boolean);
+  add("Every Hebrew sentence is Hebrew and not empty", S.length > 0 && !badHe.length,
+    S.length ? (badHe.length ? `sentence ${badHe.join(", ")} is empty, or has too many English letters` : "") : "no sentences");
 
   const badPer = heN.map((h, i) => (h * 10 >= enN[i] * 3 && h <= enN[i] * 3 ? null : `sentence ${i + 1} has ${h} Hebrew words for ${enN[i]} English words`)).filter(Boolean);
   add("Each Hebrew sentence is about as long as its English sentence", S.length > 0 && !badPer.length,

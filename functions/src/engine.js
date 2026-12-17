@@ -78,7 +78,8 @@ async function askChecked(kind, input, deps) {
     cost += r.usage.cost;
     const chk = kind === "word" ? checkWord(input, r.data) : checkStory(input.words, r.data);
     if (chk.ok) return { data: r.data, cost };
-    failedNames.push(chk.failed.join("; "));
+    // for the log: the check names with their numbers; the detail of "missing: ..." is left out (it holds the person's words)
+    failedNames.push(chk.checks.filter((c) => !c.pass).map((c) => (c.detail && !/^missing:/.test(c.detail) ? `${c.name} (${c.detail})` : c.name)).join("; "));
     // what the AI is told: the check and its detail (for example "Uses every group word (missing: strike)")
     feedback = chk.checks.filter((c) => !c.pass).map((c) => (c.detail ? `${c.name} (${c.detail})` : c.name)).join("; ");
   }
