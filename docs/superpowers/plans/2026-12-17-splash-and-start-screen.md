@@ -31,7 +31,8 @@
 
 - `index.html`: first child of `<body>`: `<div id="splash" aria-hidden="true"><img src="brand/logo/wordmark-tagline.svg" alt=""></div>`; an inline `<script>` in `<head>` that adds the class `splash-on` to `<html>` when the splash is due, removes the class and the element when the animation ends (`animationend`), and also after 1500 ms as a fallback.
 - `style.css`: `#splash{display:none}`; `html.splash-on #splash{display:flex; position:fixed; inset:0; z-index:100000; background:var(--stw-cream); pointer-events:none; animation:stwSplash 1.3s ease both; ...}`; `@keyframes stwSplash` (opacity 0 to 1 by 23%, stays 1 until 77%, back to 0 at 100%); `@media (prefers-reduced-motion: reduce){ html.splash-on #splash{ animation:stwSplashStatic .8s steps(1,end) both } }` with `@keyframes stwSplashStatic` (opacity 1 until the end, then 0). The image is at most 320 px wide, centered, a little above the middle.
-- `common.js`: the `load` handler calls `showTab("cards")`.
+- `common.js`: the `load` handler calls `showTab("cards")`, EXCEPT when `sessionStorage.wqStartOnce` names a tab: it is used once and removed, and a name that is not a tab is ignored (inside try/catch: if `sessionStorage` is not available the app opens on `cards`).
+- `backup.js`: after a restore (the line that saves `wqTab` as `addwords`) and after a merge, also `try{ sessionStorage.setItem("wqStartOnce","addwords"); }catch(e){}` (inside its own try, so a failure there never fails the restore). Reason: after restoring a backup the app reloads and must show the Words tab, so the person sees what came back (found by the test helper; the existing backup tests pin it).
 
 ## File structure
 
@@ -39,7 +40,8 @@
 |---|---|
 | `index.html` | the `#splash` element, the inline script, `?v=64` (15 tags) |
 | `style.css` | the splash rules and the two keyframes (tokens only) |
-| `common.js` | start on `cards` |
+| `common.js` | start on `cards`, unless `wqStartOnce` asks for another tab (once) |
+| `backup.js` | after a restore or merge: also set `wqStartOnce` (2 places) |
 | `tests/start-screen.test.js` | create |
 | `tests/story.test.js` | the version check (L): `?v=63` becomes `?v=64` |
 | `tests/stage-site.test.js` | the list of files that must be staged gets `brand/logo/wordmark-tagline.svg` |
