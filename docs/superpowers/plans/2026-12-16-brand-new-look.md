@@ -1,5 +1,7 @@
 # Slay the Word brand: new look Implementation Plan
 
+> **SUPERSEDED IN PART (2026-12-17):** the palette, the approved color list, the `:root` variable names, the header and Tasks 3 to 5 of this plan are replaced by `2026-12-17-brand-v2-look.md` (brand kit v2). Tasks 1 and 2 below are done and stay.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Apply the "Slay the Word" brand kit (colors, fonts, logo, app icon, favicon, app name) to the whole app, without changing how any game works.
