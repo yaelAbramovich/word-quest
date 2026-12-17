@@ -216,6 +216,7 @@ const row=(w,acts,extra)=>{ const g=group&&group.words.includes(w.w); return `<l
  const groupSection=()=>{
   if(!hasGroup) return `<div class="grp empty"><button class="next" data-grpnew>${wqIcon("target",20)}בניית קבוצה</button><p class="tip">אפשר לבחור כמה מילים בלבד ללמוד עכשיו, לתת להן שם, ולשחק בהן בכל המשחקים.</p></div>`;
   const gw=groupWords().sort(alpha), n={strong:0,weak:0,new:0}; gw.forEach(w=>n[category(w)]++);
+  const story=window.wqStory?window.wqStory.groupHtml(gw.map(w=>w.w)):{button:"",form:""};   // the story button (first in the tool row) and, when open, its inline form (story.js)
   const done=w=>`<button type="button" class="wide" data-grpdone="${esc(w.w)}">✓ סיימתי ללמוד</button>`;
   return `<details class="grp card2" id="grpBox"${grpOpenAttr()}><summary>
    <div class="gtop"><b>${wqIcon("target",20)}${esc(group.name)}</b><span class="grpsum">${gw.length} מילים · ${n.strong} חזקות</span></div>
@@ -224,7 +225,7 @@ const row=(w,acts,extra)=>{ const g=group&&group.words.includes(w.w); return `<l
   </summary>
   ${n.strong===gw.length?`<div class="win"><span class="mk" aria-hidden="true">✓</span> כל המילים בקבוצה חזקות! אפשר לסיים ולבנות קבוצה חדשה.</div>`:""}
   <ul class="cl grpl">${gw.map(w=>row(w,done(w),(category(w)==="strong"?`<div class="st2"><span class="badge"><span class="mk" aria-hidden="true">✓</span> חזקה</span></div>`:"")+statLine(w)+exLine(w))).join("")}</ul>
-  <div class="tools"><button data-grpedit>${wqIcon("pencil",20)}עריכת הקבוצה</button><button data-grpend>סיום קבוצה</button></div></details>`;
+  <div class="tools">${story.button}<button data-grpedit>${wqIcon("pencil",20)}עריכת הקבוצה</button><button data-grpend>סיום קבוצה</button></div>${story.form}</details>`;
  };
  const exLine=w=>{
   const bits=[];
@@ -408,6 +409,7 @@ games.addwords={render(c){ rows=rows.filter(r=>!emptyRow(r));
   if(e.target.id==="shSel"){ store.set("wqScopeSharedValue",e.target.value); drawCustom(); return; }
  });
  $("awList").addEventListener("input",groupInput);
+ if(window.wqStory) window.wqStory.wireGroup($("awList"),()=>groupWords().sort(alpha).map(w=>w.w),drawCustom);   // the group's story button and form (clicks and the typed topic); the form keeps its state in story.js
  $("awList").addEventListener("input",e=>{ if(e.target.classList.contains("sin")) grow(e.target); });
  $("awList").addEventListener("keydown",sentKeys);
  $("awList").addEventListener("toggle",e=>{ if(e.target.id==="grpBox") setGrpOpen(e.target.open); },true);   // "toggle" does not bubble

@@ -57,17 +57,20 @@ function grade(kind){
  c.l=dn; S.cards[w.w]=c; save(); refreshMissedLabel();
  next();
 }
-function summary(){
+function summary(again){   // again: coming back from a story, so no second celebration
  const all=[...first.values()], by=k=>all.filter(x=>x.kind===k).map(x=>x.w), ok=by("ok"), mid=by("mid"), no=by("no");
  const missedSel=getScope("cards")==="missed", left=missedSel?pool().length:0;
- celebrate(no.length||mid.length?"סיימת את הסבב!":`ידעת את כולן! ${wqIcon("trophy",22)}`);
+ if(!again) celebrate(no.length||mid.length?"סיימת את הסבב!":`ידעת את כולן! ${wqIcon("trophy",22)}`);
  const pct=all.length?Math.round(ok.length/all.length*100):0;   // the bar shows the share of the round you knew
+ const missed=[...no,...mid].map(x=>x.w), story=missed.length&&window.wqStory&&wqStory.available()?wqStory.summaryHtml(missed):"";   // the story button (only for a signed-in-capable address): the words marked "no" first, then "almost"
  $("cdBody").innerHTML=`<div class="qtop"><span class="qchip win">סיימת סבב של ${all.length} מילים</span><span class="qcount">ידעת ${ok.length} מתוך ${all.length}</span></div>
  <div class="qprogress" role="progressbar" aria-label="כמה כרטיסים ידעת בסבב" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="width:${pct}%"></div></div>
  <div class="cdsum"><div class="ok"><b>${ok.length}</b><span><i class="mk" aria-hidden="true">✓</i>ידעתי</span></div><div class="mid"><b>${mid.length}</b><span><i class="mk" aria-hidden="true">≈</i>כמעט</span></div><div class="no"><b>${no.length}</b><span><i class="mk" aria-hidden="true">✕</i>לא ידעתי</span></div></div>
  ${missedSel?`<p class="sub">${left?`נשארו עוד ${left} כרטיסים ב״לא ידעתי״.`:"אין יותר כרטיסים ב״לא ידעתי״"}</p>`:""}
  ${no.length||mid.length?`<div class="sub cdcap">לתרגל שוב:</div><div class="cdrep">${no.length?`<button id="cdRepNo">${wqIcon("play",20)}לא ידעתי (${no.length})</button>`:""}${mid.length?`<button id="cdRepMid">${wqIcon("play",20)}כמעט ידעתי (${mid.length})</button>`:""}${no.length&&mid.length?`<button id="cdRepBoth">${wqIcon("play",20)}לא ידעתי + כמעט ידעתי (${no.length+mid.length})</button>`:""}</div>`:""}
+ ${story}
  <button class="cdmore" id="cdMore">${wqIcon("play",20)}סבב נוסף</button>`;
+ if(story) wqStory.wireSummary($("cdBody"),missed,()=>summary(true));
  if(no.length) $("cdRepNo").onclick=()=>begin(shuffle(no));
  if(mid.length) $("cdRepMid").onclick=()=>begin(shuffle(mid));
  if(no.length&&mid.length) $("cdRepBoth").onclick=()=>begin(shuffle([...no,...mid]));
@@ -82,7 +85,7 @@ function intro(){
  $("cdStart").onclick=start;
 }
 
-HELP.cards=`<h3>${wqIcon("cards",22)}כרטיסיות</h3><p>רואים מילה, מנסים להיזכר בתרגום, ואז לוחצים ״הצגת תשובה״ ומסמנים אם ידעתם. בסוף הסבב רואים סיכום, ואפשר לתרגל שוב את המילים שלא ידעתם.</p><p>״כמעט ידעתי״ — לטעות קטנה: המילה נשארת ברמה שלה, לא נחשבת ״לא ידעתי״ ולא חוזרת באותו סבב.</p><p>הכפתור ״${wqIcon("sound",20)}משפטים״ למעלה מכבה או מדליק את הקראת המשפט בכל כרטיס — כבוי מאפשר לעבור מהר.</p><p>בסוף הסבב רואים כמה מילים ידעת, כמעט ידעת ולא ידעת, ואפשר לתרגל שוב את אלה שלא ידעת.</p><p>הכפתור ״${wqIcon("refresh",20)}אנגלית ← עברית״ למעלה מחליף כיוון (אנגלית ← עברית או להפך).</p><p>למעלה בוחרים אילו מילים לתרגל: <b>הכל</b> (גם מילים שהסרתם), <b>לא ידעתי</b> (מילים שבפעם האחרונה סימנתם ״לא ידעתי״ — הן יוצאות מהרשימה כשתסמנו ״ידעתי״), <b>חדשות</b>, <b>חלשות</b>, <b>חזקות</b> והקבוצה שלי.</p>`;
+HELP.cards=`<h3>${wqIcon("cards",22)}כרטיסיות</h3><p>רואים מילה, מנסים להיזכר בתרגום, ואז לוחצים ״הצגת תשובה״ ומסמנים אם ידעתם. בסוף הסבב רואים סיכום, ואפשר לתרגל שוב את המילים שלא ידעתם.</p><p>״כמעט ידעתי״ — לטעות קטנה: המילה נשארת ברמה שלה, לא נחשבת ״לא ידעתי״ ולא חוזרת באותו סבב.</p><p>הכפתור ״${wqIcon("sound",20)}משפטים״ למעלה מכבה או מדליק את הקראת המשפט בכל כרטיס — כבוי מאפשר לעבור מהר.</p><p>בסוף הסבב רואים כמה מילים ידעת, כמעט ידעת ולא ידעת, ואפשר לתרגל שוב את אלה שלא ידעת.</p><p>בסוף הסבב, למי שמחובר, אפשר לכתוב סיפור קצר באנגלית מהמילים שלא ידעת, עם תרגום לעברית משפט אחרי משפט. בכל סיפור עד 6 מילים, ואפשר לכתוב עד 5 סיפורים ביום.</p><p>הכפתור ״${wqIcon("refresh",20)}אנגלית ← עברית״ למעלה מחליף כיוון (אנגלית ← עברית או להפך).</p><p>למעלה בוחרים אילו מילים לתרגל: <b>הכל</b> (גם מילים שהסרתם), <b>לא ידעתי</b> (מילים שבפעם האחרונה סימנתם ״לא ידעתי״ — הן יוצאות מהרשימה כשתסמנו ״ידעתי״), <b>חדשות</b>, <b>חלשות</b>, <b>חזקות</b> והקבוצה שלי.</p>`;
 games.cards={render(c){
  c.innerHTML=gameBar("cards")+`<div class="tools top"><button id="cdDir"></button><button id="cdSent"></button></div><div id="cdBody"></div>`;
  const mark=()=>$("cdDir").innerHTML=wqIcon("refresh",20)+(dir==="en"?"אנגלית ← עברית":"עברית ← אנגלית");
