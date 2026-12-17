@@ -13,8 +13,8 @@ const mk=(w,he,m,exs)=>({w,he,m,ex:exs[0]||"",exs,custom:1});
  const say=await li.locator(".togs .wc-say").boundingBox(), tg=await li.locator(".togs [data-extoggle]").boundingBox();
  check("the 🔊 button is in the same row as the toggles, next to them",Math.abs((say.y+say.height/2)-(tg.y+tg.height/2))<6&&(await li.locator(".wc-top .wc-say").count())===0&&Math.abs(say.x-tg.x)<200,JSON.stringify([say,tg]));
  check("the 🔊 button speaks the word",(await li.locator(".wc-say").getAttribute("data-say"))==="zzcard");
- const acts=await li.locator(".wc-acts button").evaluateAll(b=>b.map(x=>({t:x.textContent.trim(),k:["data-edit","data-hide","data-copy","data-delword"].find(a=>x.hasAttribute(a))})));
- check("the action bar has edit / known / copy / delete with text",JSON.stringify(acts.map(a=>a.k))===JSON.stringify(["data-edit","data-hide","data-copy","data-delword"])&&acts.every(a=>a.t.length>0),JSON.stringify(acts));
+ const acts=await li.locator(".wc-acts button").evaluateAll(b=>b.map(x=>({t:x.textContent.trim(),icon:!!x.querySelector("svg.ic"),aria:x.getAttribute("aria-label"),k:["data-edit","data-hide","data-copy","data-delword"].find(a=>x.hasAttribute(a))})));
+ check("the action bar has edit / known / copy / delete, each with a visible mark (icon, or the ✓) and an accessible name",JSON.stringify(acts.map(a=>a.k))===JSON.stringify(["data-edit","data-hide","data-copy","data-delword"])&&acts.every(a=>(a.t.length>0||a.icon)&&a.aria),JSON.stringify(acts));
  const act=await li.locator(".wc-acts").boundingBox(), top=await li.locator(".wc-top").boundingBox();
  check("the action bar is below the word line",act.y>top.y+top.height-1);
  // toggles

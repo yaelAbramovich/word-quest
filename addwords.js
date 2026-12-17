@@ -5,10 +5,11 @@ window.wqAddRows={rows:()=>rows,redraw:()=>drawRows()};   // for fillin.js (the 
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const customWords=()=>allWords.filter(w=>w.custom);
+const copyIcon=`<svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>`;   // like wqIcon: 20 px, stroke 1.8, round
 // ---- fields with a ✕ that empties them, and one row per sentence (used by the add form and the edit box) ----
 const clr=`<button type="button" class="xclr" data-clr aria-label="ניקוי" title="ניקוי">✕</button>`;
-// one sentence per row; the LAST row has a small ＋ at the left of the field (adds another sentence), the other rows a spacer of the same width
-const addBtn=attrs=>`<button type="button" class="addsent" data-addsent${attrs||""} aria-label="הוספת משפט" title="הוספת משפט">＋</button>`;
+// one sentence per row; the LAST row has a small plus icon button at the left of the field (adds another sentence), the other rows a spacer of the same width
+const addBtn=attrs=>`<button type="button" class="addsent" data-addsent${attrs||""} aria-label="הוספת משפט" title="הוספת משפט">${wqIcon("plus",20)}</button>`;
 const sentRow=(t,attrs,add)=>`<div class="srow"><div class="fld l"><textarea class="fi sin" rows="1" dir="ltr" autocapitalize="none" placeholder="משפט באנגלית"${attrs||""}>${esc(t)}</textarea>${clr}</div>${add!=null?addBtn(add):`<span class="addsp"></span>`}</div>`;
 const sentList=list=>{ const l=list&&list.length?list:[""]; return `<div class="slist">${l.map((t,i)=>sentRow(t,"",i===l.length-1?"":null)).join("")}</div>`; };
 const grow=t=>{ if(t.scrollHeight){ t.style.height="auto"; t.style.height=t.scrollHeight+"px"; } };   // a sentence field grows with its text (a hidden field has no height yet)
@@ -80,10 +81,10 @@ const BUILD_CATS=[["all","הכל"],["new","חדשות"],["weak","חלשות"],["
 const bMatch=w=>{ const q=builder.q.trim().toLowerCase(); return !q||(w.w+" "+w.he).toLowerCase().includes(q); };
 const leftWords=()=>words.filter(w=>!builder.picked.has(w.w)&&(builder.cat==="all"||category(w)===builder.cat)&&bMatch(w)).sort(alpha);
 const rightWords=()=>words.filter(w=>builder.picked.has(w.w)).sort(alpha);
-const bCard=(w,chosen)=>`<button type="button" class="gbw${chosen?" on":""}" data-w="${esc(w.w)}"><b dir="ltr">${esc(w.w)}</b><small>${esc(w.he)}</small>${chosen?"":`<span class="gbarr" aria-hidden="true">▶</span>`}</button>`;
+const bCard=(w,chosen)=>`<button type="button" class="gbw${chosen?" on":""}" data-w="${esc(w.w)}"><b dir="ltr">${esc(w.w)}</b><small>${esc(w.he)}</small>${chosen?"":`<span class="gbarr" aria-hidden="true">${wqIcon("play",20)}</span>`}</button>`;
 function builderSumHTML(){
  const n=builder.picked.size;
- return `<div class="sum${n<GROUP_MIN?" warn":""}" id="gbSum">${n<GROUP_MIN?`⚠️ נבחרו ${n} מילים. צריך לפחות ${GROUP_MIN} מילים בקבוצה.`:`✓ נבחרו ${n} מילים.`} <small>(מינימום ${GROUP_MIN}; אפשר לבחור כמה שרוצים)</small></div>`;
+ return `<div class="sum${n<GROUP_MIN?" warn":" ok"}" id="gbSum">${n<GROUP_MIN?`${wqIcon("alert",20)}נבחרו ${n} מילים. צריך לפחות ${GROUP_MIN} מילים בקבוצה.`:`<span class="mk" aria-hidden="true">✓</span> נבחרו ${n} מילים.`} <small>(מינימום ${GROUP_MIN}; אפשר לבחור כמה שרוצים)</small></div>`;
 }
 function updateBuilderCounts(){
  $("gbCntL").textContent=$("gbLeft").children.length;
@@ -129,17 +130,17 @@ function showUndo(msg,snap){
  undoTimer=setTimeout(dropUndo,4000);
 }
 function builderHTML(){
- return `<details class="grp building" id="grpBox"${grpOpenAttr()}><summary><b>🎯 ${group?"עריכת הקבוצה":"קבוצה חדשה"}</b></summary>
+ return `<details class="grp building" id="grpBox"${grpOpenAttr()}><summary><b>${wqIcon("target",20)}${group?"עריכת הקבוצה":"קבוצה חדשה"}</b></summary>
  <label class="lbl">שם הקבוצה (אפשר לכתוב חופשי)</label><input id="gbName" maxlength="30" placeholder="למשל: מילים של השבוע" value="${esc(builder.name)}">
- <label class="lbl">חיפוש (אנגלית או עברית)</label><input id="gbSearch" type="search" placeholder="🔎 חיפוש מילה…" value="${esc(builder.q)}" autocapitalize="none" autocorrect="off">
+ <label class="lbl">חיפוש (אנגלית או עברית)</label><div class="srch">${wqIcon("search",20)}<input id="gbSearch" type="search" placeholder="חיפוש מילה…" value="${esc(builder.q)}" autocapitalize="none" autocorrect="off" aria-label="חיפוש מילה"></div>
  <label class="lbl">אילו מילים להציג ברשימה משמאל?</label><select id="gbCat">${BUILD_CATS.map(([k,t])=>`<option value="${k}"${builder.cat===k?" selected":""}>${t}</option>`).join("")}</select>
  ${builderSumHTML()}
  <div class="gbquick"><button type="button" id="gbAll">הוספת הכל מהרשימה</button><button type="button" id="gbClear">ניקוי הבחירה</button></div>
  <div class="gbcols">
-  <div class="gbcol on"><h5><span>✓ נבחרו</span><span id="gbCntR">${rightWords().length}</span></h5><div class="gbbody" id="gbRight">${rightWords().map(w=>bCard(w,true)).join("")}</div></div>
+  <div class="gbcol on"><h5><span><span class="mk" aria-hidden="true">✓</span> נבחרו</span><span id="gbCntR">${rightWords().length}</span></h5><div class="gbbody" id="gbRight">${rightWords().map(w=>bCard(w,true)).join("")}</div></div>
   <div class="gbcol"><h5><span>לא נבחרו</span><span id="gbCntL">${leftWords().length}</span></h5><div class="gbbody" id="gbLeft">${leftWords().map(w=>bCard(w,false)).join("")}</div></div>
  </div>
- <div class="tools"><button class="wide" id="gbSave">💾 שמירת הקבוצה</button><button class="wide" id="gbCancel">ביטול</button></div></details>`;
+ <div class="tools"><button class="wide primary" id="gbSave">${wqIcon("save",20)}שמירת הקבוצה</button><button class="wide" id="gbCancel">ביטול</button></div></details>`;
 }
 function groupClick(e){
  const t=id=>e.target.closest(id);
@@ -191,12 +192,12 @@ function statLine(w){
   const left=WINDOW-t.n;
   label=`<div class="st2 ctr lbl"><span>תרגלת ${t.n} מתוך ${WINDOW}</span></div><div class="st2 ctr lbl"><span>עוד ${left===1?"תרגול אחד":left+" תרגולים"} ונדע כמה המילה חזקה</span></div>`;
  }else{
-  const col=t.pct>=80?"#1f9d62":t.pct>=50?"#e6a100":"#d64c57";
-  label=`<div class="st2 ctr lbl"><b style="color:${col}">${t.pct}%</b>${t.capped?`<span>(עד 90% — צריך הצלחות ב-${DAYS_FOR_100} ימים שונים)</span>`:""}${t.mastered?`<span class="rec">💡 אפשר להסיר</span>`:""}</div>`;
+  const lvl=t.pct>=80?"s":t.pct>=50?"k":"n";   // meter fill: sage = strong, rose = middle, rose-deep = low (colors live in style.css); the number itself is ink
+  label=`<div class="st2 ctr lbl"><span class="pm"><b>${t.pct}%</b><span class="pmeter" role="img" aria-label="${t.pct}%"><i class="${lvl}" style="width:${t.pct}%"></i></span></span>${t.capped?`<span>(עד 90% — צריך הצלחות ב-${DAYS_FOR_100} ימים שונים)</span>`:""}${t.mastered?`<span class="rec">${wqIcon("hint",20)}אפשר להסיר</span>`:""}</div>`;
  }
  const tt=S.totals[w.w]||{s:0,m:0,h:0};
  return `<div class="st2 ctr"><span class="dots" dir="ltr">${dots}</span></div>${label}
- <div class="st2 ctr tot"><span class="g">✓ הצלחות: ${tt.s}</span><span class="r">✗ טעויות: ${tt.m}</span><span class="y">💡 עזרות: ${tt.h}</span></div>`;
+ <div class="st2 ctr tot"><span class="g"><span class="mk" aria-hidden="true">✓</span> הצלחות: ${tt.s}</span><span class="r"><span class="mk" aria-hidden="true">✕</span> טעויות: ${tt.m}</span><span class="y">${wqIcon("hint",20)}עזרות: ${tt.h}</span></div>`;
 }
 function drawCustom(){
  const gone=allWords.filter(w=>hidden.has(w.w)).sort(alpha);
@@ -209,28 +210,27 @@ function drawCustom(){
   :[...words].sort(alpha);
  const withPct=words.map(wstat).filter(t=>t.pct!==null);
  const avg=withPct.length?Math.round(withPct.reduce((x,t)=>x+t.pct,0)/withPct.length):null;
-const removedBtns=w=>`<button data-restore="${esc(w.w)}" class="wide" aria-label="החזרה">↩ החזרה</button><button class="del" data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">🗑</button>`;
-const mainBtns=w=>`<button data-edit="${esc(w.w)}" aria-label="עריכת משמעות ומשפטים" title="עריכה">✏️</button><button class="ok" data-hide="${esc(w.w)}" aria-label="מכירה טוב" title="מכירה טוב">✓</button><button data-copy="${esc(w.w)}" aria-label="העתקת מילה" title="העתקה">📋</button><button class="del" data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">🗑</button>`;
+const removedBtns=w=>`<button data-restore="${esc(w.w)}" class="wide" aria-label="החזרה">${wqIcon("undo",20)}החזרה</button><button class="del" data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">${wqIcon("trash",20)}</button>`;
+const mainBtns=w=>`<button data-edit="${esc(w.w)}" aria-label="עריכת משמעות ומשפטים" title="עריכה">${wqIcon("pencil",20)}</button><button class="ok" data-hide="${esc(w.w)}" aria-label="מכירה טוב" title="מכירה טוב">✓</button><button data-copy="${esc(w.w)}" aria-label="העתקת מילה" title="העתקה">${copyIcon}</button><button class="del" data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">${wqIcon("trash",20)}</button>`;
 const row=(w,acts,extra)=>{ const g=group&&group.words.includes(w.w); return `<li class="wc${g?" ingrp":""}"><div class="wc-top"><b dir="ltr">${esc(w.w)}</b><span class="wc-he">${esc(w.he)}</span></div>${extra||""}<div class="wc-acts">${acts}</div></li>`; };
  const groupSection=()=>{
-  if(!hasGroup) return `<div class="grp empty"><button class="next" style="display:block;margin:0" data-grpnew>🎯 בניית קבוצה</button><p class="tip">אפשר לבחור כמה מילים בלבד ללמוד עכשיו, לתת להן שם, ולשחק בהן בכל המשחקים.</p></div>`;
+  if(!hasGroup) return `<div class="grp empty"><button class="next" data-grpnew>${wqIcon("target",20)}בניית קבוצה</button><p class="tip">אפשר לבחור כמה מילים בלבד ללמוד עכשיו, לתת להן שם, ולשחק בהן בכל המשחקים.</p></div>`;
   const gw=groupWords().sort(alpha), n={strong:0,weak:0,new:0}; gw.forEach(w=>n[category(w)]++);
   const done=w=>`<button type="button" class="wide" data-grpdone="${esc(w.w)}">✓ סיימתי ללמוד</button>`;
   return `<details class="grp card2" id="grpBox"${grpOpenAttr()}><summary>
-   <div class="gtop"><b>🎯 ${esc(group.name)}</b><span class="grpsum">${gw.length} מילים · ${n.strong} חזקות</span></div>
+   <div class="gtop"><b>${wqIcon("target",20)}${esc(group.name)}</b><span class="grpsum">${gw.length} מילים · ${n.strong} חזקות</span></div>
    <div class="gprog" role="img" aria-label="התקדמות הקבוצה"><i class="s" data-n="${n.strong}" style="flex:${n.strong} 1 0"></i><i class="k" data-n="${n.weak}" style="flex:${n.weak} 1 0"></i><i class="n" data-n="${n.new}" style="flex:${n.new} 1 0"></i></div>
    <div class="gleg"><span><b class="s"></b>חזקות ${n.strong}</span><span><b class="k"></b>חלשות ${n.weak}</span><span><b class="n"></b>חדשות ${n.new}</span></div>
   </summary>
-  ${n.strong===gw.length?`<div class="win">🎉 כל המילים בקבוצה חזקות! אפשר לסיים ולבנות קבוצה חדשה.</div>`:""}
-  <ul class="cl grpl">${gw.map(w=>row(w,done(w),(category(w)==="strong"?`<div class="st2"><span class="g">✓ חזקה</span></div>`:"")+statLine(w)+exLine(w))).join("")}</ul>
-  <div class="tools"><button data-grpedit>✏️ עריכת הקבוצה</button><button data-grpend>סיום קבוצה</button></div></details>`;
+  ${n.strong===gw.length?`<div class="win"><span class="mk" aria-hidden="true">✓</span> כל המילים בקבוצה חזקות! אפשר לסיים ולבנות קבוצה חדשה.</div>`:""}
+  <ul class="cl grpl">${gw.map(w=>row(w,done(w),(category(w)==="strong"?`<div class="st2"><span class="badge"><span class="mk" aria-hidden="true">✓</span> חזקה</span></div>`:"")+statLine(w)+exLine(w))).join("")}</ul>
+  <div class="tools"><button data-grpedit>${wqIcon("pencil",20)}עריכת הקבוצה</button><button data-grpend>סיום קבוצה</button></div></details>`;
  };
- const copyIcon=`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>`;
  const exLine=w=>{
   const bits=[];
-  if(w.exs.length) bits.push(`<button class="extoggle" data-extoggle="${esc(w.w)}" aria-expanded="${openEx.has(w.w)}">📝 משפטים (${w.exs.length}) ${openEx.has(w.w)?"▴":"▾"}</button>`);
-  if(w.m) bits.push(`<button class="extoggle" data-mtoggle="${esc(w.w)}" aria-expanded="${openM.has(w.w)}">💬 הסבר ${openM.has(w.w)?"▴":"▾"}</button>`);
-  bits.push(`<button class="extoggle wc-say" data-say="${esc(w.w)}" aria-label="השמעה" title="השמעה">🔊</button>`);   // next to the toggles, so the title line has room for the translation
+  if(w.exs.length) bits.push(`<button class="extoggle" data-extoggle="${esc(w.w)}" aria-expanded="${openEx.has(w.w)}">${wqIcon("file-text",20)}משפטים (${w.exs.length}) ${openEx.has(w.w)?"▴":"▾"}</button>`);
+  if(w.m) bits.push(`<button class="extoggle" data-mtoggle="${esc(w.w)}" aria-expanded="${openM.has(w.w)}">${wqIcon("message-square",20)}הסבר ${openM.has(w.w)?"▴":"▾"}</button>`);
+  bits.push(`<button class="extoggle wc-say" data-say="${esc(w.w)}" aria-label="השמעה" title="השמעה">${wqIcon("sound",20)}</button>`);   // next to the toggles, so the title line has room for the translation
   let h=`<div class="togs">${bits.join("")}</div>`+(!w.exs.length&&!w.m&&w.custom?`<div class="st2 ex-line"><span class="sent">אין עדיין משפט</span></div>`:"");
   if(w.m&&openM.has(w.w)) h+=`<div class="st2 ex-line mtxt"><span class="sent">${esc(w.m)}</span></div>`;
   if(openEx.has(w.w)) h+=w.exs.map(x=>`<div class="st2 ex-line"><span class="sent">${esc(x)}</span><button data-copy="${esc(x)}" aria-label="העתקת משפט">${copyIcon}</button></div>`).join("");
@@ -240,7 +240,7 @@ const row=(w,acts,extra)=>{ const g=group&&group.words.includes(w.w); return `<l
   <div class="wr"><div class="fld l"><input class="fi" id="edW" dir="ltr" value="${esc(w.w)}" placeholder="English" autocapitalize="none" autocomplete="off" spellcheck="false">${clr}</div><div class="fld"><input class="fi" id="edHe" value="${esc(w.he)}" placeholder="תרגום">${clr}</div></div>
   <label>הסבר מורחב (לא חובה)</label><div class="fld"><textarea class="fi" id="edM" rows="2" placeholder="הסבר מורחב (לא חובה)">${esc(w.m||"")}</textarea>${clr}</div>
   <label>משפטים באנגלית</label>${sentList(w.exs)}
-  <div class="tools"><button class="wide" data-edsave="${esc(w.w)}">💾 שמירה</button><button class="wide" data-edcancel>ביטול</button></div></div>`;
+  <div class="tools"><button class="wide primary" data-edsave="${esc(w.w)}">${wqIcon("save",20)}שמירה</button><button class="wide" data-edcancel>ביטול</button></div></div>`;
  const rec=words.filter(w=>wstat(w).mastered);
  const fb=(k,t,n)=>`<button data-filter="${k}" class="${filt===k?"on":""}">${t} (${n})</button>`;
  const sv0=store.get("wqScopeSharedValue","all"), shared=isShared();
@@ -251,8 +251,8 @@ const row=(w,acts,extra)=>{ const g=group&&group.words.includes(w.w); return `<l
  $("awList").innerHTML=`${builder?builderHTML():groupSection()}
  <h4>${filt==="removed"?`מילים שהוסרו (${gone.length})`:`המילים במשחקים (${words.length})`}</h4>
  <p class="sub">חדשה = עוד לא תורגלה. חלשה = תורגלה ועדיין אין אחוז, או שהאחוז מתחת ל-80%. חזקה = יש אחוז (אחרי ${WINDOW} ניסיונות) ו-80% ומעלה. האחוז נמדד רק בתשבץ ובחידון, ומופיע אחרי ${WINDOW} ניסיונות. הוא מבוסס על ${WINDOW} הניסיונות האחרונים. 100% = כל הניסיונות נכונים, עם הצלחות ב-${DAYS_FOR_100} ימים שונים. בפחות ימים — המקסימום 90%. רמז או "גלי מילה" נחשבים כאילו לא ידעת. מילים חדשות וחלשות יופיעו יותר. בנוסף, מתחת לכל מילה מוצגת הספירה הכוללת מאז ומעולם: הצלחות, טעויות וכמה פעמים נעזרת ברמז.</p>
- <div class="sum">${cnt.new} חדשות · ${cnt.weak} חלשות · ${cnt.strong} חזקות${avg===null?"":` · ממוצע ${avg}%`}${rec.length?` · 💡 ${rec.length} מומלצות להסרה`:""}</div>
- ${rec.length?`<div class="recl">המילים המומלצות להסרה: ${rec.map(w=>`<b dir="ltr">${esc(w.w)}</b>`).join(" · ")}</div><button class="next" style="display:block;margin:8px 0;background:var(--green)" data-removerec>💡 הסרת ${rec.length} המילים המומלצות להסרה</button>`:""}
+ <div class="sum">${cnt.new} חדשות · ${cnt.weak} חלשות · ${cnt.strong} חזקות${avg===null?"":` · ממוצע ${avg}%`}${rec.length?` · ${wqIcon("hint",20)}${rec.length} מומלצות להסרה`:""}</div>
+ ${rec.length?`<div class="recl">המילים המומלצות להסרה: ${rec.map(w=>`<b dir="ltr">${esc(w.w)}</b>`).join(" · ")}</div><button class="next recbtn" data-removerec>${wqIcon("hint",20)}הסרת ${rec.length} המילים המומלצות להסרה</button>`:""}
  ${sharedBox}
  <div class="tools sorts">${fb("all","הכל",cnt.all)}${fb("new","חדשות",cnt.new)}${fb("weak","חלשות",cnt.weak)}${fb("strong","חזקות",cnt.strong)}${fb("removed","מילים שהוסרו",gone.length)}</div>
  ${(filt==="removed"?gone.length:act.length)?"":`<p class="sub">${filt==="removed"?"אין מילים שהוסרו.":"אין מילים בקטגוריה הזו כרגע."}</p>`}
@@ -260,24 +260,29 @@ const row=(w,acts,extra)=>{ const g=group&&group.words.includes(w.w); return `<l
  growAll();
 }
 
+// the status line under the picture: a plain line, a success box (ok) or an error box (err); the state is always in the words too
+function setSt(text,kind){
+ const el=$("awSt"); el.className="st"+(kind?" "+kind:"");
+ if(kind==="ok") el.innerHTML=wqIcon("check",20)+"<span>"+esc(text)+"</span>"; else el.textContent=text;
+}
 async function onImage(file){
  if(!file) return;
  $("awPv").src=URL.createObjectURL(file); $("awPv").style.display="block";
- $("awSt").textContent="טוענת מנוע זיהוי טקסט (בפעם הראשונה זה לוקח כמה שניות)…";
+ setSt("טוענת מנוע זיהוי טקסט (בפעם הראשונה זה לוקח כמה שניות)…");
  try{
   await loadTesseract();
   const worker=await Tesseract.createWorker(["eng","heb"],1,{
-   logger:m=>{ if(m.status==="recognizing text") $("awSt").textContent=`קוראת את התמונה… ${Math.round(m.progress*100)}%`; }
+   logger:m=>{ if(m.status==="recognizing text") setSt(`קוראת את התמונה… ${Math.round(m.progress*100)}%`); }
   });
   const {data}=await worker.recognize(file);
   await worker.terminate();
   const found=parseText(data.text);
-  if(!found.length){ $("awSt").textContent="לא זיהיתי מילים. אפשר להוסיף ידנית למטה."; return; }
+  if(!found.length){ setSt("לא זיהיתי מילים. אפשר להוסיף ידנית למטה.","err"); return; }
   rows=rows.filter(r=>r.en||r.he).concat(found);
-  $("awSt").textContent=`זוהו ${found.length} שורות. בדקי ותקני לפני ההוספה — זיהוי עברית לא תמיד מדויק.`;
+  setSt(`זוהו ${found.length} שורות. בדקי ותקני לפני ההוספה — זיהוי עברית לא תמיד מדויק.`);
   drawRows();
  }catch(e){
-  $("awSt").textContent="לא הצלחתי לקרוא את התמונה (צריך חיבור לאינטרנט). אפשר להוסיף מילים ידנית.";
+  setSt("לא הצלחתי לקרוא את התמונה (צריך חיבור לאינטרנט). אפשר להוסיף מילים ידנית.","err");
  }
 }
 
@@ -293,8 +298,9 @@ function add(){
  }
  rows=keep; saveCustom(); applyHidden(); renderStats();
  drawRows(); drawCustom();
- $("awSt").textContent=added?`✅ נוספו ${added} מילים למשחקים!${skipped?` (${skipped} שורות דולגו: חסר תרגום, או שהמילה כבר קיימת)`:""}`:"לא נוספו מילים — צריך גם מילה באנגלית וגם תרגום בכל שורה.";
- if(added) celebrate(`נוספו ${added} מילים! 🎉`);
+ if(added) setSt(`נוספו ${added} מילים למשחקים!${skipped?` (${skipped} שורות דולגו: חסר תרגום, או שהמילה כבר קיימת)`:""}`,"ok");
+ else setSt("לא נוספו מילים — צריך גם מילה באנגלית וגם תרגום בכל שורה.","err");
+ if(added) celebrate(`נוספו ${added} מילים!`);
 }
 
 // ---- voice settings ----
@@ -308,27 +314,27 @@ function markRate(){ document.querySelectorAll("[data-rate]").forEach(b=>b.class
 
 games.addwords={render(c){ rows=rows.filter(r=>!emptyRow(r));
  c.innerHTML=`
- <details class="adder vbox"><summary>🗣️ קול והגייה</summary>
+ <details class="adder vbox"><summary>${wqIcon("sound",20)}קול והגייה</summary>
  <div class="st" id="vNow"></div>
  <select id="vSel" aria-label="בחירת קול"></select>
- <div class="tools" id="vRate"><button data-rate="0.7">🐢 איטי</button><button data-rate="0.85">רגיל</button><button data-rate="1">🐇 מהיר</button></div>
- <div class="tools"><button id="vTry">🔊 נסי את הקול</button></div>
+ <div class="tools" id="vRate"><button data-rate="0.7">איטי</button><button data-rate="0.85">רגיל</button><button data-rate="1">מהיר</button></div>
+ <div class="tools"><button id="vTry">${wqIcon("sound",20)}נסי את הקול</button></div>
  <p class="tip">לקול טבעי יותר באייפון: הגדרות ← נגישות ← תוכן מדובר ← קולות ← English, והורידי קול שכתוב לידו Enhanced או Premium (למשל Ava או Samantha). אחרי ההורדה הוא ייבחר אוטומטית, או שאפשר לבחור אותו כאן.</p>
  </details>
- <details class="adder"><summary>➕ הוספת מילים חדשות (מתמונה או ידנית)</summary>
+ <details class="adder"><summary>${wqIcon("plus",20)}הוספת מילים חדשות (מתמונה או ידנית)</summary>
  <p class="sub">העלי תמונה עם מילים (למשל צילום של רשימה), ואני אזהה את הטקסט. אפשר לתקן, ולהוסיף הסבר מורחב ומשפטים באנגלית בכל שורה (כל משפט בשדה נפרד, וכפתור ＋ משמאל לשדה המשפט מוסיף עוד שדה). התמונה נשארת במכשיר שלך.</p>
- <label class="up">📷 העלאת תמונה<input type="file" accept="image/*" id="awFile"></label>
+ <label class="up">${wqIcon("camera",20)}העלאת תמונה<input type="file" accept="image/*" id="awFile"></label>
  <img class="pv" id="awPv" alt="" style="display:none">
  <div class="st" id="awSt"></div>
  <div id="awRows"></div>
  <hr class="awsep">
- <div class="awbar"><button type="button" id="awRow">＋ הוספת מילה חדשה</button><button type="button" id="awSave" class="primary" disabled>💾 שמירה</button></div>
+ <div class="awbar"><button type="button" id="awRow">${wqIcon("plus",20)}הוספת מילה חדשה</button><button type="button" id="awSave" class="primary" disabled>${wqIcon("save",20)}שמירה</button></div>
  </details>
  <div id="awList"></div>
  ${backupBoxHtml()}
- <div class="resetbox"><h4>↩ חזרה לברירת מחדל</h4>
+ <div class="resetbox"><h4>${wqIcon("undo",20)}חזרה לברירת מחדל</h4>
   <p class="tip">מוחק את כל מה ששמרת במכשיר הזה (מילים שהוספת, עריכות, מילים שמחקת או הסרת, הקבוצה, ההתקדמות וההגדרות) ומחזיר את 10 מילות ברירת המחדל. אי אפשר לבטל.</p>
-  <button type="button" id="awDefault">↩ חזרה לברירת מחדל</button></div>`;
+  <button type="button" id="awDefault">${wqIcon("undo",20)}חזרה לברירת מחדל</button></div>`;
  fillVoices(); markRate(); wireBackupBox();
  $("awDefault").onclick=()=>{
   if(confirm("לחזור לברירת המחדל?\nזה ימחק הכל: מילים שהוספת, עריכות של משמעויות ומשפטים, מילים שמחקת או הסרת, הקבוצה, כל ההתקדמות וההגדרות (קול, מהירות, השתקה).\nיוצגו שוב רק 10 מילות ברירת המחדל. אי אפשר לבטל.")) resetToDefault();

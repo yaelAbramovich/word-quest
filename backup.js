@@ -142,8 +142,8 @@ function askRestore(text){
  d.innerHTML=`<div class="bkpanel" role="dialog" aria-modal="true" aria-labelledby="bkQ">
   <h3 id="bkQ">לשחזר את הגיבוי?</h3>
   <p class="bkin">בגיבוי: ${bkWords(s.added)} שהוספת, ${bkWords(s.edited)} שערכת, ${s.progress===0?"אין התקדמות":s.progress===1?"התקדמות במילה אחת":`התקדמות ב-${s.progress} מילים`}${s.group?`, הקבוצה "${escHtml(s.group)}"`:""}.${base}</p>
-  <div class="bkopt"><button type="button" id="bkAdd" class="primary"${plan.fresh.length?"":" disabled"}>➕ הוספה למילים הקיימות</button>${addInfo}</div>
-  <div class="bkopt"><button type="button" id="bkRep" class="danger">♻️ החלפת הכול</button>
+  <div class="bkopt"><button type="button" id="bkAdd" class="primary"${plan.fresh.length?"":" disabled"}>${wqIcon("plus",20)}הוספה למילים הקיימות</button>${addInfo}</div>
+  <div class="bkopt"><button type="button" id="bkRep" class="danger">${wqIcon("refresh",20)}החלפת הכול</button>
    <p>מתאים למעבר למכשיר או לכתובת חדשים. כל מה שנשמר במכשיר הזה יימחק ויוחלף בגיבוי: מילים, עריכות, הקבוצה, ההתקדמות וההגדרות. אי אפשר לבטל.</p></div>
   <button type="button" id="bkNo">ביטול</button></div>`;
  d.onclick=e=>{ if(e.target===d) closeSheet(); };
@@ -157,10 +157,10 @@ function askRestore(text){
 }
 
 function backupBoxHtml(){
- return `<div class="bkbox"><h4>💾 גיבוי והעברה למכשיר אחר</h4>
+ return `<div class="bkbox"><h4>${wqIcon("save",20)}גיבוי והעברה למכשיר אחר</h4>
   <p class="tip">שומר בקובץ אחד את כל מה שבמכשיר הזה: מילים שהוספת (עם תרגום, הסבר מורחב ומשפטים), עריכות, הקבוצה, ההתקדמות וההגדרות. אפשר לשחזר אותו במכשיר אחר או בכתובת חדשה של המשחק. בשחזור שואלים אם להוסיף למילים הקיימות או להחליף הכול.</p>
-  <div class="tools"><button type="button" id="bkSave">📤 שמירת גיבוי</button><button type="button" id="bkCopy">📋 העתקה כטקסט</button></div>
-  <div class="tools"><label class="bkfile">📥 שחזור מקובץ<input type="file" id="bkFile" accept=".json,application/json,text/plain"></label><button type="button" id="bkPasteBtn">📝 שחזור מטקסט</button></div>
+  <div class="tools"><button type="button" id="bkSave">${wqIcon("upload",20)}שמירת גיבוי</button><button type="button" id="bkCopy">${wqIcon("file-text",20)}העתקה כטקסט</button></div>
+  <div class="tools"><label class="bkfile">${wqIcon("download",20)}שחזור מקובץ<input type="file" id="bkFile" accept=".json,application/json,text/plain"></label><button type="button" id="bkPasteBtn">${wqIcon("file-text",20)}שחזור מטקסט</button></div>
   <div id="bkPaste" hidden><textarea id="bkText" rows="4" dir="ltr" aria-label="טקסט הגיבוי" placeholder="הדביקו כאן את הטקסט של הגיבוי"></textarea><button type="button" id="bkGo">שחזור</button></div>
  </div>`;
 }

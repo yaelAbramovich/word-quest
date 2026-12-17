@@ -13,8 +13,8 @@ const mk=(w,he,m,exs)=>({w,he,m,ex:exs[0]||"",exs,custom:1});
  check("the buttons are icons only (no words) and each has a tooltip and an accessible name",bar.every(b=>b.t.length<=2&&b.title&&b.aria),JSON.stringify(bar));
  check("all four buttons are on the same row",new Set(bar.map(b=>b.y)).size===1,JSON.stringify(bar));
  await p.click("[data-filter=removed]");
- const rem=await p.locator("#awMain > li").first().locator(".wc-acts button").evaluateAll(b=>b.map(x=>x.textContent.trim()));
- check("removed words: ↩ החזרה keeps its text, 🗑 is an icon, on one row",rem.length===2&&rem[0].includes("החזרה")&&rem[1]==="🗑",JSON.stringify(rem));
+ const rem=await p.locator("#awMain > li").first().locator(".wc-acts button").evaluateAll(b=>b.map(x=>({t:x.textContent.trim(),svg:!!x.querySelector("svg.ic"),aria:x.getAttribute("aria-label")})));
+ check("removed words: החזרה keeps its text, the trash is an icon-only button with a name, on one row",rem.length===2&&rem[0].t.includes("החזרה")&&rem[1].t===""&&rem[1].svg&&rem[1].aria==="מחיקה לצמיתות",JSON.stringify(rem));
  await p.click("[data-filter=all]");
  // 2. explanation is right-to-left, sentences stay left-to-right
  await li("zznine").locator("[data-mtoggle]").click(); await li("zznine").locator("[data-extoggle]").click();

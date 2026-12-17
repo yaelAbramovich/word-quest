@@ -1,14 +1,14 @@
 "use strict";
-// "Fill in a word": the ✨ button in each row of the "add new words" form.
+// "Fill in a word": the sparkles button in each row of the "add new words" form.
 // It asks the AI server (functions/, Tel Aviv) for the Hebrew translation, an explanation and 3 simple sentences, and puts them
 // into the EMPTY fields of the row. Nothing is saved until the person presses Save. Only on the Firebase addresses (the server only
 // accepts calls from there); everywhere else this file does nothing.
-// Needs: common.js ($, escHtml, toast), account.js (window.wqAccount), addwords.js (window.wqAddRows, which calls rowHtml and wire).
+// Needs: icons.js (wqIcon), common.js ($, escHtml, toast), account.js (window.wqAccount), addwords.js (window.wqAddRows, which calls rowHtml and wire).
 (function(){
  const SERVER="https://me-west1-slay-the-word.cloudfunctions.net/askAI";
  const T={
-  button:"✨ מילוי אוטומטי עם AI",
-  working:"⏳ התשובה בדרך… עוד רגע",
+  button:"מילוי אוטומטי עם AI",   // the sparkles icon is added in rowHtml
+  working:"התשובה בדרך… עוד רגע",   // ... and the hourglass icon
   reasonFill:"כדי למלא מילים עם AI צריך להתחבר. אחרי ההתחברות המילה תמולא אוטומטית.",
   reasonReport:"כדי לשלוח בקשה צריך להתחבר.",
   needSignIn:"כדי למלא עם AI צריך להתחבר. אפשר ללחוץ שוב אחרי ההתחברות.",
@@ -17,7 +17,7 @@
   byHand:"בינתיים אפשר למלא ידנית.",
   generic:"משהו השתבש. אפשר לנסות שוב.",
   fromDict:"✓ מולא מהמילון (חינם)",
-  report:"🚩 יש טעות?",
+  report:"יש טעות?",   // with the flag icon
   other:"משמעות נוספת:",
   dymNote:"עוד לא מולא כלום, כדי שלא יהיה כאן תרגום של מילה אחרת.",
   yes:"כן, לתקן ולמלא",
@@ -32,6 +32,8 @@
  };
  const fromAi=(u)=>u&&u.limit?`✓ מולא עם AI · נשארו ${Math.max(0,u.limit-u.used)} מתוך ${u.limit} מילים היום`:"✓ מולא עם AI";
  const dymQ=(s)=>`האם התכוונת ל־<bdi dir="ltr">${escHtml(s)}</bdi>?`;
+ // the leading ✓ of a status line is a text mark: it gets its own (sage-deep) color, the words stay as they are
+ const markText=(m)=>/^✓ /.test(m)?`<span class="mk" aria-hidden="true">✓</span> ${escHtml(m.slice(2))}`:escHtml(m);
  const on=()=>!!(window.wqAccount&&window.wqAccount.available());
  const rows=()=>(window.wqAddRows?window.wqAddRows.rows():[]);
 
@@ -75,8 +77,8 @@
  function rowHtml(i,r){
   if(!on()) return "";
   const a=r.ai||null, has=String(r.en||"").trim()!=="", busy=!!(a&&a.state==="working");
-  let h=`<div class="aibox" data-aibox="${i}"><button type="button" class="aibtn" data-ai="${i}"${has?"":" hidden"}${busy?` disabled aria-busy="true"`:""}>${busy?T.working:T.button}</button>`;
-  if(a&&a.state==="filled") h+=`<div class="acmsg ok aistat" role="status"><span>${escHtml(a.msg)}</span><button type="button" class="aireport" data-aireport="${i}">${T.report}</button></div>`;
+  let h=`<div class="aibox" data-aibox="${i}"><button type="button" class="aibtn" data-ai="${i}"${has?"":" hidden"}${busy?` disabled aria-busy="true"`:""}>${busy?wqIcon("hourglass",20)+T.working:wqIcon("sparkles",20)+T.button}</button>`;
+  if(a&&a.state==="filled") h+=`<div class="acmsg ok aistat" role="status"><span>${markText(a.msg)}</span><button type="button" class="aireport" data-aireport="${i}">${wqIcon("flag",20)}${T.report}</button></div>`;
   if(a&&a.state==="dym") h+=`<div class="aidym" role="alert"><div class="aidq">${dymQ(a.suggestion)}</div><div class="aidn">${T.dymNote}</div><div class="aidb"><button type="button" class="aiyes" data-aiyes="${i}">${T.yes}</button><button type="button" class="aino" data-aino="${i}">${T.no}</button></div></div>`;
   if(a&&a.state==="error") h+=`<p class="acmsg err" role="alert">${escHtml(a.msg)}</p>`;
   if(a&&a.state==="info") h+=`<p class="acmsg info" role="status">${escHtml(a.msg)}</p>`;

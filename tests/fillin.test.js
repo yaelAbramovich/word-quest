@@ -60,14 +60,14 @@ const press=async(p,w,i=0)=>{ await p.fill(sel(i,"en"),w); await p.click(btnSel(
   let b=await btn(p);
   check("on a Firebase address the row has the button, hidden while the English field is empty",b.has&&b.hidden===true,JSON.stringify(b));
   await p.fill(sel(0,"en"),"quiver"); b=await btn(p);
-  check("it shows as soon as an English word is typed, with its Hebrew label",b.hidden===false&&b.text==="✨ מילוי אוטומטי עם AI"&&b.disabled===false,JSON.stringify(b));
+  check("it shows as soon as an English word is typed, with its Hebrew label",b.hidden===false&&b.text==="מילוי אוטומטי עם AI"&&b.disabled===false,JSON.stringify(b));
   await p.fill(sel(0,"en"),""); b=await btn(p);
   check("... and hides again when the word is cleared",b.hidden===true);
   await p.fill(sel(0,"en"),"quiver");
   let release; ctl.gate=new Promise((r)=>{ release=r; });
   await p.click(btnSel(0)); await p.waitForFunction(()=>document.querySelector("#awRows .aibtn")&&document.querySelector("#awRows .aibtn").disabled,null,{timeout:6000});
   b=await btn(p);
-  check("while it works the button is locked and says the answer is on its way",b.disabled===true&&b.busy==="true"&&b.text==="⏳ התשובה בדרך… עוד רגע",JSON.stringify(b));
+  check("while it works the button is locked and says the answer is on its way",b.disabled===true&&b.busy==="true"&&b.text==="התשובה בדרך… עוד רגע",JSON.stringify(b));
   await p.evaluate(()=>{ const x=document.querySelector("#awRows .aibtn"); x.disabled=false; x.click(); x.disabled=true; });   // a second press while waiting
   await p.waitForTimeout(300);
   check("a second press while it works sends nothing more (one request)",ctl.calls.length===1,String(ctl.calls.length));
@@ -77,9 +77,9 @@ const press=async(p,w,i=0)=>{ await p.fill(sel(i,"en"),w); await p.click(btnSel(
   check("the empty fields are filled: translation, explanation and the 3 sentences; the English word is untouched",v.en==="quiver"&&v.he==="לרעוד"&&v.m==="לזוז קצת במהירות, בגלל פחד או קור."&&v.exs.length===3&&v.exs.every((s)=>s.includes("quiver")),JSON.stringify(v));
   const c=ctl.calls[0];
   check("the request goes to the Tel Aviv server, as a POST, with the person's sign-in proof, asking for this one word",c.url===SERVER&&c.method==="POST"&&c.auth==="Bearer tok-mom@example.com"&&JSON.stringify(c.body)==='{"data":{"job":"word","word":"quiver"}}',JSON.stringify(c));
-  check("the 'wrong answer' button appears next to the status",await p.evaluate(()=>!!document.querySelector("#awRows .aistat .aireport"))&&await text(p,"#awRows .aireport")==="🚩 יש טעות?");
+  check("the 'wrong answer' button appears next to the status",await p.evaluate(()=>!!document.querySelector("#awRows .aistat .aireport"))&&await text(p,"#awRows .aireport")==="יש טעות?");
   await p.fill(sel(0,"en"),"quivering");
-  check("typing a different word removes the old status (it no longer applies), and the button is back",await gone(p,"#awRows .aistat")&&(await btn(p)).hidden===false&&(await btn(p)).text==="✨ מילוי אוטומטי עם AI");
+  check("typing a different word removes the old status (it no longer applies), and the button is back",await gone(p,"#awRows .aistat")&&(await btn(p)).hidden===false&&(await btn(p)).text==="מילוי אוטומטי עם AI");
   check("no page errors (the button)",a.errors.length===0,a.errors.join("|")); await a.close();
  }
 

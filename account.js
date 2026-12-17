@@ -1,7 +1,7 @@
 "use strict";
 // Sign-in (Firebase Authentication, email + password). It exists only on the two Firebase addresses and the game never waits for it.
 // Firebase's own files come from the built-in /__/firebase/ addresses of the Firebase site, so no key or library is stored in this repo.
-// Needs common.js: $, escHtml, toast. The only global it adds is window.wqAccount.
+// Needs common.js: $, escHtml, toast, and icons.js: wqIcon. The only global it adds is window.wqAccount.
 (function(){
  const HOSTS=["slay-the-word.web.app","slay-the-word.firebaseapp.com"];
  const LIB="/__/firebase/13.4.0/";
@@ -127,8 +127,8 @@
    <ol class="acsteps"><li>לפתוח את המייל וללחוץ על הקישור.</li><li>לבחור סיסמה בדף שנפתח.</li><li>לחזור לאפליקציה ולהתחבר.</li></ol>
    <p class="bkin acnote">לא הגיע? כדאי לבדוק בתיקיית הספאם, ואפשר לשלוח שוב.</p>
    <button type="button" class="primary" id="acBack">חזרה להתחברות</button><button type="button" id="acAgain">שליחה שוב</button>`; }
-  if(view==="me"){ title="החשבון שלי"; body=`<div class="acwho"><span class="acav">👤</span><div><div class="bkin">מחוברים כ:</div><div class="acmail" dir="ltr">${escHtml(user&&user.email||"")}</div></div></div>
-   ${msg("ok","✓ ההתחברות פעילה. אפשר להשתמש בכפתורי ה-AI.")}
+  if(view==="me"){ title="החשבון שלי"; body=`<div class="acwho"><span class="acav" aria-hidden="true">${wqIcon("profile",22)}</span><div><div class="bkin">מחוברים כ:</div><div class="acmail" dir="ltr">${escHtml(user&&user.email||"")}</div></div></div>
+   ${msg("ok",`<span class="mk" aria-hidden="true">✓</span> ההתחברות פעילה. אפשר להשתמש בכפתורי ה-AI.`)}
    <p class="bkin acnote">ההתחברות נשארת גם אחרי סגירת האפליקציה. המילים והגיבויים שלך לא תלויים בה.</p>
    <button type="button" id="acOut">התנתקות</button>`; }
   sheet.dataset.view=view;
