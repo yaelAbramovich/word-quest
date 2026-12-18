@@ -140,4 +140,19 @@ passes("a Hebrew a little shorter than the English (0.75) is fine",G,build(Array
   check(`${what}: fails safely (no crash, not ok, and "${N.count}" is among the failed checks)`,!!x.r&&x.r.ok===false&&Array.isArray(x.r.failed)&&x.r.failed.every((n)=>typeof n==="string")&&x.r.failed.includes(N.count)&&Array.isArray(x.r.checks),names(x));
  }
 }
+
+// ---- phrases with a stand-in (round 4): "take something off" is written with a real thing in a story ----
+{
+ const {exactRe,looseRe,checkWord}=require("../functions/src/checks");
+ const P="take something off", Q="look for someone", R="lose one's temper";
+ check("a stand-in phrase matches a real thing in its place (loose): 'takes his hat off', 'taking the old red coat off'",looseRe(P).test("Tim takes his hat off today.")&&looseRe(P).test("She is taking the old red coat off.")&&looseRe(Q).test("He looks for his friend.")&&looseRe(R).test("Dad will lose his temper."),"");
+ check("... and in a sentence of the word job (exact): 'Please take your coat off.'",exactRe(P).test("Please take your coat off.")&&exactRe(P).test("take something off")&&exactRe(Q).test("Mia will look for her friend Sam.")&&exactRe(R).test("Never lose one's temper."),"");
+ check("... the other words keep their order and nothing is missing: 'take off the hat', 'take the hat' and 5 words in the middle do NOT match",!looseRe(P).test("Please take off the hat.")&&!looseRe(P).test("Take the hat.")&&!exactRe(P).test("take a very big red old hat off")&&!exactRe(Q).test("look for"),"");
+ check("a plain word is unchanged: 'strike' does not match 'struck', 'doze off' matches 'dozed off'",!looseRe("strike").test("He struck the ball.")&&looseRe("doze off").test("She dozed off.")&&exactRe("feeble").test("A feeble idea.")&&!exactRe("feeble").test("feebler"),"");
+ const G2=["take something off","feeble","quiver"], base=goodStory(G2);
+ passes("a story with 'takes his hat off' for 'take something off' passes the checks",G2,patch(base,1,{en:"Tom saw a boy who takes his hat off near the old tree."}));
+ fails("a story that never says the phrase fails 'Uses every group word'",G2,patch(base,1,{en:"Tom saw a boy who waves his hat near the old tree."}),N.uses);
+ const w=checkWord("take something off",{input_word:"take something off",misspelled:false,did_you_mean:"",translation_he:"להסיר",explanation_he:"להוריד בגד.",other_meaning_he:"",sentences:["Please take your coat off now.","I take my shoes off at home.","Tom will take his hat off soon."]});
+ check("a word answer whose sentences put a real thing in place of 'something' passes the word checks",w.ok===true,JSON.stringify(w.failed));
+}
 done();

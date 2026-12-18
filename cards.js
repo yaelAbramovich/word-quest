@@ -3,7 +3,7 @@
 // A "לא ידעתי" card is not shown again in the same round; its day/box are stored (S.cards) and mark the word as "missed".
 const GAPS=[0,1,2,4,7,14,30];
 const dayNum=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
-let dir=store.get("wqCardDir","en"), queue=[], total=0, cur=null, shown=false, retried=new Set(), first=new Map();   // retried: words missed in this visit (they do not climb when answered right soon after); first: word name -> {w, kind} of its first answer in this run
+let dir=store.get("wqCardDir","en"), queue=[], total=0, cur=null, shown=false, retried=new Set(), first=new Map(), grpMade=null;   // retried: words missed in this visit (they do not climb when answered right soon after); first: word name -> {w, kind} of its first answer in this run
 
 const pool=()=>poolFor("cards");
 let sentSound=store.get("wqCardSent","1")!=="0";   // read the example sentence aloud when a card is revealed (flashcards only)
@@ -14,7 +14,7 @@ function start(){ begin(shuffle(pool())); }
 function refreshMissedLabel(){
  const o=document.querySelector('#scopeSel option[value="missed"]'); if(o) o.textContent=scopeLabel("missed","cards");
 }
-function begin(list){ queue=list; total=list.length; first=new Map(); next(); }
+function begin(list){ queue=list; total=list.length; first=new Map(); grpMade=null; next(); }
 // one pass through the cards, then the summary right away (the words you missed can be practiced again from the summary)
 function next(){ cur=queue.shift(); cur?card():summary(); }
 function front(w){ return dir==="en"?`<div class="word${w.w.length>10?" long":""}" dir="ltr">${w.w}</div>`:`<div class="word he">${w.he}</div>`; }
@@ -56,20 +56,42 @@ function grade(kind){
  c.l=dn; S.cards[w.w]=c; save(); refreshMissedLabel();
  next();
 }
+// round 4: a group from the words of this round that were not known / almost known, to play with them in the games (the list at the top of every game has it).
+// The app keeps ONE group: with no group a new one is made (named by the day); with a group the new words are ADDED to it (nothing is replaced).
+const dayName=()=>{ const d=new Date(); return `לא ידעתי · ${d.getDate()}.${d.getMonth()+1}`; };
+function groupBlock(names){
+ if(grpMade) return `<div class="cdgrp" role="status"><p class="tip cdgrpok"><span class="mk" aria-hidden="true">✓</span> ${grpMade.added?`נוספו ${grpMade.n} מילים לקבוצה ״${escHtml(grpMade.name)}״`:`נוצרה קבוצה ״${escHtml(grpMade.name)}״ (${grpMade.n} מילים)`}. אפשר לבחור בה ברשימה שבראש כל משחק.</p></div>`;
+ const fresh=group?names.filter(n=>!group.words.includes(n)):names;
+ if(fresh.length<(group?1:GROUP_MIN)) return "";
+ return `<div class="cdgrp cdrep"><button type="button" id="cdGrp">${wqIcon("target",20)}${group?`הוספה לקבוצה ״${escHtml(group.name)}״ (${fresh.length} מילים)`:`יצירת קבוצה מ־${fresh.length} המילים`}</button></div>`;
+}
+// the group option appears in the list at the top of this game at once (that list was drawn before there was a group)
+function syncGroupOption(){
+ const s=document.getElementById("scopeSel"); if(!s||!group) return;
+ let o=s.querySelector('option[value="group"]'); if(!o){ o=document.createElement("option"); o.value="group"; s.appendChild(o); }
+ const d=document.createElement("div"); d.innerHTML=scopeLabel("group","cards"); o.textContent=d.textContent;
+}
+function makeGroup(names){
+ if(group){ const add=names.filter(n=>!group.words.includes(n)); group.words=[...group.words,...add]; saveGroup(); grpMade={name:group.name,n:add.length,added:true}; }
+ else { group={name:dayName().slice(0,30),words:names.slice()}; saveGroup(); grpMade={name:group.name,n:names.length,added:false}; }
+ syncGroupOption();
+}
 function summary(again){   // again: coming back from a story, so no second celebration
  const all=[...first.values()], by=k=>all.filter(x=>x.kind===k).map(x=>x.w), ok=by("ok"), mid=by("mid"), no=by("no");
  const missedSel=getScope("cards")==="missed", left=missedSel?pool().length:0;
  if(!again) celebrate(no.length||mid.length?"סיימת את הסבב!":`ידעת את כולן! ${wqIcon("trophy",22)}`);
  const pct=all.length?Math.round(ok.length/all.length*100):0;   // the bar shows the share of the round you knew
- const missed=[...no,...mid].map(x=>x.w), story=missed.length&&window.wqStory&&wqStory.available()?wqStory.summaryHtml(missed):"";   // the story button (only for a signed-in-capable address): the words marked "no" first, then "almost"
+ const missed=[...no,...mid].map(x=>x.w), grpNames=missed.filter(n=>words.some(x=>x.w===n)), story=missed.length&&window.wqStory&&wqStory.available()?wqStory.summaryHtml(missed):"";   // the story button (only for a signed-in-capable address): the words marked "no" first, then "almost"
  $("cdBody").innerHTML=`<div class="qtop cdtop"><span class="qchip win">סיימת את הסבב</span><span class="qcount">ידעת ${ok.length} מתוך ${all.length}</span></div>
  <div class="qprogress" role="progressbar" aria-label="ידיעה בסבב" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="width:${pct}%"></div></div>
  <div class="cdsum"><div class="ok"><b>${ok.length}</b><span><i class="mk" aria-hidden="true">✓</i>ידעתי</span></div><div class="mid"><b>${mid.length}</b><span><i class="mk" aria-hidden="true">≈</i>כמעט</span></div><div class="no"><b>${no.length}</b><span><i class="mk" aria-hidden="true">✕</i>לא ידעתי</span></div></div>
  ${missedSel?`<p class="sub">${left?`נשארו ${left} כרטיסים ב״לא ידעתי״`:"אין עוד כרטיסים ב״לא ידעתי״"}</p>`:""}
  ${no.length||mid.length?`<div class="sub cdcap">לתרגל שוב:</div><div class="cdrep">${no.length?`<button id="cdRepNo">${wqIcon("play",20)}לא ידעתי (${no.length})</button>`:""}${mid.length?`<button id="cdRepMid">${wqIcon("play",20)}כמעט ידעתי (${mid.length})</button>`:""}${no.length&&mid.length?`<button id="cdRepBoth">${wqIcon("play",20)}לא ידעתי + כמעט ידעתי (${no.length+mid.length})</button>`:""}</div>`:""}
  ${story}
+ ${groupBlock(grpNames)}
  <button class="cdmore" id="cdMore">${wqIcon("play",20)}סבב נוסף</button>`;
  if(story) wqStory.wireSummary($("cdBody"),missed,()=>summary(true));
+ if($("cdGrp")) $("cdGrp").onclick=()=>{ makeGroup(grpNames); summary(true); };
  if(no.length) $("cdRepNo").onclick=()=>begin(shuffle(no));
  if(mid.length) $("cdRepMid").onclick=()=>begin(shuffle(mid));
  if(no.length&&mid.length) $("cdRepBoth").onclick=()=>begin(shuffle([...no,...mid]));

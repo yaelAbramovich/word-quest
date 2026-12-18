@@ -40,11 +40,18 @@ function draw(){
  const miss=[...H.w.w.toUpperCase()].filter(ch=>/[A-Z]/.test(ch)&&!H.guessed.has(ch)).length;
  $("hmWord").className="hword"+(lost?" reveal":"");
  $("hmWord").style.setProperty("--step",`${Math.min(.14,1/Math.max(1,miss-1)).toFixed(3)}s`);   // a long word pops in faster, so the show stays short
- $("hmWord").innerHTML=[...H.w.w.toUpperCase()].map(ch=>{
+ const one=ch=>{
   if(!/[A-Z]/.test(ch)) return `<span class="hs"></span>`;
   const found=H.guessed.has(ch);
   return found||H.done?`<span class="hl${lost&&!found?" lost":""}"${lost&&!found?` style="--n:${n++}"`:""}>${ch}</span>`:`<span class="hl"></span>`;
- }).join("");
+ };
+ // round 4: a word of a phrase is NEVER cut ("take something off" = three words that move to the next line as wholes, never "someth" / "ing"). Each word is its own group (.hwd);
+ // the row wraps between the groups only, and the letters shrink (--wn = the letters of the longest word, style.css) so the longest word always fits on one line.
+ const wparts=[[]]; [...H.w.w.toUpperCase()].forEach(ch=>{ if(ch===" ") wparts.push([]); else wparts[wparts.length-1].push(ch); });
+ const words=wparts.filter(g=>g.length);
+ const longest=Math.max(1,...words.map(g=>g.length));
+ $("hmWord").style.setProperty("--wn",String(longest)); $("hmWord").style.setProperty("--wg",longest>11?"3px":"6px"); $("hmWord").style.setProperty("--wgr",longest>11?"4px":"8px");   // a very long word: the letters sit a little closer
+ $("hmWord").innerHTML=words.map(g=>`<span class="hwd">${g.map(one).join("")}</span>`).join("");
  // lives: 6 heart line icons; a kept life has a solid outline, a lost one a dotted outline (the .lost rule in style.css)
  $("hmLives").innerHTML=Array.from({length:MAX},(_,i)=>`<span class="life${i<MAX-H.wrong?"":" lost"}">${wqIcon("heart",20)}</span>`).join("");
  $("hmLives").setAttribute("aria-label",`נשארו ${MAX-H.wrong} חיים`);

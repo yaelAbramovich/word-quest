@@ -76,8 +76,8 @@ const occurrences=(g,L)=>{ const out=[]; for(let r=0;r<10;r++)for(let c=0;c<10;c
   const w2=names0[1], w4=names0[3];
   const ok=(await find(w2))&&(await find(w4));
   const J1=await info(), order=J1.chips.map(c=>(c.done?"*":"")+c.w);
-  const want=[...names0.filter((w,i)=>i!==1&&i!==3),w2,w4].map((w,i,a)=>(i>=a.length-2?"*":"")+w);
-  check("B1. a found word goes DOWN the list: the words not found yet keep their order on top, the found ones follow in the order they were found",ok&&J1.chips.length===names0.length&&J(order)===J(want),J([order,want]));
+  const want=[...names0.filter((w,i)=>i!==1&&i!==3),w4,w2].map((w,i,a)=>(i>=a.length-2?"*":"")+w);
+  check("B1. a found word goes DOWN the list: the words not found yet keep their order on top, the found ones follow, the NEWEST first (round 4)",ok&&J1.chips.length===names0.length&&J(order)===J(want),J([order,want]));
   const doneTop=J1.chips.findIndex(c=>c.done);
   check("B2. no found word sits above a word that is not found yet",doneTop>=0&&J1.chips.slice(doneTop).every(c=>c.done)&&J1.chips.slice(0,doneTop).every(c=>!c.done),J(J1.chips.map(c=>c.done)));
   // the colour of a found chip is the colour of its word's own number: the same as its letters on the board

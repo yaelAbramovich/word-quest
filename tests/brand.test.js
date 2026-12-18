@@ -252,15 +252,15 @@ function scanJs(src,ids){
 // Where may a --stw-ws-N token be USED? Only by the rule of its own number: ".ws.found.wN" (optionally followed by
 // ":not(.sel):not(.miss)", so the selection and the wrong-guess looks stay on top) or ".chip.done.wN" (optionally "::before").
 // Returns {bad:[text], uses:Set of "cell0".."cell6" / "chip0".."chip6"}. Inside :root only the seven definitions may name a ws token.
-const WS_CELL_RULE=/^\.ws\.found\.w([0-6])(?::not\(\.sel\):not\(\.miss\))?$/, WS_CHIP_RULE=/^\.chip\.done\.w([0-6])(?:::before)?$/;
+const WS_CELL_RULE=/^\.ws\.found\.w([0-6])(?::not\(\.sel\):not\(\.miss\))?$/, WS_CHIP_RULE=/^(?:\.chip\.done|\.wsfly)\.w([0-6])(?:::before)?$/;   // round 4: .wsfly.wN is the copy of a found word that pops out and flies to its chip: the same colour
 function wsTokenUses(css){
  const bad=[], uses=new Set();
  for(const d of declsOf(css)){
   const names=[...d.value.matchAll(/--stw-ws-[\w-]*/g)].map(m=>m[0]); if(!names.length) continue;
   if(d.prelude===":root"){ bad.push(`${fmtDecl(d)}  uses ${names.join(", ")} inside :root (a ws token is only defined there, with its hex)`); continue; }
   const sel=d.prelude.replace(/\s+/g," ").trim(), m=sel.match(WS_CELL_RULE)||sel.match(WS_CHIP_RULE);
-  if(!m){ bad.push(`${fmtDecl(d)}  uses ${names.join(", ")} but the rule is not .ws.found.wN or .chip.done.wN`); continue; }
-  for(const n of names){ if(n!=="--stw-ws-"+m[1]) bad.push(`${fmtDecl(d)}  uses ${n} but the rule is for number ${m[1]}`); else uses.add((WS_CELL_RULE.test(sel)?"cell":"chip")+m[1]); }
+  if(!m){ bad.push(`${fmtDecl(d)}  uses ${names.join(", ")} but the rule is not .ws.found.wN, .chip.done.wN or .wsfly.wN`); continue; }
+  for(const n of names){ if(n!=="--stw-ws-"+m[1]) bad.push(`${fmtDecl(d)}  uses ${n} but the rule is for number ${m[1]}`); else uses.add((WS_CELL_RULE.test(sel)?"cell":/^\.wsfly/.test(sel)?"fly":"chip")+m[1]); }
  }
  return {bad,uses};
 }
@@ -456,7 +456,7 @@ setTimeout(async()=>{ check("the whole brand test finishes within 15 minutes (no
   check("the 7 ws tokens are ONE labeled group in :root: a comment that says 'word search only' and 'not part of the brand kit', then the 7 tokens one after the other",!!label&&/word search only/i.test(label[1])&&/not part of the (brand )?kit/i.test(label[1])&&JSON.stringify(groupNames)===JSON.stringify(WS_COLORS.map(x=>x[0])),label?`the comment says "${label[1].trim()}", the declarations after it start with ${groupNames.join(", ")}`:"no comment before the ws tokens (or no ws tokens)");
   const wsUse=wsTokenUses(CSS);
   const wantUses=[...Array(7).keys()].flatMap(n=>["cell"+n,"chip"+n]), missingUses=wantUses.filter(u=>!wsUse.uses.has(u));
-  check("the ws tokens are used ONLY by the rules .ws.found.wN (optionally :not(.sel):not(.miss)) and .chip.done.wN (optionally ::before), each with its own number N (never in .answer.correct, .ws.sel, a :root role or a rule without the number)",wsUse.bad.length===0,wsUse.bad.join("\n   "));
+  check("the ws tokens are used ONLY by the rules .ws.found.wN (optionally :not(.sel):not(.miss)), .chip.done.wN (optionally ::before) and .wsfly.wN (the flying copy of a found word, round 4), each with its own number N (never in .answer.correct, .ws.sel, a :root role or a rule without the number)",wsUse.bad.length===0,wsUse.bad.join("\n   "));
   check("every ws token is used by its cell rule .ws.found.wN and by its chip rule .chip.done.wN (7 + 7 rules; nothing defined and left unused, no number missing)",missingUses.length===0,"missing: "+missingUses.join(", "));
   // every color property outside :root takes its color from a kit token, never from an old variable name
   const badVars=[];

@@ -106,8 +106,13 @@
  // ---- highlighting the person's words in the English sentences (also bent: quiver, quivered, quivering; whole words only) ----
  const escRe=(s)=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
  const SUF="(?:e|es|ed|d|s|er|ers|est|ing|ings|ly|y|ies|ied|ier|iest|ily|ying)?";
+ // a stand-in inside a phrase ("take something off", "look for someone"): a real thing or person takes its place in the story, so it matches 1 to 4 words (as functions/src/checks.js does)
+ const STANDIN=/^(?:something|someone|somebody|somewhere|sth|sb|one's|oneself)$/i;
+ const WILD="[A-Za-z][A-Za-z'’-]*(?:\\s+[A-Za-z][A-Za-z'’-]*){0,3}?";
  function wordPattern(w){
-  const parts=w.trim().toLowerCase().split(/\s+/), last=parts[parts.length-1], head=parts.slice(0,-1).map(escRe).join("\\s+");
+  const parts=w.trim().toLowerCase().split(/\s+/), last=parts[parts.length-1];
+  const head=parts.slice(0,-1).map((x)=>{ if(STANDIN.test(x)) return WILD; const s=x.match(/^(.{3,}?)(?:ed|ey|e|y)$/); return s?escRe(s[1])+"[A-Za-z]*":escRe(x); }).join("\\s+");   // every word of a phrase may bend (take -> takes), as the server check allows
+  if(STANDIN.test(last)) return (head?head+"\\s+":"")+WILD;
   const m=last.match(/^(.{3,}?)(?:ed|e|y)$/), stem=m?m[1]:last;   // the word without its ending, as functions/src/checks.js looseRe does
   const dbl=/[a-z]$/.test(stem)?"(?:"+escRe(stem.slice(-1))+")?":"";   // stop -> stopped
   return (head?head+"\\s+":"")+"(?:"+escRe(last)+"|"+escRe(stem)+dbl+SUF+")";

@@ -61,12 +61,19 @@ function paint(){
   el.className="ws"+(selSet.has(k)?" sel":"")+(G.miss.has(k)?" miss":"")+(G.foundCells.has(k)?" found w"+G.colors.get(k):"")+(G.hintCell===k?" hinted":"");
  });
 }
+const reduced=()=>{ try{ return matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){ return false; } };
 function drawList(){
- // round 3: a found word goes DOWN the list (after the words still to find, in the order they were found), because its chip is wider and hid the words not found yet.
- // The colour is still the one of the word's own number i (the same as its letters on the board).
- const order=G.placed.map((p,i)=>({p,i})).sort((a,b)=>(a.p.found?1:0)-(b.p.found?1:0)||(a.p.found?a.p.foundAt-b.p.foundAt:a.i-b.i));
- $("wsList").innerHTML=order.map(({p,i})=>`<span class="chip${p.found?" done w"+i%COLORS:""}" data-i="${i}" ${p.found?`data-sw="${p.w.w}"`:""}>${
-  p.found?`<button type="button" class="chipsnd" data-sw="${p.w.w}" aria-label="השמעה" title="השמעה">${wqIcon("sound",20)}</button><span class="chiptxt"><b dir="ltr">${p.w.w}</b> — ${p.w.he}</span>`:G.hard?p.w.he:`<span dir="ltr">${p.w.w}</span>`}</span>`).join("");
+ // round 3: a found word goes DOWN the list (after the words still to find); round 4: the newest found word is the first of the found ones (it lands there, see fly()).
+ // The colour is still the one of the word's own number i (the same as its letters on the board); data-i is that number (the list order is not it).
+ const all=G.placed.map((p,i)=>({p,i})), left=all.filter(x=>!x.p.found), got=all.filter(x=>x.p.found).sort((a,b)=>b.p.foundAt-a.p.foundAt);
+ const chip=({p,i})=>{
+  const found=p.found, landing=found&&G.landing&&G.landing.has(i);
+  // round 4: a word not found yet can be HEARD by pressing it (not in the challenge mode: the list is in Hebrew there, and the sound would give the answer away)
+  const say=!found&&!G.hard;
+  return `<span class="chip${found?" done w"+i%COLORS:""}${landing?" landing":""}" data-i="${i}"${found?` data-sw="${p.w.w}"`:say?` data-say="${p.w.w}" role="button" tabindex="0" aria-label="השמעה: ${p.w.w}"`:""}>${
+   found?`<button type="button" class="chipsnd" data-sw="${p.w.w}" aria-label="השמעה" title="השמעה">${wqIcon("sound",20)}</button><span class="chiptxt"><b dir="ltr">${p.w.w}</b> — ${p.w.he}</span>`:G.hard?p.w.he:`<span dir="ltr">${p.w.w}</span>`}</span>`;
+ };
+ $("wsList").innerHTML=left.map(chip).join("")+(left.length&&got.length?`<span class="chipbr" aria-hidden="true"></span>`:"")+got.map(chip).join("");
  $("wsHard").textContent=G.hard?"מצב אתגר: פעיל":"מצב רגיל";
  $("wsHard").classList.toggle("on",G.hard);   // the active challenge mode looks like an active tab (blush)
  $("wsNote").innerHTML=G.missed.length?`לא נכנסו הפעם: ${G.missed.map(w=>`<b dir="ltr">${w.w}</b>`).join(", ")}`:"";   // (the old "x of y words are shown" line is gone: round 1, item 7)
@@ -92,6 +99,34 @@ function line(a,b){
  return out;
 }
 
+// round 4: a found word POPS OUT over the board (the word, its translation, its colour), stays a moment, then shrinks and flies down to its place in the list.
+// The real chip is hidden (class landing) until the copy arrives, then it gives a small bump. With reduced motion nothing of this happens: the chip is simply there.
+function fly(p,i){
+ const g=G, chip=document.querySelector(`#wsList .chip[data-i="${i}"]`), board=$("wsBoard"); if(!chip||!board) return;
+ const el=document.createElement("div"); el.className="wsfly w"+i%COLORS; el.setAttribute("aria-hidden","true");
+ el.innerHTML=`<b dir="ltr">${escHtml(p.w.w)}</b><span>${escHtml(p.w.he)}</span>`;
+ document.body.appendChild(el);
+ let over=false;
+ const land=()=>{
+  if(over) return; over=true; el.remove();
+  if(g.landing) g.landing.delete(i);
+  const c=document.querySelector(`#wsList .chip[data-i="${i}"]`);
+  if(c&&g===G){ c.classList.remove("landing"); c.classList.add("landed"); }
+ };
+ const b=board.getBoundingClientRect(), r=el.getBoundingClientRect(), t=chip.getBoundingClientRect();
+ const sx=b.left+b.width/2, sy=b.top+b.height/2, dx=t.left+t.width/2-sx, dy=t.top+t.height/2-sy, s=Math.min(1,Math.max(.3,t.width/r.width));
+ el.style.left=(sx-r.width/2)+"px"; el.style.top=(sy-r.height/2)+"px";
+ try{
+  const a=el.animate([
+   {transform:"scale(.3)",opacity:0,offset:0,easing:"cubic-bezier(.2,1.6,.4,1)"},
+   {transform:"scale(1)",opacity:1,offset:.22},
+   {transform:"scale(1)",opacity:1,offset:.6,easing:"ease-in-out"},
+   {transform:`translate(${dx}px,${dy}px) scale(${s})`,opacity:1,offset:1}],{duration:1700,fill:"forwards"});
+  a.onfinish=land; a.oncancel=land;
+ }catch(e){ land(); return; }
+ setTimeout(land,3200);   // never leave a chip hidden
+}
+
 // the selection may overshoot by a letter or two: accept any unfound word contained in it (longest first)
 function finish(){
  const fwd=sel.map(([r,c])=>G.grid[r][c]).join(""), rev=[...fwd].reverse().join("");
@@ -105,8 +140,10 @@ function finish(){
  }
  if(hit){
   const {p,cells}=hit;
-  p.found=true; p.foundAt=G.nFound=(G.nFound||0)+1;   // the order of finding: the list puts the found words after the ones still to find
-  const n=G.placed.indexOf(p)%COLORS;   // the word's own color: its place in the list (the chip gets the same one); a shared letter keeps the color of the word found last
+  p.found=true; p.foundAt=G.nFound=(G.nFound||0)+1;   // the order of finding: the list puts the found words after the ones still to find, the newest first
+  const idx=G.placed.indexOf(p), animate=!reduced()&&!!document.body.animate;
+  if(animate) (G.landing||(G.landing=new Set())).add(idx);   // its chip stays hidden until the copy that pops out lands on it
+  const n=idx%COLORS;   // the word's own color: its place in the list (the chip gets the same one); a shared letter keeps the color of the word found last
   cells.forEach(([r,c])=>{ G.foundCells.add(r+","+c); G.colors.set(r+","+c,n); });
   good(p.w); speakWithSentence(p.w);
   $("wsInfo").innerHTML=wordCard(p.w,"",true);   // the word, its meaning and sentence; no "found!" title any more (round 1, item 7)
@@ -116,6 +153,7 @@ function finish(){
    $("wsBoard").insertAdjacentHTML("beforeend",`<div class="wswin" role="status">מצאת את כל המילים!</div>`);
   }
   sel=[]; drawList(); paint();
+  if(animate) fly(p,idx);
  } else {
   if(sel.length>1){ // wrong: flash red
    const keys=sel.map(x=>x.join()); keys.forEach(k=>G.miss.add(k));
@@ -153,6 +191,7 @@ function bind(grid){
 function newGame(){
  const n=fitWords().length;
  if(!gateGame(n>=3?"":`צריך לפחות 3 מילים (3–10 אותיות). בבחירה הזו יש ${n}.`)) return;
+ document.querySelectorAll(".wsfly").forEach(x=>x.remove());
  G=generate(); sel=[]; dragging=false; moved=false; anchor=null;
  $("wsInfo").innerHTML=""; $("wsBoard").querySelectorAll(".wswin").forEach(x=>x.remove()); buildGrid(); drawList(); paint();
 }
@@ -176,7 +215,9 @@ games.wordsearch={render(c){
  <div class="chips" id="wsList"></div>
  <div class="gnote" id="wsNote"></div>
  <div id="wsInfo"></div></div>`;
+ document.querySelectorAll(".wsfly").forEach(x=>x.remove());
  bind($("wsGrid"));
+ $("wsList").addEventListener("keydown",e=>{ const c=e.target.closest&&e.target.closest(".chip[data-say]"); if(c&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); speak(c.dataset.say,true); } });
  $("wsNew").onclick=newGame; $("wsHint").onclick=hint;
  $("wsHard").onclick=()=>{store.set("wqHard",store.get("wqHard","0")==="1"?"0":"1"); newGame()};
  newGame();

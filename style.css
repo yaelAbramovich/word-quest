@@ -235,7 +235,25 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .chip.done.w4{background:var(--stw-ws-4);border-color:var(--stw-ws-4)}
 .chip.done.w5{background:var(--stw-ws-5);border-color:var(--stw-ws-5)}
 .chip.done.w6{background:var(--stw-ws-6);border-color:var(--stw-ws-6)}
-.chip.done{padding-inline:38px}   /* the same room on both sides (the voice button on the left, the ✓ on the right), so the word stays centered and uses the whole line between them */
+.chipbr{flex-basis:100%;height:0;margin:0;padding:0}   /* round 4: a line break between the words still to find and the found ones */
+.chip.landing{visibility:hidden}   /* its copy is still on its way (style.css .wsfly) */
+.chip.landed{animation:chipLand .35s ease-out}
+@keyframes chipLand{0%{transform:scale(.9)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+.chip[data-say]{cursor:pointer}   /* a word not found yet: press it to hear it */
+.chip[data-say]:focus-visible{outline:2px solid var(--stw-rose-deep);outline-offset:2px}
+/* a found word pops out over the board: the word, its translation, its colour; then it flies to its chip (wordsearch.js fly()) */
+.wsfly{position:fixed;z-index:60;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;max-width:min(86vw,360px);padding:12px 26px;border:1.5px solid transparent;border-radius:var(--stw-radius-lg);color:var(--stw-ink);text-align:center;will-change:transform}
+.wsfly b{font-size:24px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.wsfly span{font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.wsfly.w0{background:var(--stw-ws-0);border-color:var(--stw-ws-0)}
+.wsfly.w1{background:var(--stw-ws-1);border-color:var(--stw-ws-1)}
+.wsfly.w2{background:var(--stw-ws-2);border-color:var(--stw-ws-2)}
+.wsfly.w3{background:var(--stw-ws-3);border-color:var(--stw-ws-3)}
+.wsfly.w4{background:var(--stw-ws-4);border-color:var(--stw-ws-4)}
+.wsfly.w5{background:var(--stw-ws-5);border-color:var(--stw-ws-5)}
+.wsfly.w6{background:var(--stw-ws-6);border-color:var(--stw-ws-6)}
+@media (prefers-reduced-motion:reduce){.wsfly{display:none}}
+.chip.done{padding-inline:36px}   /* round 4: a little narrower, so two found words can share a row more often */   /* the same room on both sides (the voice button on the left, the ✓ on the right), so the word stays centered and uses the whole line between them */
 .chip.done::before{content:"✓";position:absolute;right:13px;top:50%;transform:translateY(-50%);line-height:1;color:var(--stw-correct-mark);font-weight:600}
 .chipsnd{position:absolute;left:6px;top:6px;display:flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:var(--stw-radius-pill);background:transparent;color:var(--stw-ink)}   /* the voice button: the top-left corner of the chip, out of the text line */
 .tools.top #wsHard,.tools.top #wsNew{height:40px;min-height:40px;font-size:13.5px;padding:0 8px}   /* the two text buttons: one slim row, 40 px */
@@ -247,8 +265,10 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .lives{display:flex;gap:8px;justify-content:center;color:var(--stw-ink)}
 .lives .life{display:flex}
 .lives .lost{color:var(--stw-ink-muted);stroke-dasharray:2 3}
-.hword{display:flex;flex-wrap:wrap;gap:7px 6px;justify-content:center;margin:12px 0}
-.hl{flex:1 1 20px;max-width:30px;min-width:0;height:40px;border-bottom:4px solid var(--stw-rose);display:grid;place-items:end center;font-family:var(--stw-font-display);font-size:26px;font-weight:600;direction:ltr;color:var(--stw-ink)}   /* the blanks shrink a little so a long word stays on one line */
+.hword{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:center;margin:12px 0;--lw:30px;container-type:inline-size}   /* round 4: the groups of letters (.hwd, one per word) wrap, the letters never do */
+.hwd{display:flex;flex-wrap:nowrap;gap:var(--wg,6px);flex:none}
+.hl{flex:none;width:var(--lw);height:40px;border-bottom:4px solid var(--stw-rose);display:grid;place-items:end center;font-family:var(--stw-font-display);font-size:min(26px,calc(var(--lw)*.9));font-weight:600;direction:ltr;color:var(--stw-ink)}   /* the blanks shrink when the longest word is long (--wn letters), so a word always fits on ONE line */
+@supports (width:1cqw){.hword{--lw:min(30px,calc((100cqw - (var(--wn,1) - 1)*var(--wg,6px))/var(--wn,1)))}}
 .hs{flex:none;width:14px}
 /* the translation line with the voice button on its left (RTL: the line first, the button after it) */
 .hmrow{display:flex;align-items:center;gap:8px;margin:12px 0 10px}
@@ -288,8 +308,10 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 @keyframes hmRope{0%,6%{transform:rotate(0)}18%{transform:rotate(16deg)}32%{transform:rotate(-12deg)}48%{transform:rotate(8deg)}64%{transform:rotate(-5deg)}80%,100%{transform:rotate(0)}}
 @keyframes hmCush{0%{transform:scale(0)}12%{transform:scale(0)}22%{transform:scale(1.1)}28%,39%{transform:scale(1)}44%{transform:scale(1.1,.76)}56%{transform:scale(.97,1.05)}64%{transform:scale(1.06,.86)}74%,100%{transform:scale(1)}}
 @keyframes hmDizzy{0%{opacity:0;transform:rotate(0) scale(.4)}10%{opacity:1;transform:rotate(60deg) scale(1)}84%{opacity:1}100%{opacity:0;transform:rotate(540deg) scale(1)}}
-.hword.reveal{background:var(--stw-blush-soft);border-radius:var(--stw-radius-lg);padding:22px 10px 18px;gap:10px 8px;margin:14px 0;animation:hmBack .6s ease-out .9s both}
-.hword.reveal .hl{flex:1 1 30px;max-width:44px;height:56px;border-bottom-width:5px;font-size:40px}
+.hword.reveal{background:var(--stw-blush-soft);border-radius:var(--stw-radius-lg);padding:22px 10px 18px;gap:12px 22px;margin:14px 0;--lw:44px;animation:hmBack .6s ease-out .9s both}
+.hword.reveal .hwd{gap:var(--wgr,8px)}
+@supports (width:1cqw){.hword.reveal{--lw:min(44px,calc((100cqw - (var(--wn,1) - 1)*var(--wgr,8px))/var(--wn,1)))}}
+.hword.reveal .hl{height:56px;border-bottom-width:5px;font-size:min(40px,calc(var(--lw)*.9))}
 .next.hmnext{margin-top:12px}   /* round 2: air between the top bar and "למילה הבאה" (the plain .next.top rule used to win with margin 0) */
 .hword.reveal .hl.lost{color:var(--stw-rose-deep);animation:hmLetter .4s cubic-bezier(.3,1.5,.5,1) calc(1.45s + var(--n,0)*var(--step,.14s)) both}
 @keyframes hmBack{from{background-color:transparent}}
@@ -456,6 +478,9 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .cdrep{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cdrep button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);padding:10px 8px;font-size:14px;font-weight:500;background:var(--stw-surface);color:var(--stw-ink)}
 .cdrep button:only-child,.cdrep #cdRepBoth{grid-column:1/-1}
+.cdgrp{margin-top:12px}   /* round 4: the group made from the words of the round */
+.cdgrp.cdrep{grid-template-columns:1fr}
+.cdgrp .cdgrpok{margin:0}
 .cdmore{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:56px;border:0;border-radius:var(--stw-radius-md);background:var(--stw-button);color:var(--stw-on-button);font-size:17px;font-weight:600;padding:0 16px}
 .tools:has(#cdDir):has(+ #cdBody .story){display:none}   /* round 2: the direction button means nothing inside a story, so the row is gone while a story is open (it comes back with the summary) */
 .tools.top #cdDir{height:40px;min-height:40px;font-size:13.5px;padding:0 8px}   /* the direction button: one slim row, 40 px */

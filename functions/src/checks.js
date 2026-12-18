@@ -10,12 +10,16 @@ const heWords = (s) => String(s || "").match(/[֐-׿][֐-׿'"׳״-]*/g) || [];
 const count = (s, re) => (String(s || "").match(re) || []).length;
 const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// A phrase may hold a stand-in ("take something off", "look for someone", "lose one's temper"): in a story or a sentence a real thing or person takes its place
+// ("takes her hat off"). The stand-in matches 1 to 4 words, the other words keep their order. (Before this, such a phrase could never be found and the story always failed.)
+const STANDIN = /^(?:something|someone|somebody|somewhere|sth|sb|one's|oneself)$/i;
+const WILD = "[A-Za-z][A-Za-z'’-]*(?:\\s+[A-Za-z][A-Za-z'’-]*){0,3}?";
 // the exact word (or phrase), as a whole word
-const exactRe = (w) => new RegExp("\\b" + w.trim().split(/\s+/).map(escRe).join("\\s+") + "\\b", "i");
+const exactRe = (w) => new RegExp("\\b" + w.trim().split(/\s+/).map((x) => (STANDIN.test(x) ? WILD : escRe(x))).join("\\s+") + "\\b", "i");
 // the word with a changed ending (quiver -> quivered, quivering; curtsey -> curtsied). Used for the story, which is allowed to bend the word.
 // EVERY word of a phrase may change (doze off -> dozed off, dozing off). The stem keeps at least 3 letters (key stays key: it is not keen).
 const stemOf = (w) => { const m = w.match(/^(.{3,}?)(?:ed|ey|e|y)$/i); return m ? m[1] : w; };
-const looseRe = (w) => new RegExp("\\b" + w.trim().split(/\s+/).map((x) => escRe(stemOf(x)) + "\\w*").join("\\s+"), "i");
+const looseRe = (w) => new RegExp("\\b" + w.trim().split(/\s+/).map((x) => (STANDIN.test(x) ? WILD : escRe(stemOf(x)) + "\\w*")).join("\\s+"), "i");
 
 const finish = (checks) => {
   const failed = checks.filter((c) => !c.pass).map((c) => c.name);
