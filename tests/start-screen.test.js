@@ -174,7 +174,7 @@ check(`d. ${who}: the logo rises in softly (animation stwRise, 0.7s, after 0.1s)
  try{
   const html=fs.readFileSync(path.join(ROOT,"index.html"),"utf8");
   const vers=[...html.matchAll(/(?:src|href)="[^"]+\?v=(\d+)"/g)].map(m=>m[1]);
-  check("j. index.html carries ?v=65 on all 15 files (the stylesheet and 14 scripts), and no other number",vers.length===15&&vers.every(v=>v==="65"),vers.join());
+  check("j. index.html carries ?v=66 on all 15 files (the stylesheet and 14 scripts), and no other number",vers.length===15&&vers.every(v=>v==="66"),vers.join());
   const scripts=[...html.matchAll(/<script src="([^"?]+)/g)].map(m=>m[1]);
   check("j. no new script file: still the same 14 scripts, none of them a splash file",scripts.length===14&&!scripts.some(s=>/splash/i.test(s)),scripts.join());
   const head=(html.match(/<head>([\s\S]*?)<\/head>/)||[,""])[1];
