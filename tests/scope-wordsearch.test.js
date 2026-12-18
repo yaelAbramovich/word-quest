@@ -9,11 +9,11 @@ const {openApp,check,done}=require("./helpers");
  const left=await page.$$eval("#wsNote b",e=>e.map(x=>x.textContent.trim()));
  const union=new Set([...shown,...left]);
  check("word search = exactly the 7 weak words (shown + listed as not fitting)",union.size===7&&weak.every(w=>union.has(w))&&shown.length+left.length===7,JSON.stringify({shown,left}));
- // bigger pool than capacity: subset note
+ // bigger pool than capacity: still exactly 7 words are played (round 1, item 7: the line "מוצגות x מתוך y מילים" is gone, so it is not shown any more)
  await page.evaluate(()=>{ store.set("wqScopeSharedValue","all"); });
  await page.click("[data-tab=crossword]"); await page.click("[data-tab=wordsearch]");
- const note=await page.textContent("#wsNote");
- check("bigger pool shows 'X מתוך N'",/מוצגות 7 מתוך \d+ מילים/.test(note),note);
+ const chipsN=(await page.$$("#wsList .chip")).length, note=await page.textContent("#wsNote"), whole=await page.evaluate(()=>document.body.textContent.includes("מוצגות"));
+ check("bigger pool: 7 words are played and the line 'מוצגות X מתוך N מילים' is not shown anywhere",chipsN===7&&!whole&&!/מוצגות|מתוך/.test(note),JSON.stringify([chipsN,whole,note]));
  // too few words
  await page.evaluate(n=>{ store.set("wqScopeSharedValue","group"); group={name:"g",words:n.slice(0,2)}; saveGroup(); },weak);
  await page.click("[data-tab=crossword]"); await page.click("[data-tab=wordsearch]");

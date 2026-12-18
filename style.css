@@ -3,6 +3,8 @@
 @font-face{font-family:"Rubik";font-style:normal;font-weight:300 900;font-display:swap;src:url("brand/fonts/rubik-hebrew.woff2") format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
 @font-face{font-family:"Rubik";font-style:normal;font-weight:300 900;font-display:swap;src:url("brand/fonts/rubik-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Fredoka";font-style:normal;font-weight:300 700;font-display:swap;src:url("brand/fonts/fredoka-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* WqJ: the same Fredoka file, but ONLY for the letter J (U+004A). The word-search letters list it first (font-family:WqJ,Rubik,...), so the J gets Fredoka's clear round hook and every other letter stays Rubik. */
+@font-face{font-family:"WqJ";font-style:normal;font-weight:300 700;font-display:swap;src:url("brand/fonts/fredoka-latin.woff2") format("woff2");unicode-range:U+004A}
 :root{
   /* Core palette */
   --stw-cream: #FBF6F0;      /* page background */
@@ -183,7 +185,7 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 /* keyboard (hangman) */
 .kb{margin:10px 0 4px;-webkit-user-select:none;user-select:none}
 .kr{display:flex;gap:4px;justify-content:center;margin-bottom:6px}
-.key{flex:1;max-width:40px;height:46px;border:1.5px solid var(--stw-border);border-radius:10px;background:var(--stw-surface);color:var(--stw-ink);font-size:17px;font-weight:600;padding:0}
+.key{flex:1;max-width:40px;height:46px;font-family:"WqJ",var(--stw-font-body);border:1.5px solid var(--stw-border);border-radius:10px;background:var(--stw-surface);color:var(--stw-ink);font-size:17px;font-weight:600;padding:0}
 .key.wide{max-width:60px;flex:1.5}
 .key:active{background:var(--stw-tab-active)}
 .key:disabled{color:var(--stw-ink)}
@@ -207,8 +209,11 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .lists li.cur{background:var(--stw-blush-soft);border-color:var(--stw-blush)}
 
 /* word search */
-.wsgrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;max-width:400px;margin:0 auto;touch-action:none;-webkit-user-select:none;user-select:none;direction:ltr}
-.ws{aspect-ratio:1;display:grid;place-items:center;background:var(--stw-cream);border:1.5px solid transparent;border-radius:8px;font-weight:600;font-size:clamp(14px,4.4vw,19px);color:var(--stw-ink)}
+.wsboard{position:relative;max-width:400px;margin:0 auto}   /* the grid and the finish banner that sits on it */
+.wsgrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;touch-action:none;-webkit-user-select:none;user-select:none;direction:ltr}
+.ws{aspect-ratio:1;display:grid;place-items:center;background:var(--stw-cream);border:1.5px solid transparent;border-radius:8px;font-family:"WqJ",var(--stw-font-body);font-weight:600;font-size:clamp(14px,4.4vw,19px);color:var(--stw-ink)}
+/* word search, all words found: "מצאת את כל המילים!" is a soft banner centered on the grid (a band, the letters stay readable around it); a new puzzle removes it */
+.wswin{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;max-width:92%;padding:8px 18px;background:var(--stw-correct-bg);border:1.5px solid var(--stw-correct-border);border-radius:var(--stw-radius-lg);color:var(--stw-ink);font-size:18px;font-weight:600;text-align:center;pointer-events:none;animation:pop .35s}
 /* a found word has the color of its number (flat: fill = border, ink letter). The :not() keeps the selection and the wrong-guess looks on top of it */
 .ws.found.w0:not(.sel):not(.miss){background:var(--stw-ws-0);border-color:var(--stw-ws-0)}
 .ws.found.w1:not(.sel):not(.miss){background:var(--stw-ws-1);border-color:var(--stw-ws-1)}
@@ -221,7 +226,7 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .ws.hinted{animation:pulse .7s infinite alternate}
 .ws.miss{background:var(--stw-wrong-bg);border-color:var(--stw-wrong-border-color);animation:shake .3s}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 4px}
-.chip{display:inline-flex;align-items:center;gap:6px;background:var(--stw-surface);border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-pill);padding:6px 12px;font-size:14px;font-weight:500;color:var(--stw-ink)}
+.chip{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;background:var(--stw-surface);border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-pill);padding:6px 12px;font-size:14px;font-weight:500;text-align:center;color:var(--stw-ink)}
 .chip.done.w0{background:var(--stw-ws-0);border-color:var(--stw-ws-0)}
 .chip.done.w1{background:var(--stw-ws-1);border-color:var(--stw-ws-1)}
 .chip.done.w2{background:var(--stw-ws-2);border-color:var(--stw-ws-2)}
@@ -229,7 +234,10 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .chip.done.w4{background:var(--stw-ws-4);border-color:var(--stw-ws-4)}
 .chip.done.w5{background:var(--stw-ws-5);border-color:var(--stw-ws-5)}
 .chip.done.w6{background:var(--stw-ws-6);border-color:var(--stw-ws-6)}
-.chip.done::before{content:"✓";color:var(--stw-correct-mark);font-weight:600}
+.chip.done{padding-inline:38px}   /* the same room on both sides (the voice button on the left, the ✓ on the right), so the word stays centered and uses the whole line between them */
+.chip.done::before{content:"✓";position:absolute;right:13px;top:50%;transform:translateY(-50%);line-height:1;color:var(--stw-correct-mark);font-weight:600}
+.chipsnd{position:absolute;left:6px;top:6px;display:flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:var(--stw-radius-pill);background:transparent;color:var(--stw-ink)}   /* the voice button: the top-left corner of the chip, out of the text line */
+.tools.top #wsHard,.tools.top #wsNew{height:40px;min-height:40px;font-size:13.5px;padding:0 8px}   /* the two text buttons: one slim row, 40 px */
 
 /* hangman */
 .hm{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px}

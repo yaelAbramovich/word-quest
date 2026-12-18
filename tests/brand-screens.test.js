@@ -705,7 +705,8 @@ const grouped=ents=>{ const m=new Map(); for(const e of ents){ if(!m.has(e.text)
   // secondary buttons: the .tools bars of crossword, word search, hangman, flashcards; and the add-word button
   // round 1 (flashcards): the sentence-sound switch moved up next to "?" as an icon, so the flashcards tool bar is ONE slim 40 px button (the direction button)
   // round 1 (hangman): the clue moved up next to "?" as an icon and the voice button next to the translation, so the hangman tab has no text-button tool bar any more (see tests/hangman-ux.test.js)
-  const secondary=[["the crossword tab","crossword",2,44],["the word search tab","word search",2,44],["the cards tab (before the round starts)","flashcards",1,40]];
+  // round 1 (word search): the clue moved up next to "?" as an icon, so the word search tool bar is ONE slim row of two 40 px text buttons (see tests/wordsearch-ux.test.js)
+  const secondary=[["the crossword tab","crossword",2,44],["the word search tab","word search",2,40],["the cards tab (before the round starts)","flashcards",1,40]];
   for(const [state,label,minCount,minH] of secondary) sc(`secondary buttons: the buttons of the ${label} tool bar are white with a 1.5px line border, radius 14 or 16, Rubik 500 ink, at least ${minH} px high`,state,(p,d)=>{
    const ts=(p.tools||[]); d.must("buttons found",ts.length>=minCount,`only ${ts.length} tool buttons found`);
    ts.forEach(t=>secondaryLook(d,`${t.sel} "${t.text}"`,t,minH));
@@ -745,7 +746,8 @@ const grouped=ents=>{ const m=new Map(); for(const e of ents){ if(!m.has(e.text)
   check("the quiz and the flashcards summary each have a progress bar (the plan's quiz card and flashcard summary use one)",has("the quiz tab, before an answer")&&has("the flashcards summary (after one round of 5 cards)"),`quiz bar: ${has("the quiz tab, before an answer")}, flashcards summary bar: ${has("the flashcards summary (after one round of 5 cards)")}`);
  });
  await section("4d word search",async()=>{
-  sc("word search: a normal cell is cream with Rubik 600 letters in ink and radius 8","the word search tab",(p,d)=>{ if(!absent(d,"grid cell",p.cell)) return; d.col("cell fill",p.cell.cs.backgroundColor,C.cream); d.arr("corner radii",radii(p.cell),["8px","8px","8px","8px"]); fontIs(d,"cell letter",p.cell,{fam:"Rubik",weight:"600",color:"ink"}); });
+  // round 1 (item 7e): the cell letters list the J-only face WqJ (the Fredoka file, unicode-range U+004A) FIRST and Rubik second, so only the letter J changes; every other letter is still Rubik 600
+  sc("word search: a normal cell is cream with Rubik 600 letters in ink and radius 8 (font stack WqJ, Rubik: WqJ covers only the letter J)","the word search tab",(p,d)=>{ if(!absent(d,"grid cell",p.cell)) return; d.col("cell fill",p.cell.cs.backgroundColor,C.cream); d.arr("corner radii",radii(p.cell),["8px","8px","8px","8px"]); fontIs(d,"cell letter",p.cell,{fam:"WqJ",weight:"600",color:"ink"}); d.eq("cell letter font family (second name)",String(p.cell.cs.fontFamily).split(",")[1].replace(/["'\s]/g,""),"Rubik"); });
   sc("word search: a word in the list is a white chip with a line border","the word search tab",(p,d)=>{ if(!absent(d,"word chip",p.chip)) return; d.col("chip fill",p.chip.cs.backgroundColor,C.white); d.arr("chip border colors",side(p.chip,"Color"),[0,1,2,3].map(()=>C.line)); });
   sc("word search: cells being selected have the blush fill and a rose border","the word search while a word is being selected (finger down, not yet lifted)",(p,d)=>{ if(!p.cell){ d.out.push("no .sel cell was found while selecting"); return; } d.col("selected cell fill",p.cell.cs.backgroundColor,C.blush); d.arr("selected cell border colors",side(p.cell,"Color"),[0,1,2,3].map(()=>C.rose)); });
   sc("word search: every cell of a found word has the color of its word (fill and border the same word-search color, flat, ink letter) and the classes found w<N>","the word search with one word found (its cells and its chip)",(p,d)=>{
