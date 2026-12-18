@@ -3,7 +3,8 @@
 // Two entry points: the flashcards summary (cards.js draws summaryHtml and wires it) and the group box of the Words tab (addwords.js draws
 // groupHtml and wires it). A story uses at most 6 words; more words mean more stories, taken in the given order. Only on the Firebase
 // addresses (the AI server only accepts calls from there); everywhere else this file draws nothing and asks for nothing.
-// Nothing is kept: a story lives on the screen only, and closing the story screen ends the run.
+// Round 2: the phone keeps every finished story for 24 hours (the key wqStories, never on a server): the flashcards start screen lists them, and asking for the same words
+// again inside the 24 hours shows the saved story without calling the AI (so it costs no daily story). "סיפור חדש" writes a new one in its place. Nothing else is stored.
 // Needs: icons.js (wqIcon), common.js ($, escHtml, toast, say, muted, getRate, pickVoice, allWords), account.js (window.wqAccount).
 // The only global it adds is window.wqStory.
 (function(){
@@ -49,6 +50,13 @@
   grpNote:(n,k,L)=>k===1?`${n} מילים = סיפור אחד. מגבלה יומית: ${L} סיפורים ביום.`:`${n} מילים = ${k} סיפורים. מגבלה יומית: ${L} סיפורים ביום.`,
   go:"כתיבת סיפור 1",
   cancel:"ביטול",
+  // saved stories (round 2)
+  saved:"הסיפור נשמר במכשיר ל־24 שעות. אפשר לחזור אליו ממסך הכרטיסיות.",
+  keptTip:(left)=>`הסיפור שמור במכשיר, ${left}. נכתב על ידי AI וייתכנו בו טעויות.`,
+  fresh:"סיפור חדש", freshTitle:"כתיבת סיפור חדש במקומו (נספר כסיפור יומי)",
+  listLabel:"סיפורים שנשמרו ל־24 שעות:",
+  left:(ms)=>ms<3600000?"פחות משעה":ms<7200000?"עוד שעה":`עוד ${Math.round(ms/3600000)} שעות`,   // rounded to the nearest hour: a story saved a moment ago says 24
+  backList:"חזרה",
  };
 
  const on=()=>!!(window.wqAccount&&window.wqAccount.available());
@@ -164,15 +172,48 @@
   return {title:s.title,sentences};
  }
 
+ // ---- the saved stories (round 2): a story is kept on this phone for 24 hours, then it is dropped ----
+ const KEEP_KEY="wqStories", KEEP_MS=24*60*60*1000, KEEP_MAX=12;
+ const keepKey=(words,topic)=>[...new Set((words||[]).map((w)=>String(w).trim().toLowerCase()))].sort().join("|")+(topic?"#"+String(topic).toLowerCase():"");
+ function keepWrite(list){ try{ store.set(KEEP_KEY,JSON.stringify(list)); }catch(e){} }
+ // the stories still inside their 24 hours, newest first; whatever is expired or broken is dropped from the phone on the way
+ function keptAll(){
+  let raw=[]; try{ raw=JSON.parse(store.get(KEEP_KEY,"[]")); }catch(e){}
+  if(!Array.isArray(raw)) raw=[];
+  const now=Date.now(), ok=[];
+  for(const x of raw){
+   if(!x||typeof x!=="object"||!Number.isFinite(x.at)||x.at>now+60000||now-x.at>=KEEP_MS||!Array.isArray(x.words)||!x.words.length||!x.words.every((w)=>typeof w==="string")) continue;
+   const story=cleanStory(x.story); if(!story) continue;
+   ok.push({k:keepKey(x.words,x.topic),at:x.at,words:x.words.slice(0,MAX),topic:typeof x.topic==="string"?x.topic:"",story});
+  }
+  ok.sort((a,b)=>b.at-a.at);
+  if(raw.length&&ok.length!==raw.length) keepWrite(ok);
+  return ok;
+ }
+ const findKept=(words,topic)=>keptAll().find((x)=>x.k===keepKey(words,topic))||null;
+ function keep(words,topic,story){
+  const k=keepKey(words,topic), list=keptAll().filter((x)=>x.k!==k);
+  list.unshift({k,at:Date.now(),words:words.slice(0,MAX),topic:topic||"",story});
+  keepWrite(list.slice(0,KEEP_MAX));
+ }
+ const leftMs=(x)=>Math.max(0,x.at+KEEP_MS-Date.now());
+
  // ---- one run = the stories of one press ----
  // entry (set by the entry point): alive(), mount(run), release(), message(text,kind), close()
  const newRun=(o)=>Object.assign({batches:[],i:0,topic:"",mode:"card",state:"wait",story:null,err:null,open:new Set(),used:null,limit:DEF_LIMIT,box:null,
-  mounted:false,closed:false,busy:false,seq:0,entry:null},o);
+  mounted:false,closed:false,busy:false,seq:0,entry:null,kept:null,fresh:false,backText:""},o);
  const live=(run)=>!run.closed&&(run.box?run.box.isConnected:run.entry.alive());
 
  async function load(run){
   const seq=++run.seq, words=run.batches[run.i];
-  run.busy=true; run.story=null; run.err=null; run.open=new Set(); stopVoice();
+  run.busy=true; run.story=null; run.err=null; run.open=new Set(); stopVoice(); run.kept=null;
+  // the same words (and topic) inside the 24 hours: show the saved story, no sign-in and no AI call (unless "סיפור חדש" was pressed: run.fresh)
+  const kept=run.fresh?null:findKept(words,run.topic);
+  if(kept){
+   if(!run.entry.alive()){ run.closed=true; run.entry.release(); return; }
+   run.entry.mount(run); run.mounted=true;
+   run.kept=kept; run.story=kept.story; run.state="story"; run.busy=false; draw(run); return;
+  }
   const payload={job:"story",words}; if(run.topic) payload.topic=run.topic;
   let res;
   try{
@@ -192,7 +233,9 @@
   if(!story){ fail(run,new StError(T.other)); return; }
   const u=res.usage;
   if(u&&Number.isInteger(u.used)&&Number.isInteger(u.limit)&&u.limit>0){ run.limit=u.limit; run.used=Math.max(0,Math.min(u.used,u.limit)); }
-  run.story=story; run.state="story"; run.busy=false; draw(run);
+  run.story=story; run.state="story"; run.busy=false; run.fresh=false; run.kept=null;
+  keep(words,run.topic,story);
+  draw(run);
  }
  function fail(run,e){
   const err=e instanceof StError?e:new StError(T.other);
@@ -217,7 +260,7 @@
   const L=run.limit, u=Math.min(run.used,L), n=Math.min(L,20);
   return `<div class="stlim"><span class="stlim-t">${escHtml(T.lim(u,L))}</span><span class="stdots" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i class="stdot${i<u?" used":""}"></i>`).join("")}</span></div>`;
  }
- const closeText=(run)=>run.mode==="sheet"?T.close:T.back;
+ const closeText=(run)=>run.mode==="sheet"?T.close:(run.backText||T.back);
  function draw(run){
   const box=run.box; if(!box||!box.isConnected) return;
   const words=run.batches[run.i]||[], k=run.batches.length, last=run.i>=k-1;
@@ -238,10 +281,10 @@
     <div class="stlist">${s.sentences.map((x,i)=>`<div class="strow" data-i="${i}" role="button" tabindex="0" aria-expanded="false"><div class="sten" dir="ltr">${markHtml(x.en,re)}</div></div>`).join("")}</div>
     <div class="stwt">${escHtml(T.words)}</div>
     <div class="stwords">${chipsHtml(words)}</div>
-    <div class="tools"><button type="button" id="stSound">${wqIcon("sound",20)}${escHtml(T.sound)}</button><button type="button" id="stToggle">${wqIcon("eye",20)}${escHtml(T.showAll)}</button></div>
+    <div class="tools"><button type="button" id="stSound">${wqIcon("sound",20)}${escHtml(T.sound)}</button><button type="button" id="stToggle">${wqIcon("eye",20)}${escHtml(T.showAll)}</button>${run.kept?`<button type="button" id="stFresh" title="${escHtml(T.freshTitle)}">${wqIcon("refresh",20)}${escHtml(T.fresh)}</button>`:""}</div>
     <div class="stbtns">${last?"":`<button type="button" class="stmain" id="stNext">${wqIcon("refresh",20)}${escHtml(T.next(run.batches[run.i+1].length))}</button>`}<button type="button" class="${last?"stmain":"stsec"}" id="stBack">${escHtml(closeText(run))}</button></div>
-    ${limHtml(run)}${last?`<div class="stlast">${escHtml(T.last(remaining))}</div>`:""}
-    <p class="tip sttip2">${escHtml(T.tip2(run.limit))}</p>`;
+    ${run.kept?`<p class="tip sttip2 stkept">${escHtml(T.keptTip(T.left(leftMs(run.kept))))}</p>`
+     :`${limHtml(run)}${last?`<div class="stlast">${escHtml(T.last(remaining))}</div>`:""}<p class="tip sttip2">${escHtml(T.tip2(run.limit))}</p><p class="tip stsavednote">${escHtml(T.saved)}</p>`}`;
   }
   box.innerHTML=`<div class="story" data-state="${run.state}">${headHtml(run)}${body}</div>`;
   if(run.state==="wait"){
@@ -304,6 +347,7 @@
   else if(t.id==="stBack") end(run);
   else if(t.id==="stNext"&&!run.busy&&run.state==="story"&&run.i<run.batches.length-1){ run.i++; load(run); }
   else if(t.id==="stRetry"&&!run.busy&&run.state==="error"){ load(run); }
+  else if(t.id==="stFresh"&&!run.busy&&run.state==="story"&&run.kept){ run.fresh=true; load(run); }
  }
  function storyKey(run,e){
   const r=e.target.classList&&e.target.classList.contains("strow")?e.target:null;
@@ -350,6 +394,32 @@
    const t=e.target.closest&&e.target.closest("button,.strow"); if(!t||!root.contains(t)) return;
    if(ctx.run) return storyClick(ctx.run,e);
    if(t.id==="stBtn") press();
+  });
+  swap(root,"keydown",(e)=>{ if(ctx.run) storyKey(ctx.run,e); });
+ }
+
+ // ---- entry point 3 (round 2): the saved stories, listed on the flashcards start screen ----
+ function savedHtml(){
+  const list=keptAll(); if(!list.length) return "";
+  return `<div class="stsaved" data-story-saved><div class="sub cdcap">${escHtml(T.listLabel)}</div><ul class="stsl">${list.map((x)=>`<li><button type="button" class="stsv" data-k="${escHtml(x.k)}"><span class="stsv-t" dir="ltr">${escHtml(x.story.title)}</span><span class="stsv-m"><span class="stsv-w" dir="ltr">${escHtml(x.words.join(", "))}</span><span class="stsv-l">${escHtml(T.left(leftMs(x)))}</span></span></button></li>`).join("")}</ul></div>`;
+ }
+ function wireSaved(root,back){
+  if(!root) return;
+  const ctx={run:null}, again=typeof back==="function"?back:()=>{};
+  swap(root,"click",(e)=>{
+   const t=e.target.closest&&e.target.closest("button,.strow"); if(!t||!root.contains(t)) return;
+   if(ctx.run) return storyClick(ctx.run,e);
+   if(!t.classList.contains("stsv")||ctx.pending) return;
+   const x=keptAll().find((y)=>y.k===t.dataset.k);
+   if(!x){ again(); return; }   // it just ran out: draw the list again
+   ctx.pending=true;
+   load(newRun({batches:[x.words],topic:x.topic,mode:"card",backText:T.backList,entry:{
+    alive:()=>root.isConnected,
+    mount:(r)=>{ r.box=root; ctx.run=r; },
+    release:()=>{ ctx.pending=false; ctx.run=null; },
+    message:()=>{},
+    close:()=>{ ctx.run=null; ctx.pending=false; again(); },
+   }}));
   });
   swap(root,"keydown",(e)=>{ if(ctx.run) storyKey(ctx.run,e); });
  }
@@ -435,5 +505,5 @@
   draw(r); syncRows(r);
  }
 
- window.wqStory={available:on,plan,summaryHtml,wireSummary,groupHtml,wireGroup,show};
+ window.wqStory={available:on,plan,summaryHtml,wireSummary,groupHtml,wireGroup,show,savedHtml,wireSaved,kept:keptAll};
 })();

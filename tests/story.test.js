@@ -246,7 +246,8 @@ const reqWords=(ctl,i)=>ctl.calls[i]?ctl.calls[i].body.data.words:null;
   check("E. this was the only story of the run, so it says it was the last, with 4 stories left today",!!s&&s.last===T.last(4),J(s&&s.last));
   check("E. the buttons: 'השמעה', 'חזרה לסיכום', and no 'next story' button",!!s&&s.sound===T.sound&&s.back===T.back&&s.next===null,J(s&&[s.sound,s.back,s.next]));
   const after=await snap(p);
-  check("E. nothing was saved on the device: no story, no new key, not even the choice 'show all the Hebrew'",shown&&before===after,shown?(before===after?"":"the saved data changed"):"the story screen did not appear");
+  const noKept=(s)=>J(JSON.parse(s).filter(([k])=>k!=="wqStories")), kept=JSON.parse(after).find(([k])=>k==="wqStories");
+  check("E. round 2: the only thing saved on the device is the 24-hour story list (wqStories, one story); no other key, not even the choice 'show all the Hebrew'",shown&&noKept(before)===noKept(after)&&!!kept&&JSON.parse(kept[1]).length===1,shown?(noKept(before)===noKept(after)?"the list is missing or has the wrong size":"another saved key changed"):"the story screen did not appear");
 
   // I. reading aloud (a pretend voice)
   await p.evaluate(()=>{ window.__hold=true; window.__said=[]; window.__cancels=0; });
@@ -274,7 +275,8 @@ const reqWords=(ctl,i)=>ctl.calls[i]?ctl.calls[i].body.data.words:null;
 
   // G. problems (the story screen shows the message; 'חזרה לסיכום' returns to the summary where the button works again)
   const back=[];
-  const press=async(handler)=>{ ctl.handler=handler; const n=ctl.calls.length; const r=await clk(p,"#stBtn"); await waitFor(p,"#cdBody .stmsg, #cdBody .story .strow",8000); return {r,n}; };
+  const press=async(handler)=>{ ctl.handler=handler; const n=ctl.calls.length; await p.evaluate(()=>localStorage.removeItem("wqStories"));   // round 2: a story already saved for these words would be shown without asking the server, so every scenario starts with nothing saved
+   const r=await clk(p,"#stBtn"); await waitFor(p,"#cdBody .stmsg, #cdBody .story .strow",8000); return {r,n}; };
   const goBack=async()=>{ const x=await clk(p,"#stBack"); back.push(x&&await waitFor(p,"#stBtn",3000)); };
   ctl.used=0;
   await press(()=>fail(429,"RESOURCE_EXHAUSTED",T.limitMsg,{kind:"stories",why:"person",limit:5}));
@@ -300,13 +302,14 @@ const reqWords=(ctl,i)=>ctl.calls[i]?ctl.calls[i].body.data.words:null;
   check("G. after every problem 'חזרה לסיכום' returns to the summary and the story button is there again",back.length===5&&back.every((x)=>x===true),J(back));
 
   // F (part). the last-story text and the limit follow the server's numbers
-  ctl.handler=(d)=>storyAnswer(d.words||[],4,5); await openStory(p); s=await screen(p,"#cdBody");
+  const nothingSaved=()=>p.evaluate(()=>localStorage.removeItem("wqStories"));   // round 2: a saved story is shown without asking the server
+  await nothingSaved(); ctl.handler=(d)=>storyAnswer(d.words||[],4,5); await openStory(p); s=await screen(p,"#cdBody");
   check("F. used 4 of 5: the last-story text says one story is left ('נשאר עוד סיפור אחד להיום.') and 4 dots are filled",!!s&&s.last===T.last(1)&&s.used===4&&s.lim===T.lim(4,5),J(s&&[s.last,s.used,s.lim]));
   await clk(p,"#stBack");
-  ctl.handler=(d)=>storyAnswer(d.words||[],5,5); await openStory(p); s=await screen(p,"#cdBody");
+  await nothingSaved(); ctl.handler=(d)=>storyAnswer(d.words||[],5,5); await openStory(p); s=await screen(p,"#cdBody");
   check("F. used 5 of 5: the last-story text says 'הגענו למגבלה של היום.' and all 5 dots are filled",!!s&&s.last===T.last(0)&&s.used===5&&s.dots===5,J(s&&[s.last,s.used,s.dots]));
   await clk(p,"#stBack");
-  ctl.handler=(d)=>storyAnswer(d.words||[],1,3); await openStory(p); s=await screen(p,"#cdBody");
+  await nothingSaved(); ctl.handler=(d)=>storyAnswer(d.words||[],1,3); await openStory(p); s=await screen(p,"#cdBody");
   check("F. the limit comes from the server: a limit of 3 gives 'סיפורים להיום: 1 מתוך 3', 3 dots and a tip that says 3",!!s&&s.lim===T.lim(1,3)&&s.dots===3&&s.used===1&&s.tip2===T.tip2(3),J(s&&[s.lim,s.dots,s.tip2]));
   await clk(p,"#stBack");
   ctl.handler=(d)=>storyAnswer(d.words||[],++ctl.used,ctl.limit);
@@ -335,7 +338,7 @@ const reqWords=(ctl,i)=>ctl.calls[i]?ctl.calls[i].body.data.words:null;
   check("F. every story starts with the Hebrew closed, even after 'show all' in the story before",!!s&&s.open.every((x)=>x===null)&&s.toggle===T.showAll,J(s&&[s.open.filter(Boolean).length,s.toggle]));
   await clk(p,"#stBack"); await waitFor(p,"#stBtn",3000);
   const nB=ctl.calls.length; await openStory(p); s=await screen(p,"#cdBody");
-  check("F. closing the story screen ends the run: pressing the button again starts from story 1 (the first 6 words, 'סיפור 1 מתוך 2')",ctl.calls.length===nB+1&&same(reqWords(ctl,nB),want9.slice(0,6))&&!!s&&s.chip===T.chipN(1,2),J([nB,ctl.calls.length,s&&s.chip]));
+  check("F. closing the story screen ends the run: pressing the button again starts from story 1 ('סיפור 1 מתוך 2'); round 2: story 1 was saved, so it comes from the phone with no new call",ctl.calls.length===nB&&!!s&&s.chip===T.chipN(1,2),J([nB,ctl.calls.length,s&&s.chip]));
   await clk(p,"#stBack");
 
   // F (7 words: the next button says 'מילה אחת')
@@ -454,10 +457,10 @@ const reqWords=(ctl,i)=>ctl.calls[i]?ctl.calls[i].body.data.words:null;
  {
   const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
   const vers=[...html.matchAll(/(?:src|href)="[^"]+\?v=(\d+)"/g)].map((m)=>m[1]);
-  check("L. index.html carries ?v=67 on all 15 files (the stylesheet, 13 scripts and the new story.js), and no other number",vers.length===15&&vers.every((v)=>v==="67"),vers.join());
+  check("L. index.html carries ?v=68 on all 15 files (the stylesheet, 13 scripts and the new story.js), and no other number",vers.length===15&&vers.every((v)=>v==="68"),vers.join());
   const order=[...html.matchAll(/<script src="([^"?]+)/g)].map((m)=>m[1]);
   check("L. story.js is loaded after fillin.js and before addwords.js",order.includes("story.js")&&order.indexOf("story.js")>order.indexOf("fillin.js")&&order.indexOf("story.js")<order.indexOf("addwords.js"),order.join());
-  check("L. the story.js script line says ?v=67",/<script src="story\.js\?v=67"><\/script>/.test(html),"");
+  check("L. the story.js script line says ?v=68",/<script src="story\.js\?v=68"><\/script>/.test(html),"");
   const {referencedFiles}=require("../scripts/stage-site");
   check("L. the staging script publishes story.js",referencedFiles(root).includes("story.js"),"");
  }

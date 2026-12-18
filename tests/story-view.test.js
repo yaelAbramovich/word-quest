@@ -192,7 +192,7 @@ const block=(p)=>p.evaluate(()=>{
   check("story.js exists",has,"the file is not in the repo yet");
   check("story.js talks to exactly one address: the Tel Aviv server",has&&(js.match(/https?:\/\/[^"'`\s)]+/g)||[]).join()===SERVER,has?(js.match(/https?:\/\/[^"'`\s)]+/g)||[]).join():"no file");
   check("story.js holds no key, token or password",has&&!/AIza|sk-ant|ya29\.|-----BEGIN|apiKey/.test(js),has?"":"no file");
-  check("story.js saves nothing on the device (no localStorage, sessionStorage, IndexedDB or store.set): stories are never saved",has&&!/localStorage|sessionStorage|indexedDB|store\.set/.test(js),has?"":"no file");
+  check("story.js saves nothing on the device except the 24-hour list (round 2): no localStorage, sessionStorage or IndexedDB, and exactly one store.set, for the key wqStories",has&&!/localStorage|sessionStorage|indexedDB/.test(js)&&(js.match(/store\.set\(/g)||[]).length===1&&/store\.set\(KEEP_KEY,/.test(js)&&/KEEP_KEY="wqStories"/.test(js),has?"":"no file");
  }
  done();
 })();

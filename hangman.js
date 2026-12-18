@@ -22,11 +22,15 @@ function draw(){
   `<line class="leg r" x1="80" y1="88" x2="94" y2="114"/>`];
  // a lost game (CSS only, see style.css): the rope lets go, the figure drops onto a soft cushion with two small bounces and sits there dizzy, with three stars turning around its head;
  // the cushion and the stars are drawn only then. The figure is drawn in its final (sitting) pose by CSS; the animation just plays the way there.
- const face=lost?`<g class="face"><path d="M73.8 41.6q2-3 4 0"/><path d="M82.2 41.6q2-3 4 0"/><ellipse cx="80" cy="46.2" rx="1.8" ry="1.4"/></g>`:"";
+ // a WON game (round 2, CSS only): the rope lets go, the saved man (drawn whole: head, body, both arms, both legs) drops to the ground, jumps three times with his arms up and
+ // kicks his legs, smiling, while three small stars twinkle; he ends standing there with his arms up. Like the fall above, the figure is drawn in its FINAL pose by CSS.
+ const face=lost?`<g class="face"><path d="M73.8 41.6q2-3 4 0"/><path d="M82.2 41.6q2-3 4 0"/><ellipse cx="80" cy="46.2" rx="1.8" ry="1.4"/></g>`
+  :won?`<g class="face"><path d="M73.8 41.6q2-3 4 0"/><path d="M82.2 41.6q2-3 4 0"/><path d="M74.6 45.6q5.4 5.4 10.8 0"/></g>`:"";
  const cushion=lost?`<g class="cush"><ellipse cx="80" cy="121" rx="34" ry="9"/><path d="M73 121q7 3.4 14 0"/></g>`:"";
  const star=(x,y)=>`<path transform="translate(${x} ${y})" d="M0-5.5L1.5-1.5L5.5 0L1.5 1.5L0 5.5L-1.5 1.5L-5.5 0L-1.5-1.5Z"/>`;
+ const spark=won?`<g class="spark">${[[52,34],[108,40],[100,16]].map(([x,y],i)=>`<g transform="translate(${x} ${y})"><path class="sp s${i}" d="M0-5.5L1.5-1.5L5.5 0L1.5 1.5L0 5.5L-1.5 1.5L-5.5 0L-1.5-1.5Z"/></g>`).join("")}</g>`:"";
  const dizzy=lost?`<g class="dizzy">${star(80,53)}${star(64.6,80)}${star(95.4,80)}</g>`:"";
- $("hmSvg").innerHTML=`<g class="gal"><line x1="10" y1="130" x2="${lost?114:90}" y2="130"/><line x1="30" y1="130" x2="30" y2="15"/><line x1="30" y1="15" x2="80" y2="15"/><line class="rope" x1="80" y1="15" x2="80" y2="32"/></g>${cushion}<g class="man">${parts.slice(0,H.wrong).join("")}${face}</g>${dizzy}`;
+ $("hmSvg").innerHTML=`<g class="gal"><line x1="10" y1="130" x2="${lost||won?114:90}" y2="130"/><line x1="30" y1="130" x2="30" y2="15"/><line x1="30" y1="15" x2="80" y2="15"/><line class="rope" x1="80" y1="15" x2="80" y2="32"/></g>${cushion}<g class="man">${(won?parts:parts.slice(0,H.wrong)).join("")}${face}</g>${dizzy}${spark}`;
  const box=$("hmBox");
  box.classList.toggle("fell",lost); box.classList.toggle("won",won);
  $("hmSay").textContent=lost?"אופס!":"";   // the bubble (decoration: the info box below says it in words)

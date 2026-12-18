@@ -78,7 +78,9 @@ function summary(again){   // again: coming back from a story, so no second cele
 function intro(){
  const list=pool();
  if(!list.length){ $("cdBody").innerHTML=`<div class="gwarn">${getScope("cards")==="missed"?"אין כרטיסים ב״לא ידעתי״":"אין מילים בבחירה הזו"}</div>`; return; }
- $("cdBody").innerHTML=`<button class="next top" id="cdStart">${wqIcon("play",20)}התחלת סבב</button>`;   // round 2: no "n כרטיסים בסבב (m שהוסרו)" line, the list above already says how many
+ const saved=window.wqStory&&wqStory.savedHtml?wqStory.savedHtml():"";   // round 2: the stories kept on this phone for 24 hours (story.js)
+ $("cdBody").innerHTML=`<button class="next top" id="cdStart">${wqIcon("play",20)}התחלת סבב</button>${saved}`;
+ if(saved) wqStory.wireSaved($("cdBody"),intro);   // round 2: no "n כרטיסים בסבב (m שהוסרו)" line, the list above already says how many
  $("cdStart").onclick=start;
 }
 
