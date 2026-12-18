@@ -11,12 +11,14 @@ Branch `ui-round1` (from `splash-start`). Plan: `2026-12-18-ui-ux-round1.md`.
 | 3 | Flashcards | done | b77d5ac |
 | 4 | Quiz | done | 62c26dd |
 | 5 | Hangman | done | ff92bfa |
-| 6 | Word search | pending | |
+| 6 | Word search | done | a45a5e7 |
 | 7 | Crossword | pending | |
 | 8 | Text pass | pending | |
 | 9 | Version, full suite, screenshots, deploy | pending | |
 
 ## Decisions taken where the list left room
+- Task 6: Word search: the clue is an icon next to ?; the found-word title 'מצאת!', the 'מוצגות x מתוך y' line and the second finish line were removed; the voice button sits in the top-left corner of each chip; 'מצאת את כל המילים!' is a banner centered over the grid (it covers some letters, as asked: 'on the crossword').
+- Task 6: The J: the letter J (only J) in the word search grid and in the hangman and crossword keyboards now uses the Fredoka font through an @font-face with unicode-range U+004A (a round curl); the other letters are pixel-identical. Needed a narrow change in brand-screens: the grid font stack starts with WqJ then Rubik.
 - Task 5: Hangman lose animation: the rope swings loose, the figure drops onto a blush cushion, bounces twice and sits dizzy with three small stars and an 'אופס!' bubble; then the word shows big on a soft backdrop and the letters the player missed pop in one by one in rose (no motion with reduced motion).
 - Task 5: Hangman win: the 'יפה מאוד!' banner is inside the drawing at the figure's feet; celebrate() with no message now draws only confetti (calls with a message are unchanged).
 - Task 5: Known limit: at 320px wide the word-list select in the shared top bar is squeezed (three items in a row); fine from 375px up.
