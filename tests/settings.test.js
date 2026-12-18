@@ -270,7 +270,7 @@ const openSettings=async p=>{ await p.click("#stgBtn"); await p.waitForSelector(
    for(const g of ["quiz","crossword","wordsearch","hangman","cards"]){
     await p.click(`[data-tab=${g}]`);
     await p.evaluate(()=>{ const o=document.getElementById("gbTest"); if(o) o.remove(); });
-    const x=await rows("body");   // the quiz keeps its bar under the card for now, so the whole page is searched
+    const x=await rows("body");   // the whole page is searched (the quiz bar is above its card, inside #view)
     check(`H15. ${g}: the real bar has the select and ? at exactly the same height (44) on one line`,x.length>=2&&x[0].tag==="SELECT"&&x[1].cls.includes("helpbtn")&&near(x[0].h,x[1].h,0.05)&&near(x[0].h,44,0.05)&&near(x[0].t,x[1].t,0.05),JSON.stringify(x.map(y=>[y.tag,y.h,y.t])));
    }
   });

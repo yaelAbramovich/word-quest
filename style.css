@@ -117,12 +117,16 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .progress,.qprogress{height:6px;border-radius:var(--stw-radius-pill);background:var(--stw-progress-track);overflow:hidden;display:flex}
 .progress>*,.qprogress>*{height:6px;border-radius:var(--stw-radius-pill);background:var(--stw-progress)}
 .word{cursor:pointer;-webkit-user-select:none;user-select:none;font-family:var(--stw-font-display);font-weight:600;font-size:44px;line-height:1.1;text-align:center;color:var(--stw-ink);direction:ltr;margin:0;overflow-wrap:anywhere}
-#qgame .word{margin-top:10px}
+#qgame .word{margin:0}
 .sound{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:12px auto;padding:0;background:var(--stw-surface);border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);color:var(--stw-ink);font-size:20px}
 #qgame .sound{margin:0;align-self:center}
-.prompt{font-size:17px;font-weight:500;color:var(--stw-text-muted);text-align:center;margin:0 0 6px}
+.qwordrow{display:flex;align-items:center;justify-content:center;gap:12px}   /* meaning game: the English word, and its voice button NEXT TO it on the left (the button comes second in the markup, so in the right-to-left page it is on the left) */
+#qgame .qwordrow .word{min-width:0}
+#qgame .qwordrow .sound{flex:none}
+.prompt{font-size:17px;font-weight:500;color:var(--stw-text-muted);text-align:center;margin:0}
 .prompt.multi{line-height:1.5}
-.prompt .example{margin-top:10px;font-size:17px;font-weight:400;color:var(--stw-ink)}
+.prompt .example{margin-top:0;font-size:17px;font-weight:400;color:var(--stw-ink)}
+#qgame .prompt .exwrap{margin-top:0}
 .prompt b{color:var(--stw-ink)}
 .example{direction:ltr;text-align:left;background:var(--stw-cream);border-radius:var(--stw-radius-md);padding:12px 14px;font-style:italic;font-size:15px;font-weight:400;line-height:1.45;color:var(--stw-text-muted);display:block;overflow-wrap:anywhere}
 .answers{display:grid;gap:14px}
@@ -143,15 +147,18 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .next:disabled{background:var(--stw-track);color:var(--stw-ink-muted)}
 .next.top{margin:0 0 12px}
 
-/* quiz settings under the card: the word group, the "?" and the four types (small secondary buttons) */
+/* quiz controls ABOVE the question card, in this order: the next button (compact), the game bar (the word group + "?"), the four game buttons in ONE slim row */
+.qctl{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.next.slim{height:44px}
 .gbar{display:flex;gap:8px;align-items:center;margin:0}
 .scopesel{flex:1;min-width:0;height:44px;font-size:16px;padding:0 12px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink)}
 .helpbtn{flex:none;width:44px;height:44px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink);font-size:18px;font-weight:600;padding:0}
 /* gameBar extras: icon-only buttons next to "?", the same 44 px square; a pressed / on state is the filled blush */
 .gbtn{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink)}
 .gbtn[aria-pressed="true"]{background:var(--stw-tab-active);border-color:var(--stw-tab-active)}
-.modes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.mode{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 8px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink);font-size:14px;font-weight:500}
+.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mode{display:flex;align-items:center;justify-content:center;gap:4px;height:40px;min-height:40px;min-width:0;padding:0 2px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);background:var(--stw-surface);color:var(--stw-ink);font-size:13px;font-weight:500}
+.mode span{white-space:nowrap}
 .mode.active{background:var(--stw-tab-active);border-color:var(--stw-tab-active);font-weight:600}
 
 /* ---- other games: shared pieces ---- */

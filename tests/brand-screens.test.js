@@ -148,8 +148,8 @@ function collectQuiz(arg){
    tabBar:document.getElementById("tabs"),tabs:[...document.querySelectorAll("#tabs button[data-tab]")],card,main:document.getElementById("next"),
    chip:firstIn(arg.sel.chip),progress:firstIn(arg.sel.progress),word:document.querySelector("#qgame .word"),question:document.querySelector("#qgame .prompt")});
   R.fill=R.progress?R.progress.firstElementChild:null;
-  const row=R.chip&&R.chip.parentElement;
-  R.counter=row&&row!==card?[...row.children].find(c=>c!==R.chip&&c.textContent.trim()):null;
+  R.counter=firstIn([".qcount"]);   // owner rule of 2026-12-18: no chip any more; the counter x/y sits under the progress bar
+  R.wordRow=document.querySelector("#qgame .qwordrow"); R.qsound=document.querySelector("#qgame .qwordrow .sound");   // the word and its voice button on ONE line (meaning game)
   R.answers=[...document.querySelectorAll("#qgame .answer")];
   R.ansDefault=R.answers.find(a=>!a.classList.contains("wrong")&&!a.classList.contains("correct")); R.ansWrong=R.answers.find(a=>a.classList.contains("wrong")); R.ansCorrect=R.answers.find(a=>a.classList.contains("correct"));
   R.fb=document.getElementById("feedback"); R.fbTitle=R.fb?R.fb.firstElementChild:null; R.fbSentence=R.fb?R.fb.querySelector(".example"):null;
@@ -165,7 +165,7 @@ function collectQuiz(arg){
  for(const k of ["btnSound","btnProfile"]){ D[k]=reg(R[k]); if(D[k]) D[k].icon=reg(R[k].querySelector("svg")); }
  D.tabBar=reg(R.tabBar);
  D.tabs=R.tabs.map(t=>{ const label=[...t.children].find(c=>c.tagName.toLowerCase()!=="svg"&&c.textContent.trim())||t; const o=reg(t,el=>({active:arg.side==="ref"?getComputedStyle(el).backgroundColor===arg.activeBg:el.classList.contains("active")})); o.label=reg(label); o.icon=reg(t.querySelector("svg")); return o; });
- D.card=reg(R.card); D.chip=reg(R.chip); D.counter=reg(R.counter); D.progress=reg(R.progress); D.fill=reg(R.fill); D.word=reg(R.word); D.question=reg(R.question);
+ D.card=reg(R.card); D.chip=reg(R.chip); D.counter=reg(R.counter); D.progress=reg(R.progress); D.fill=reg(R.fill); D.word=reg(R.word); D.question=reg(R.question); D.wordRow=reg(R.wordRow); D.qsound=reg(R.qsound);
  const ansExtra=el=>({parentContentW:parentW(el),ink:S.ink(el),mark:null});
  for(const k of ["ansDefault","ansWrong","ansCorrect"]){ D[k]=reg(R[k],ansExtra); if(D[k]){ const m=R[k].querySelector("[aria-hidden=true]"); D[k].mark=m?reg(m):null; } }
  D.answerRects=R.answers.map(a=>S.style(a).rect);
@@ -186,10 +186,14 @@ const WHAT={logo:"header img.wordmark",btnSound:"sound button #mute",btnProfile:
  word:"big word #qgame .word",question:"question line #qgame .prompt",ansDefault:"untouched answer button (#qgame .answer with neither .wrong nor .correct)",ansWrong:"chosen wrong answer (#qgame .answer.wrong)",ansCorrect:"correct answer shown (#qgame .answer.correct)",
  fb:"feedback box #feedback",fbTitle:"title inside the feedback box (its first child)",fbSentence:"example sentence inside the feedback box (#feedback .example)",main:"main button #next",page:"page"};
 const QUIZ_CHECKS=[];
-const qc=(name,needs,run)=>QUIZ_CHECKS.push({name,needs,run});
+// appNeeds (optional): the parts the APP must have for this check (the reference always needs `needs`); used where the owner changed the app's quiz on 2026-12-18
+const qc=(name,needs,run,appNeeds)=>QUIZ_CHECKS.push({name,needs,run,appNeeds});
 // Vertical positions (top / bottom edges) are compared ONLY for: the header (logo, icon buttons), the tab row, the card top, the chip, the progress bar and the
 // big word. They are NOT compared for the question line, the answers, the feedback box and the main button: the app adds a pronunciation button, has its
 // own text lengths (so its feedback is taller) and the plan allows other things there. Heights, widths, left edges, colors, borders and fonts are compared everywhere.
+// Owner rule of 2026-12-18 (UI round 1, item 5): the app's quiz has NO chip and no question line in the meaning game, the counter is "x/y" under the bar, the main button
+// (next) is 44 px and sits at the top of the card with the bar and the game buttons, so the bar and the word are no longer at the reference's top. Those checks take
+// the `owner` flag (true only for the app) and are written to say what the app must do instead; the reference-against-reference self-checks still run them in full.
 qc("quiz screen: the page is cream, with 20 px padding on top and 16 px on the sides (like the reference)",["page"],(a,r,d)=>{
  d.col("page background",a.page.bodyBg,r.page.bodyBg); d.arr("page padding top / right / left",[a.page.pad[0],a.page.pad[1],a.page.pad[3]],[r.page.pad[0],r.page.pad[1],r.page.pad[3]]);
 });
@@ -241,33 +245,43 @@ qc("quiz screen: the card is white, radius 24, 1px track border, padding 20 / 18
  d.col("background",A.cs.backgroundColor,Rf.cs.backgroundColor); d.arr("corner radii",radii(A),radii(Rf)); d.arr("border widths",A.bw,Rf.bw); d.arr("border colors",side(A,"Color"),side(Rf,"Color")); d.arr("border styles",side(A,"Style"),side(Rf,"Style"));
  d.arr("padding (top, right, bottom, left)",pads(A),pads(Rf));
 });
-qc("quiz screen: the chip is a blush-soft pill, 13px ink text at weight 500, padding 5 / 12, same height and place as the reference",["chip"],(a,r,d)=>{
+qc("quiz screen: the chip is a blush-soft pill, 13px ink text at weight 500, padding 5 / 12, same height and place as the reference (the app has NO chip any more: owner rule of 2026-12-18, item 5)",["chip"],(a,r,d,owner)=>{
+ if(owner){ d.must("no chip",!a.found.chip,"the quiz still shows a chip: "+J(a.chip&&a.chip.text)); return; }
  const A=a.chip, Rf=r.chip;
  d.near("height",A.rect.h,Rf.rect.h); d.near("top",A.rect.t,Rf.rect.t); d.near("right edge",A.rect.r,Rf.rect.r);
  d.col("background",A.cs.backgroundColor,Rf.cs.backgroundColor); d.arr("corner radii",radii(A),radii(Rf)); d.arr("padding (top, right, bottom, left)",pads(A),pads(Rf));
  d.eq("font size",A.cs.fontSize,Rf.cs.fontSize); d.eq("font weight",A.cs.fontWeight,Rf.cs.fontWeight); d.col("text color",A.cs.color,Rf.cs.color); d.eq("font family (first name)",fam(A),fam(Rf));
-});
-qc("quiz screen: the counter beside the chip is 13px ink-muted and sits at the opposite end of the row (like the reference)",["counter"],(a,r,d)=>{
+},[]);
+qc("quiz screen: the counter is 13px ink-muted; in the reference it sits beside the chip at the opposite end of the row; in the app (owner rule of 2026-12-18) it reads x/y, right under the progress bar and centered",["counter"],(a,r,d,owner)=>{
  const A=a.counter, Rf=r.counter;
- d.eq("font size",A.cs.fontSize,Rf.cs.fontSize); d.col("text color",A.cs.color,Rf.cs.color); d.near("left edge",A.rect.l,Rf.rect.l);
-});
-qc("quiz screen: the progress bar is 6 px high, a pill, track-colored with a rose fill, same width and place as the reference",["progress","fill"],(a,r,d)=>{
+ d.eq("font size",A.cs.fontSize,Rf.cs.fontSize); d.col("text color",A.cs.color,Rf.cs.color);
+ if(owner){
+  d.must("counter text (x/y)",/^\d+\/10$/.test(A.text),`the counter says ${J(A.text)}`);
+  const P=a.progress; d.must("progress bar",!!P,"no progress bar");
+  if(P){ d.must("the counter is right under the bar",A.rect.t>=P.rect.b-0.5&&A.rect.t-P.rect.b<=16,`bar bottom ${Math.round(P.rect.b)}, counter top ${Math.round(A.rect.t)}`); d.near("horizontal center compared with the bar",(A.rect.l+A.rect.r)/2,(P.rect.l+P.rect.r)/2,2); }
+ } else d.near("left edge",A.rect.l,Rf.rect.l);
+},["counter","progress"]);
+qc("quiz screen: the progress bar is 6 px high, a pill, track-colored with a rose fill, same width and left edge as the reference (same top in the reference only: in the app the next button, the bar and the game buttons are above it, owner rule of 2026-12-18)",["progress","fill"],(a,r,d,owner)=>{
  const A=a.progress, Rf=r.progress;
- d.near("bar height",A.rect.h,Rf.rect.h,0.5); d.near("bar width",A.rect.w,Rf.rect.w); d.near("bar left edge",A.rect.l,Rf.rect.l); d.near("bar top",A.rect.t,Rf.rect.t);
+ d.near("bar height",A.rect.h,Rf.rect.h,0.5); d.near("bar width",A.rect.w,Rf.rect.w); d.near("bar left edge",A.rect.l,Rf.rect.l); if(!owner) d.near("bar top",A.rect.t,Rf.rect.t);
  d.col("bar background (track)",A.cs.backgroundColor,Rf.cs.backgroundColor); d.arr("bar corner radii",radii(A),radii(Rf));
  d.near("fill height",a.fill.rect.h,r.fill.rect.h,0.5); d.col("fill color (rose)",a.fill.cs.backgroundColor,r.fill.cs.backgroundColor); d.arr("fill corner radii",radii(a.fill),radii(r.fill));
 });
-qc("quiz screen: the big word is Fredoka 600, 44px, ink, centered, left to right, same height and place as the reference",["word"],(a,r,d)=>{
+qc("quiz screen: the big word is Fredoka 600, 44px, ink, left to right, same height as the reference, centered (in the app the word and its voice button next to it are centered together; the top is the reference's only: the controls are above the card now, owner rule of 2026-12-18)",["word"],(a,r,d,owner)=>{
  const A=a.word, Rf=r.word, card=a.card, cr=r.card;
  d.eq("font family (first name)",fam(A),"Fredoka"); d.eq("font weight",A.cs.fontWeight,Rf.cs.fontWeight); d.eq("font size",A.cs.fontSize,Rf.cs.fontSize); d.col("text color",A.cs.color,Rf.cs.color);
  d.must("line height",lineH(A)!=="normal"&&Math.abs(lineH(A)-lineH(Rf))<=0.5,`app ${lineH(A)}${lineH(A)==="normal"?"":"px"}, reference ${lineH(Rf)}px (allowed difference 0.5)`); d.eq("text direction",A.cs.direction,Rf.cs.direction); d.eq("text alignment",align(A),align(Rf));
- d.near("height",A.rect.h,Rf.rect.h); d.near("top",A.rect.t,Rf.rect.t);
- d.near("horizontal center relative to the card",(A.rect.l+A.rect.r)/2-(card.rect.l+card.rect.r)/2,(Rf.rect.l+Rf.rect.r)/2-(cr.rect.l+cr.rect.r)/2);
+ d.near("height",A.rect.h,Rf.rect.h); if(!owner) d.near("top",A.rect.t,Rf.rect.t);
+ if(owner&&a.qsound){   // the voice button is NEXT TO the word (on its left, same line): the pair is centered, not the word alone
+  const S=a.qsound; d.must("the voice button is on the left of the word on the same line",S.rect.r<=A.rect.l+2&&Math.abs((S.rect.t+S.rect.b)/2-(A.rect.t+A.rect.b)/2)<=4,`button ${Math.round(S.rect.l)}-${Math.round(S.rect.r)}, word ${Math.round(A.rect.l)}-${Math.round(A.rect.r)}`);
+  d.near("horizontal center of the word and its voice button together, relative to the card",(Math.min(A.rect.l,S.rect.l)+Math.max(A.rect.r,S.rect.r))/2-(card.rect.l+card.rect.r)/2,(Rf.rect.l+Rf.rect.r)/2-(cr.rect.l+cr.rect.r)/2,2);
+ } else d.near("horizontal center relative to the card",(A.rect.l+A.rect.r)/2-(card.rect.l+card.rect.r)/2,(Rf.rect.l+Rf.rect.r)/2-(cr.rect.l+cr.rect.r)/2);
 });
-qc("quiz screen: the question line is Rubik 500, 17px, ink-muted, centered (like the reference)",["question"],(a,r,d)=>{
+qc("quiz screen: the question line is Rubik 500, 17px, ink-muted, centered (like the reference; the app's meaning game has no question line any more: owner rule of 2026-12-18, item 5, the English word is the question)",["question"],(a,r,d,owner)=>{
+ if(owner){ d.must("no instruction line in the meaning game",!a.found.question,"the quiz still shows a question line: "+J(a.question&&a.question.text)); return; }
  const A=a.question, Rf=r.question;
  d.eq("font family (first name)",fam(A),fam(Rf)); d.eq("font weight",A.cs.fontWeight,Rf.cs.fontWeight); d.eq("font size",A.cs.fontSize,Rf.cs.fontSize); d.col("text color",A.cs.color,Rf.cs.color); d.eq("text alignment",align(A),align(Rf));
-});
+},[]);
 for(const [key,label,markText,markColor] of [["ansDefault","untouched",null,null],["ansWrong","chosen wrong","✕","rose-deep"],["ansCorrect","correct","✓","sage-deep"]]){
  qc(`quiz screen: the ${label} answer button is like the reference (56 px high, full width, radius 16, 1.5px border and fill of its state, 17px ink text on the right${markText?`, ${markText} mark on the left`:""})`,[key],(a,r,d)=>{
   const A=a[key], Rf=r[key];
@@ -292,15 +306,15 @@ qc("quiz screen: the feedback box is cream, radius 16, padding 14 / 16; title Ru
  const S1=a.fbSentence, S2=r.fbSentence;
  d.eq("sentence font style",S1.cs.fontStyle,S2.cs.fontStyle); d.eq("sentence font size",S1.cs.fontSize,S2.cs.fontSize); d.col("sentence color",S1.cs.color,S2.cs.color); d.eq("sentence direction",S1.cs.direction,S2.cs.direction); d.eq("sentence alignment",align(S1),align(S2));
 });
-qc("quiz screen: the main button (next) is blush, 56 px high, full width, radius 16, no border, Rubik 600 17px ink (like the reference)",["main"],(a,r,d)=>{
+qc("quiz screen: the main button (next) is blush, 56 px high (44 px in the app: compact, owner rule of 2026-12-18), full width, radius 16, no border, Rubik 600 17px ink (like the reference)",["main"],(a,r,d,owner)=>{
  const A=a.main, Rf=r.main;
- d.near("height",A.rect.h,Rf.rect.h,0.5); d.near("width compared with its container (full width)",A.rect.w,A.parentContentW,1); d.col("background",A.cs.backgroundColor,Rf.cs.backgroundColor); d.arr("corner radii",radii(A),radii(Rf));
+ d.near("height",A.rect.h,owner?44:Rf.rect.h,0.5); d.near("width compared with its container (full width)",A.rect.w,A.parentContentW,1); d.col("background",A.cs.backgroundColor,Rf.cs.backgroundColor); d.arr("corner radii",radii(A),radii(Rf));
  d.eq("visible border",seenBorder(A),"none"); d.eq("font family (first name)",fam(A),fam(Rf)); d.eq("font weight",A.cs.fontWeight,Rf.cs.fontWeight); d.eq("font size",A.cs.fontSize,Rf.cs.fontSize); d.col("text color",A.cs.color,Rf.cs.color);
  d.must("enabled",!A.disabled,"the button is disabled after an answer");
 });
 function runQuizChecks(A,Rf,report,owner){
  for(const c of QUIZ_CHECKS){
-  const miss=c.needs.filter(k=>!(k==="page"?A.page:A.found[k]));
+  const miss=(owner&&c.appNeeds||c.needs).filter(k=>!(k==="page"?A.page:A.found[k]));
   if(miss.length){ report(c.name,false,"the app has no "+miss.map(k=>WHAT[k]||k).join(" and no ")+" yet"); continue; }
   const d=Diff(); try{ c.run(A,Rf,d,owner); }catch(e){ d.out.push("the comparison could not run: "+e.message); }
   report(c.name,d.out.length===0,capLines(d.out,40).join("\n   "));
@@ -670,14 +684,14 @@ const grouped=ents=>{ const m=new Map(); for(const e of ents){ if(!m.has(e.text)
  };
  const absent=(d,what,o)=>{ if(!o){ d.out.push(`the app has no ${what} yet`); return false; } return true; };
  // the main-button look of the plan: blush, 56 high, radius 16, no border, Rubik 600 17px ink (the quiz screen check above also tests the full width of the quiz button)
- const mainLook=(d,label,o)=>{ if(!absent(d,label,o)) return; d.col(`${label} fill`,o.cs.backgroundColor,C.blush); d.near(`${label} height`,o.rect.h,56,0.5); d.arr(`${label} corner radii`,radii(o),["16px","16px","16px","16px"]); noBorder(d,label,o); fontIs(d,label,o,{fam:"Rubik",weight:"600",size:"17",color:"ink"}); };
+ const mainLook=(d,label,o,h=56)=>{ if(!absent(d,label,o)) return; d.col(`${label} fill`,o.cs.backgroundColor,C.blush); d.near(`${label} height`,o.rect.h,h,0.5); d.arr(`${label} corner radii`,radii(o),["16px","16px","16px","16px"]); noBorder(d,label,o); fontIs(d,label,o,{fam:"Rubik",weight:"600",size:"17",color:"ink"}); };
  const secondaryLook=(d,label,o,minH=44)=>{
   d.col(`${label} fill`,o.cs.backgroundColor,C.white); d.arr(`${label} border widths`,o.bw,["1.5px","1.5px","1.5px","1.5px"]); d.arr(`${label} border colors`,side(o,"Color"),[0,1,2,3].map(()=>C.line));
   d.must(`${label} corner radius`,["14px","16px"].includes(radii(o)[0])&&new Set(radii(o)).size===1,`radii ${radii(o)} (want 14px for small buttons or 16px)`); d.must(`${label} height`,o.rect.h>=minH-0.5,`${Math.round(o.rect.h*10)/10}px (min ${minH})`);
   fontIs(d,label,o,{fam:"Rubik",weight:"500",color:"ink"});
  };
  await section("4a main and secondary buttons",async()=>{
-  sc("main buttons: the quiz's next button (after an answer) is blush, 56 px, radius 16, no border, Rubik 600 17px ink","the quiz after a RIGHT answer",(p,d)=>mainLook(d,"next button",p.next));
+  sc("main buttons: the quiz's next button (after an answer) is blush, 44 px (compact: owner rule of 2026-12-18), radius 16, no border, Rubik 600 17px ink","the quiz after a RIGHT answer",(p,d)=>mainLook(d,"next button",p.next,44));
   sc("main buttons: the flashcards' start button is blush, 56 px, radius 16, no border, Rubik 600 17px ink","the cards tab (before the round starts)",(p,d)=>mainLook(d,"start button #cdStart",p.start));
   sc("main buttons: the flashcards' show-answer button is blush, 56 px, radius 16, no border, Rubik 600 17px ink","a flashcard, question side",(p,d)=>mainLook(d,"show-answer button #cdShow",p.show));
   sc("main buttons: the flashcards' summary button (another round) is blush, 56 px, radius 16, no border, Rubik 600 17px ink","the flashcards summary (after one round of 5 cards)",(p,d)=>{ mainLook(d,"summary button #cdMore",p.more); if(p.primary) mainLook(d,"summary replay button .primary",p.primary); });

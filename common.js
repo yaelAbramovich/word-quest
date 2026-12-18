@@ -301,10 +301,10 @@ document.addEventListener("click",e=>{
 });
 
 // ---- edit the sentence you are looking at, right where you see it (a small pencil button next to every sentence) ----
-// opts.text: what to display instead of the sentence (the quiz hides the word); opts.blank: this display is not overwritten on save
+// opts.text: what to display instead of the sentence (the quiz hides the word); opts.blank: this display is not overwritten on save; opts.noEdit: no pencil button (the quiz's context game)
 function exBlock(w,opts){
  const o=opts||{};
- const edit=`<button class="exedit" data-exedit="${w.w}" aria-label="עריכת המשפט" title="עריכת המשפט">${wqIcon("pencil",22)}</button>`;
+ const edit=o.noEdit?"":`<button class="exedit" data-exedit="${w.w}" aria-label="עריכת המשפט" title="עריכת המשפט">${wqIcon("pencil",22)}</button>`;
  const side=o.sound?`<div class="exside">${edit}<button class="exedit exsay" data-sw="${w.w}" aria-label="השמעה" title="השמעה">${wqIcon("sound",22)}</button></div>`:edit;
  return `<div class="exwrap${o.sound?" exstack":""}"${w.ex?"":' style="display:none"'}><div class="example" data-exfor="${w.w}"${o.blank?" data-blank":""}>${o.text!==undefined?o.text:w.ex}</div>${side}</div>`;
 }
@@ -390,7 +390,7 @@ document.addEventListener("keydown",e=>{
 
 function showTab(name){
  currentTab=name; store.set("wqTab",name); S.keyHandler=null;
- $("belowCard").innerHTML="";   // the slot under the card belongs to the quiz (main button and settings); every other screen leaves it empty
+ $("belowCard").innerHTML="";   // the slot under the card is not used by any screen any more (the quiz controls moved above its card); it is only kept empty
  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
  games[name].render($("view"));
 }
