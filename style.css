@@ -232,8 +232,8 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .chip.done::before{content:"✓";color:var(--stw-correct-mark);font-weight:600}
 
 /* hangman */
-.hm{display:flex;flex-direction:column;align-items:center;gap:10px}
-#hmSvg{stroke:var(--stw-ink);stroke-width:4;stroke-linecap:round;fill:none}   /* the gallows and the man (the hearts are icons of their own) */
+.hm{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px}
+#hmSvg{stroke:var(--stw-ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;fill:none}   /* the gallows and the man (the hearts are icons of their own) */
 .hm .man{stroke:var(--stw-rose)}
 .lives{display:flex;gap:8px;justify-content:center;color:var(--stw-ink)}
 .lives .life{display:flex}
@@ -241,6 +241,59 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .hword{display:flex;flex-wrap:wrap;gap:7px 6px;justify-content:center;margin:12px 0}
 .hl{flex:1 1 20px;max-width:30px;min-width:0;height:40px;border-bottom:4px solid var(--stw-rose);display:grid;place-items:end center;font-family:var(--stw-font-display);font-size:26px;font-weight:600;direction:ltr;color:var(--stw-ink)}   /* the blanks shrink a little so a long word stays on one line */
 .hs{flex:none;width:14px}
+/* the translation line with the voice button on its left (RTL: the line first, the button after it) */
+.hmrow{display:flex;align-items:center;gap:8px;margin:12px 0 10px}
+.hmrow .clue{flex:1;min-width:0;margin:0}
+.hmrow .sound{flex:none;margin:0}
+
+/* hangman, a LOST game (the 6th wrong letter): the board gets .fell. The rope lets go, the figure drops onto a soft cushion (two small bounces) and sits there, dizzy, with stars turning around its head; a bubble says "אופס!".
+   Then the missed word is big on a soft blush backdrop and the letters the player did not find pop in one by one in rose-deep. Round, thin lines, ink and soft colors only.
+   The figure is drawn in its FINAL pose here (sitting on the cushion); the keyframes only play the way there, so with reduced motion (no animation) everything is simply shown. */
+.hm .face{stroke:var(--stw-ink);stroke-width:1.6}
+.hm .face ellipse{fill:var(--stw-surface)}
+.hm .cush ellipse{fill:var(--stw-blush);stroke:var(--stw-ink);stroke-width:2}
+.hm .cush path{stroke:var(--stw-ink);stroke-width:1.6}
+.hm .dizzy path{fill:var(--stw-blush);stroke:var(--stw-ink);stroke-width:1.3}
+.hmsay{position:absolute;top:8px;left:calc(50% + 46px);display:none;padding:6px 14px;border:1.5px solid var(--stw-ink);border-radius:var(--stw-radius-lg);background:var(--stw-surface);color:var(--stw-ink);font-size:17px;font-weight:600;line-height:1.3;white-space:nowrap;pointer-events:none}
+.hmsay::after{content:"";position:absolute;left:12px;bottom:-7px;width:10px;height:10px;background:var(--stw-surface);border-right:1.5px solid var(--stw-ink);border-bottom:1.5px solid var(--stw-ink);transform:rotate(45deg) skew(8deg,8deg)}
+.hm.fell .hmsay{display:block}
+.hm.fell .man{transform:translateY(30px);animation:hmDrop 1.6s both}
+.hm.fell .man .arm,.hm.fell .man .leg{transform-origin:80px 62px}
+.hm.fell .man .leg{transform-origin:80px 88px}
+.hm.fell .man .arm.l{animation:hmArmL 1.6s both}
+.hm.fell .man .arm.r{animation:hmArmR 1.6s both}
+.hm.fell .man .leg.l{transform:rotate(58deg);animation:hmLegL 1.6s both}
+.hm.fell .man .leg.r{transform:rotate(-58deg);animation:hmLegR 1.6s both}
+.hm.fell .rope{transform-origin:80px 15px;animation:hmRope 1.6s both}
+.hm.fell .cush{transform-origin:80px 130px;animation:hmCush 1.6s both}
+.hm.fell .dizzy{transform-origin:80px 72px;animation:hmDizzy 2s linear .8s both}
+.hm.fell .hmsay{transform-origin:20px 100%;animation:hmBubble .45s ease-out .85s both}
+@keyframes hmDrop{
+ 0%{transform:translateY(0);animation-timing-function:ease-out}
+ 7%{transform:translateY(-2px);animation-timing-function:ease-in}
+ 40%{transform:translateY(30px);animation-timing-function:ease-out}
+ 52%{transform:translateY(18px);animation-timing-function:ease-in}
+ 63%{transform:translateY(30px);animation-timing-function:ease-out}
+ 71%{transform:translateY(25px);animation-timing-function:ease-in}
+ 78%,100%{transform:translateY(30px)}}
+@keyframes hmArmL{0%,7%{transform:rotate(0)}34%{transform:rotate(100deg)}40%{transform:rotate(100deg)}56%{transform:rotate(-14deg)}72%,100%{transform:rotate(0)}}
+@keyframes hmArmR{0%,7%{transform:rotate(0)}34%{transform:rotate(-100deg)}40%{transform:rotate(-100deg)}56%{transform:rotate(14deg)}72%,100%{transform:rotate(0)}}
+@keyframes hmLegL{0%,7%{transform:rotate(0)}18%{transform:rotate(12deg)}29%{transform:rotate(-8deg)}38%{transform:rotate(6deg)}52%{transform:rotate(68deg)}70%,100%{transform:rotate(58deg)}}
+@keyframes hmLegR{0%,7%{transform:rotate(0)}18%{transform:rotate(-12deg)}29%{transform:rotate(8deg)}38%{transform:rotate(-6deg)}52%{transform:rotate(-68deg)}70%,100%{transform:rotate(-58deg)}}
+@keyframes hmRope{0%,6%{transform:rotate(0)}18%{transform:rotate(16deg)}32%{transform:rotate(-12deg)}48%{transform:rotate(8deg)}64%{transform:rotate(-5deg)}80%,100%{transform:rotate(0)}}
+@keyframes hmCush{0%{transform:scale(0)}12%{transform:scale(0)}22%{transform:scale(1.1)}28%,39%{transform:scale(1)}44%{transform:scale(1.1,.76)}56%{transform:scale(.97,1.05)}64%{transform:scale(1.06,.86)}74%,100%{transform:scale(1)}}
+@keyframes hmDizzy{0%{opacity:0;transform:rotate(0) scale(.4)}10%{opacity:1;transform:rotate(60deg) scale(1)}84%{opacity:1}100%{opacity:0;transform:rotate(540deg) scale(1)}}
+@keyframes hmBubble{0%{opacity:0;transform:scale(.3)}65%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+.hword.reveal{background:var(--stw-blush-soft);border-radius:var(--stw-radius-lg);padding:22px 10px 18px;gap:10px 8px;margin:14px 0;animation:hmBack .6s ease-out .9s both}
+.hword.reveal .hl{flex:1 1 30px;max-width:44px;height:56px;border-bottom-width:5px;font-size:40px}
+.hmnext{margin-top:10px}
+.hword.reveal .hl.lost{color:var(--stw-rose-deep);animation:hmLetter .4s cubic-bezier(.3,1.5,.5,1) calc(1.45s + var(--n,0)*var(--step,.14s)) both}
+@keyframes hmBack{from{background-color:transparent}}
+@keyframes hmLetter{from{font-size:0;color:transparent}}   /* the letter grows inside its blank (font-size, so the underline stays) */
+
+/* hangman, a WON game: "יפה מאוד!" is a soft banner centered on the drawing (never on the word, the word row or the keyboard) */
+.hmwin{position:absolute;left:0;right:0;top:112px;margin-inline:auto;width:max-content;max-width:92%;padding:10px 22px;background:var(--stw-correct-bg);border:1.5px solid var(--stw-correct-border);border-radius:var(--stw-radius-lg);color:var(--stw-ink);font-size:20px;font-weight:600;text-align:center;pointer-events:none;animation:pop .35s}
+@media (prefers-reduced-motion:reduce){.hm *,.hword,.hword *{animation:none!important}}
 
 /* celebration: small round and rounded-square shapes in rose, blush and sage (empty spans: nothing to read) */
 .cele{position:fixed;inset:0;pointer-events:none;z-index:50;display:grid;place-items:center}

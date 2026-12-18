@@ -704,7 +704,8 @@ const grouped=ents=>{ const m=new Map(); for(const e of ents){ if(!m.has(e.text)
   sc("hidden buttons: the add form's save button is not shown before a row is added (hidden, taking no room)","the words tab with the add form open (nothing typed yet)",(p,d)=>d.must("save button #awSave is hidden",p.saveHidden===true,"it is shown"));
   // secondary buttons: the .tools bars of crossword, word search, hangman, flashcards; and the add-word button
   // round 1 (flashcards): the sentence-sound switch moved up next to "?" as an icon, so the flashcards tool bar is ONE slim 40 px button (the direction button)
-  const secondary=[["the crossword tab","crossword",2,44],["the word search tab","word search",2,44],["the hangman tab","hangman",2,44],["the cards tab (before the round starts)","flashcards",1,40]];
+  // round 1 (hangman): the clue moved up next to "?" as an icon and the voice button next to the translation, so the hangman tab has no text-button tool bar any more (see tests/hangman-ux.test.js)
+  const secondary=[["the crossword tab","crossword",2,44],["the word search tab","word search",2,44],["the cards tab (before the round starts)","flashcards",1,40]];
   for(const [state,label,minCount,minH] of secondary) sc(`secondary buttons: the buttons of the ${label} tool bar are white with a 1.5px line border, radius 14 or 16, Rubik 500 ink, at least ${minH} px high`,state,(p,d)=>{
    const ts=(p.tools||[]); d.must("buttons found",ts.length>=minCount,`only ${ts.length} tool buttons found`);
    ts.forEach(t=>secondaryLook(d,`${t.sel} "${t.text}"`,t,minH));

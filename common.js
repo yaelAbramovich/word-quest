@@ -339,10 +339,11 @@ function wordCard(w,title,noKnown){
 }
 
 // the message in a small card, and a rain of 14 small shapes (round and rounded-square, in rose, blush and sage) that fall and are removed with the card
+// (no message = only the rain: the hangman writes its own message on its drawing)
 function celebrate(msg){
  const d=document.createElement("div"); d.className="cele";
  const shape=i=>`<span class="${["rose","blush","sage"][i%3]} ${i%2?"sq":"dot"}" style="left:${Math.random()*92}%;animation-delay:${(Math.random()*.5).toFixed(2)}s"></span>`;
- d.innerHTML=`<div class="rain" aria-hidden="true">${Array.from({length:14},(_,i)=>shape(i)).join("")}</div><div class="msg">${msg}</div>`;
+ d.innerHTML=`<div class="rain" aria-hidden="true">${Array.from({length:14},(_,i)=>shape(i)).join("")}</div>${msg?`<div class="msg">${msg}</div>`:""}`;
  document.body.appendChild(d); setTimeout(()=>d.remove(),2000);
 }
 
