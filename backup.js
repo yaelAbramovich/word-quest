@@ -28,11 +28,11 @@ function backupSummary(data){
 // text -> {ok:true,data,summary} or {ok:false,error}. Only wq keys with text values are kept.
 function parseBackup(text){
  let o; try{ o=JSON.parse(String(text||"").trim()); }catch(e){ o=null; }
- if(!o||o.app!==BACKUP_APP||!o.data||typeof o.data!=="object"||Array.isArray(o.data)) return {ok:false,error:"זה לא קובץ גיבוי של Word Quest (אי אפשר לקרוא אותו)."};
- if(o.version>BACKUP_VERSION) return {ok:false,error:"הגיבוי נוצר בגרסה חדשה יותר של המשחק. צריך קודם לעדכן את המשחק."};
+ if(!o||o.app!==BACKUP_APP||!o.data||typeof o.data!=="object"||Array.isArray(o.data)) return {ok:false,error:"זה לא קובץ גיבוי של Word Quest."};
+ if(o.version>BACKUP_VERSION) return {ok:false,error:"הגיבוי הוא מגרסה חדשה יותר. צריך קודם לעדכן את המשחק."};
  const data={};
  Object.entries(o.data).forEach(([k,v])=>{ if(k.startsWith("wq")&&typeof v==="string") data[k]=v; });
- if(!Object.keys(data).length) return {ok:false,error:"הגיבוי ריק, אין בו מה לשחזר."};
+ if(!Object.keys(data).length) return {ok:false,error:"הגיבוי ריק."};
  return {ok:true,data,summary:backupSummary(data)};
 }
 
@@ -120,32 +120,31 @@ async function saveBackupFile(){
 // ---- the question after a file/text was chosen: add to what is here, or replace everything ----
 // Hebrew counts: "אין מילים" / "מילה אחת" / "3 מילים"
 const bkWords=n=>n===0?"אין מילים":n===1?"מילה אחת":`${n} מילים`;
+const bkDid=(n,one,many)=>`${bkWords(n)} ${n===1?one:many}`;   // "מילה אחת שנוספה" / "3 מילים שנוספו" / "אין מילים שנוספו"
 function closeSheet(){ document.querySelectorAll(".bksheet:not(.stgsheet)").forEach(x=>x.remove()); }   // the question windows; the Settings sheet (.stgsheet) that holds the backup box stays open under them
 function askRestore(text){
  closeSheet();
  const r=parseBackup(text);
  if(!r.ok){ alert(r.error); return false; }
  const s=r.summary, plan=mergePlan(r.data), g=groupToAdopt(r.data,plan.fresh);
- const base=s.pack==="legacy"?"<br>מילות הבסיס בגיבוי: 19 המילים המקוריות.":s.pack==="starter"?"<br>מילות הבסיס בגיבוי: 10 מילות ההתחלה.":"";
+ const base=s.pack==="legacy"?"<br>מילות הבסיס: 19 המילים המקוריות.":s.pack==="starter"?"<br>מילות הבסיס: 10 מילות ההתחלה.":"";
  const groupLine=!s.group?"אין קבוצה בגיבוי."
-  :g?`הקבוצה "${s.group}" מהגיבוי תתווסף.`
-  :group?`הקבוצה "${s.group}" מהגיבוי לא תתווסף, כי יש כאן כבר קבוצה ("${group.name}"). אפשר לשמור רק קבוצה אחת.`
-  :`הקבוצה "${s.group}" מהגיבוי לא תתווסף, כי חסרות בה מילים.`;
+  :g?`הקבוצה "${s.group}" תתווסף.`
+  :group?`הקבוצה "${s.group}" לא תתווסף: יש כאן כבר קבוצה ("${group.name}").`
+  :`הקבוצה "${s.group}" לא תתווסף: חסרות בה מילים.`;
  const addInfo=plan.fresh.length
-  ?`<p>שום דבר שיש כאן לא נמחק:</p><ul>
-    <li>${plan.fresh.length===1?"מילה אחת מהגיבוי שאין כאן תתווסף, עם התרגום, ההסבר, המשפטים וההתקדמות שלה.":`${plan.fresh.length} מילים מהגיבוי שאין כאן יתווספו, עם התרגום, ההסבר, המשפטים וההתקדמות שלהן.`} מילים של המשחק שמופיעות בגיבוי יתווספו כמילים רגילות, שאפשר לערוך ולמחוק.</li>
-    <li>${plan.same===0?"אף אחת מהמילים בגיבוי לא קיימת כאן. מילים שכבר יש כאן תמיד יישארו בדיוק כמו שהן כאן, כולל ההתקדמות שלהן.":plan.same===1?"מילה אחת שכבר יש כאן תישאר בדיוק כמו שהיא כאן, כולל ההתקדמות שלה.":`${plan.same} מילים שכבר יש כאן יישארו בדיוק כמו שהן כאן, כולל ההתקדמות שלהן.`}</li>
-    <li>מילים שנמחקו בגיבוי לא יתווספו. מילים שסומנו שם כידועות יתווספו כידועות.</li>
-    <li>${escHtml(groupLine)}</li>
-    <li>ההגדרות (קול, מהירות, השתקה) ומילות הבסיס נשארים כמו שהם כאן.</li></ul>`
-  :`<p>אין בגיבוי מילים שחסרות כאן, אז אין מה להוסיף.</p>`;
+  ?`<p>שום דבר לא נמחק:</p><ul>
+    <li>${plan.fresh.length===1?"מילה אחת מהגיבוי שאין כאן תתווסף, עם כל הפרטים וההתקדמות שלה.":`${plan.fresh.length} מילים מהגיבוי שאין כאן יתווספו, עם כל הפרטים וההתקדמות שלהן.`}</li>
+    <li>${plan.same===0?"אף אחת מהמילים בגיבוי לא קיימת כאן.":plan.same===1?"מילה אחת שכבר יש כאן נשארת כמו שהיא.":`${plan.same} מילים שכבר יש כאן נשארות כמו שהן.`}</li>
+    <li>${escHtml(groupLine)}</li></ul>`
+  :`<p>אין בגיבוי מילים חדשות להוספה.</p>`;
  const d=document.createElement("div"); d.className="bksheet";
  d.innerHTML=`<div class="bkpanel" role="dialog" aria-modal="true" aria-labelledby="bkQ">
   <h3 id="bkQ">לשחזר את הגיבוי?</h3>
-  <p class="bkin">בגיבוי: ${bkWords(s.added)} שהוספת, ${bkWords(s.edited)} שערכת, ${s.progress===0?"אין התקדמות":s.progress===1?"התקדמות במילה אחת":`התקדמות ב-${s.progress} מילים`}${s.group?`, הקבוצה "${escHtml(s.group)}"`:""}.${base}</p>
+  <p class="bkin">בגיבוי: ${bkDid(s.added,"שנוספה","שנוספו")}, ${bkDid(s.edited,"שנערכה","שנערכו")}, ${s.progress===0?"אין התקדמות":s.progress===1?"התקדמות במילה אחת":`התקדמות ב-${s.progress} מילים`}${s.group?`, הקבוצה "${escHtml(s.group)}"`:""}.${base}</p>
   <div class="bkopt"><button type="button" id="bkAdd" class="primary"${plan.fresh.length?"":" disabled"}>${wqIcon("plus",20)}הוספה למילים הקיימות</button>${addInfo}</div>
   <div class="bkopt"><button type="button" id="bkRep" class="danger">${wqIcon("refresh",20)}החלפת הכול</button>
-   <p>מתאים למעבר למכשיר או לכתובת חדשים. כל מה שנשמר במכשיר הזה יימחק ויוחלף בגיבוי: מילים, עריכות, הקבוצה, ההתקדמות וההגדרות. אי אפשר לבטל.</p></div>
+   <p>למעבר למכשיר חדש. כל מה שיש כאן יימחק ויוחלף בגיבוי, ואי אפשר לבטל.</p></div>
   <button type="button" id="bkNo">ביטול</button></div>`;
  d.onclick=e=>{ if(e.target===d) closeSheet(); };
  d.addEventListener("keydown",e=>{ if(e.key==="Escape") closeSheet(); });
@@ -158,11 +157,11 @@ function askRestore(text){
 }
 
 function backupBoxHtml(){
- return `<div class="bkbox"><h4>${wqIcon("save",20)}גיבוי והעברה למכשיר אחר</h4>
-  <p class="tip">שומר בקובץ אחד את כל מה שבמכשיר הזה: מילים שהוספת (עם תרגום, הסבר מורחב ומשפטים), עריכות, הקבוצה, ההתקדמות וההגדרות. אפשר לשחזר אותו במכשיר אחר או בכתובת חדשה של המשחק. בשחזור שואלים אם להוסיף למילים הקיימות או להחליף הכול.</p>
+ return `<div class="bkbox"><h4>${wqIcon("save",20)}גיבוי והעברה</h4>
+  <p class="tip">קובץ אחד עם כל המילים, ההתקדמות וההגדרות. אפשר לשחזר אותו במכשיר אחר.</p>
   <div class="tools"><button type="button" id="bkSave">${wqIcon("upload",20)}שמירת גיבוי</button><button type="button" id="bkCopy">${wqIcon("file-text",20)}העתקה כטקסט</button></div>
   <div class="tools"><label class="bkfile">${wqIcon("download",20)}שחזור מקובץ<input type="file" id="bkFile" accept=".json,application/json,text/plain"></label><button type="button" id="bkPasteBtn">${wqIcon("file-text",20)}שחזור מטקסט</button></div>
-  <div id="bkPaste" hidden><textarea id="bkText" rows="4" dir="ltr" aria-label="טקסט הגיבוי" placeholder="הדביקו כאן את הטקסט של הגיבוי"></textarea><button type="button" id="bkGo">שחזור</button></div>
+  <div id="bkPaste" hidden><textarea id="bkText" rows="4" dir="ltr" aria-label="טקסט הגיבוי" placeholder="הדביקו כאן את הגיבוי"></textarea><button type="button" id="bkGo">שחזור</button></div>
  </div>`;
 }
 

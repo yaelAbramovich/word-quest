@@ -60,7 +60,7 @@ const press=async(p,w,i=0)=>{ await p.fill(sel(i,"en"),w); await p.click(btnSel(
   let b=await btn(p);
   check("on a Firebase address the row has the button, hidden while the English field is empty",b.has&&b.hidden===true,JSON.stringify(b));
   await p.fill(sel(0,"en"),"quiver"); b=await btn(p);
-  check("it shows as soon as an English word is typed, with its Hebrew label",b.hidden===false&&b.text==="מילוי אוטומטי עם AI"&&b.disabled===false,JSON.stringify(b));
+  check("it shows as soon as an English word is typed, with its Hebrew label",b.hidden===false&&b.text==="מילוי עם AI"&&b.disabled===false,JSON.stringify(b));
   await p.fill(sel(0,"en"),""); b=await btn(p);
   check("... and hides again when the word is cleared",b.hidden===true);
   await p.fill(sel(0,"en"),"quiver");
@@ -79,7 +79,7 @@ const press=async(p,w,i=0)=>{ await p.fill(sel(i,"en"),w); await p.click(btnSel(
   check("the request goes to the Tel Aviv server, as a POST, with the person's sign-in proof, asking for this one word",c.url===SERVER&&c.method==="POST"&&c.auth==="Bearer tok-mom@example.com"&&JSON.stringify(c.body)==='{"data":{"job":"word","word":"quiver"}}',JSON.stringify(c));
   check("the 'wrong answer' button appears next to the status",await p.evaluate(()=>!!document.querySelector("#awRows .aistat .aireport"))&&await text(p,"#awRows .aireport")==="יש טעות?");
   await p.fill(sel(0,"en"),"quivering");
-  check("typing a different word removes the old status (it no longer applies), and the button is back",await gone(p,"#awRows .aistat")&&(await btn(p)).hidden===false&&(await btn(p)).text==="מילוי אוטומטי עם AI");
+  check("typing a different word removes the old status (it no longer applies), and the button is back",await gone(p,"#awRows .aistat")&&(await btn(p)).hidden===false&&(await btn(p)).text==="מילוי עם AI");
   check("no page errors (the button)",a.errors.length===0,a.errors.join("|")); await a.close();
  }
 
@@ -123,7 +123,7 @@ const press=async(p,w,i=0)=>{ await p.fill(sel(i,"en"),w); await p.click(btnSel(
   const n=await setup(); n.ctl.handler=typo;
   await press(n.p,"tittred"); await waitFor(n.p,"#awRows .aidym"); await n.p.click("#awRows .aino");
   const x=await vals(n.p);
-  check("'no' keeps the word as typed, fills nothing and says so",x.en==="tittred"&&x.he===""&&x.m===""&&await text(n.p,"#awRows .acmsg.info")==="המילה נשארה כמו שכתבת. אפשר למלא ידנית."&&!(await n.p.evaluate(()=>!!document.querySelector("#awRows .aidym"))),JSON.stringify(x));
+  check("'no' keeps the word as typed, fills nothing and says so",x.en==="tittred"&&x.he===""&&x.m===""&&await text(n.p,"#awRows .acmsg.info")==="המילה נשארה כפי שהיא. אפשר למלא ידנית."&&!(await n.p.evaluate(()=>!!document.querySelector("#awRows .aidym"))),JSON.stringify(x));
   check("no page errors (did you mean)",a.errors.length===0&&n.a.errors.length===0,a.errors.concat(n.a.errors).join("|")); await n.a.close();
  }
 
@@ -131,13 +131,13 @@ const press=async(p,w,i=0)=>{ await p.fill(sel(i,"en"),w); await p.click(btnSel(
  {
   const {a,p,ctl}=await setup({user:""});
   await press(p,"quiver"); await p.waitForSelector(".acctsheet[data-view=in]",{timeout:8000});
-  check("not signed in: the sign-in window opens with the reason, and nothing is sent yet",(await text(p,".acctsheet .acreason"))==="כדי למלא מילים עם AI צריך להתחבר. אחרי ההתחברות המילה תמולא אוטומטית."&&ctl.calls.length===0);
+  check("not signed in: the sign-in window opens with the reason, and nothing is sent yet",(await text(p,".acctsheet .acreason"))==="למילוי עם AI צריך להתחבר. המילה תמולא אחרי ההתחברות."&&ctl.calls.length===0);
   await p.fill("#acEmail","mom@example.com"); await p.fill("#acPw","secret"); await p.click("#acGo");
   check("after signing in the window closes by itself and the word is filled, with that person's proof",await waitFor(p,"#awRows .aistat")&&await gone(p,".acctsheet")&&ctl.calls.length===1&&ctl.calls[0].auth==="Bearer tok-mom@example.com"&&(await vals(p)).he==="לרעוד");
   await a.close();
   const b=await setup({user:""});
   await press(b.p,"quiver"); await b.p.waitForSelector(".acctsheet[data-view=in]",{timeout:8000}); await b.p.click("#acClose");
-  check("closing the sign-in window without signing in sends nothing and says to press again after signing in",await waitFor(b.p,"#awRows .acmsg.info")&&await text(b.p,"#awRows .acmsg.info")==="כדי למלא עם AI צריך להתחבר. אפשר ללחוץ שוב אחרי ההתחברות."&&b.ctl.calls.length===0&&(await vals(b.p)).he==="");
+  check("closing the sign-in window without signing in sends nothing and says to press again after signing in",await waitFor(b.p,"#awRows .acmsg.info")&&await text(b.p,"#awRows .acmsg.info")==="למילוי עם AI צריך להתחבר. אחרי ההתחברות לוחצים שוב."&&b.ctl.calls.length===0&&(await vals(b.p)).he==="");
   check("... and the button works again (pressing it asks to sign in again)",(await btn(b.p)).disabled===false&&await (async()=>{ await b.p.click(btnSel(0)); return waitFor(b.p,".acctsheet[data-view=in]"); })());
   check("no page errors (not signed in)",a.errors.length===0&&b.a.errors.length===0,a.errors.concat(b.a.errors).join("|")); await b.a.close();
  }
@@ -151,7 +151,7 @@ const press=async(p,w,i=0)=>{ await p.fill(sel(i,"en"),w); await p.click(btnSel(
    ["the AI could not make a good answer",()=>fail(503,"UNAVAILABLE","לא הצלחנו להכין תשובה טובה. אפשר לנסות שוב."),"לא הצלחנו להכין תשובה טובה. אפשר לנסות שוב."],
    ["a word the server refuses",()=>fail(400,"INVALID_ARGUMENT","המילה לא תקינה. אפשר להקליד מילה או ביטוי קצר באנגלית, עד 40 תווים."),"המילה לא תקינה. אפשר להקליד מילה או ביטוי קצר באנגלית, עד 40 תווים."],
    ["an expired sign-in",()=>fail(401,"UNAUTHENTICATED","x"),"ההתחברות פגה. צריך להתחבר שוב."],
-   ["no internet",()=>({abort:true}),"אין חיבור לאינטרנט. אפשר להמשיך להקליד ידנית ולנסות שוב אחר כך."],
+   ["no internet",()=>({abort:true}),"אין חיבור לאינטרנט. אפשר להמשיך ידנית."],
    ["a broken answer",()=>({status:500,raw:"<html>oops</html>"}),"משהו השתבש. אפשר לנסות שוב."],
   ];
   const bad=[];

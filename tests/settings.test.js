@@ -17,7 +17,7 @@ const SPEECH=`
   speechSynthesis.speak=u=>{ window.__spoken.push({t:u.text,r:u.rate,v:u.voice&&u.voice.voiceURI||""}); };
   speechSynthesis.getVoices=()=>[{name:"Ava (Enhanced)",voiceURI:"ava-e",lang:"en-US"},{name:"Daniel",voiceURI:"daniel",lang:"en-GB"}];
  }catch(e){}`;
-const SECTIONS=["קול והגייה","גיבוי והעברה למכשיר אחר","חזרה לברירת מחדל"];
+const SECTIONS=["קול והגייה","גיבוי והעברה","חזרה לברירת מחדל"];
 const openSettings=async p=>{ await p.click("#stgBtn"); await p.waitForSelector(".bksheet.stgsheet > .bkpanel"); };
 
 (async()=>{
@@ -81,7 +81,7 @@ const openSettings=async p=>{ await p.click("#stgBtn"); await p.waitForSelector(
      labelled:pn.getAttribute("aria-labelledby")||pn.getAttribute("aria-label")||""};
    });
    check("C1. the sheet is a dialog titled הגדרות",d.role==="dialog"&&d.modal==="true"&&d.title==="הגדרות"&&!!d.labelled,JSON.stringify(d));
-   check("C2. it has the three section headings, in this order: קול והגייה / גיבוי והעברה למכשיר אחר / חזרה לברירת מחדל",JSON.stringify(d.heads)===JSON.stringify(SECTIONS),JSON.stringify(d.heads));
+   check("C2. it has the three section headings, in this order: קול והגייה / גיבוי והעברה / חזרה לברירת מחדל",JSON.stringify(d.heads)===JSON.stringify(SECTIONS),JSON.stringify(d.heads));
    check("C3. it is a full-screen sheet (fixed, as big as the window)",d.sheetPos==="fixed"&&near(d.sheet.w,d.vw,1)&&near(d.sheet.h,d.vh,1)&&near(d.panelH,d.vh,2),JSON.stringify(d));
    check("C4. it has one close button with an aria-label (and no visible word)",d.closeBtn.length===1,JSON.stringify(d.closeBtn));
    // the three sections hold the old boxes, every id kept

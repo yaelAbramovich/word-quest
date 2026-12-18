@@ -28,35 +28,35 @@ const T={
  btn1:"סיפור מהמילה שלא ידעתי",
  btnN:(n)=>`סיפור מ־${n} המילים שלא ידעתי`,
  btnMany:(n)=>`סיפורים מ־${n} המילים שלא ידעתי`,
- tip:(L)=>`בכל סיפור עד 6 מילים. מגבלה יומית: אפשר לכתוב עד ${L} סיפורים ביום. המילים: אלה שסומנו ״לא ידעתי״ או ״כמעט ידעתי״.`,
- note1:(n,k,sizes)=>`בכל סיפור עד 6 מילים, לכן ${n} מילים = ${k} סיפורים: ${sizes}.`,
- note2:(L)=>`מגבלה יומית: אפשר לכתוב עד ${L} סיפורים ביום.`,
+ tip:(L)=>`עד 6 מילים בסיפור. מגבלה יומית: ${L} סיפורים ביום.`,
+ note1:(n,k,sizes)=>`${n} מילים = ${k} סיפורים (עד 6 בסיפור): ${sizes}.`,
+ note2:(L)=>`מגבלה יומית: ${L} סיפורים ביום.`,
  wait:"הסיפור בדרך… עוד רגע",
  chip1:"סיפור",
  chipN:(i,k)=>`סיפור ${i} מתוך ${k}`,
  count:(m)=>m===1?"מילה אחת":`${m} מילים`,
- hint:"אפשר ללחוץ על משפט כדי לראות את התרגום שלו.",
+ hint:"לוחצים על משפט לתרגום.",
  words:"המילים בסיפור:",
  sound:"השמעה", stop:"עצירה", showAll:"הצגת כל התרגום", hideAll:"הסתרת התרגום",
  next:(m)=>`הסיפור הבא · ${m===1?"מילה אחת":m+" מילים"}`,
  back:"חזרה לסיכום", close:"סגירה", retry:"ניסיון נוסף",
  lim:(u,L)=>`סיפורים להיום: ${u} מתוך ${L}`,
- tip2:(L)=>`זו מגבלה יומית: אפשר לכתוב עד ${L} סיפורים ביום, ומחר מתחילים מחדש. הסיפור נכתב על ידי AI, ויכולות להיות בו טעויות.`,
- last:(r)=>`זה היה הסיפור האחרון מהמילים האלה. ${r===0?"הגעת למגבלה של היום.":r===1?"נשאר עוד סיפור אחד להיום.":`נשארו עוד ${r} סיפורים להיום.`}`,
- limitMsg:"הגעת למגבלה היומית של סיפורים. אפשר שוב מחר.",
- limitTip:(L)=>`אפשר לכתוב עד ${L} סיפורים ביום לכל אחד. מחר מתחילים מחדש, והמילים שלא ידעת מחכות.`,
- reason:"כדי לכתוב סיפור עם AI צריך להתחבר. אחרי ההתחברות הסיפור ייכתב אוטומטית.",
- closed:"כדי לכתוב סיפור עם AI צריך להתחבר. אפשר ללחוץ שוב אחרי ההתחברות.",
+ tip2:(L)=>`מגבלה יומית: ${L} סיפורים ביום. הסיפור נכתב על ידי AI וייתכנו בו טעויות.`,
+ last:(r)=>`זה הסיפור האחרון. ${r===0?"הגענו למגבלה של היום.":r===1?"נשאר עוד סיפור אחד להיום.":`נשארו עוד ${r} סיפורים להיום.`}`,
+ limitMsg:"הגענו למגבלה היומית. אפשר שוב מחר.",
+ limitTip:(L)=>`מגבלה יומית: ${L} סיפורים ביום לכל אחד. מחר מתחילים מחדש.`,
+ reason:"לסיפור עם AI צריך להתחבר. הוא ייכתב אוטומטית אחרי ההתחברות.",
+ closed:"לסיפור עם AI צריך להתחבר. אחרי ההתחברות לוחצים שוב.",
  expired:"ההתחברות פגה. צריך להתחבר שוב.",
- offline:"אין חיבור לאינטרנט. אפשר לנסות שוב כשיש חיבור.",
+ offline:"אין חיבור לאינטרנט. אפשר לנסות שוב.",
  other:"משהו השתבש. אפשר לנסות שוב.",
  skipped:"המילים האלה לא נכנסו לסיפור:",
  grpBtn:"סיפורים מהמילים בקבוצה",
- grpTip:"המילים לפי סדר הרשימה. בכל סיפור עד 6 מילים, ומילה 7 ומעלה עוברת לסיפור חדש.",
+ grpTip:"עד 6 מילים בכל סיפור, לפי סדר הרשימה.",
  grpBatch:(i,m)=>`סיפור ${i} · ${m===1?"מילה אחת":m+" מילים"}`,
  topicLabel:"נושא לסיפור (לא חובה)",
  topicPh:"למשל: יום בגן החיות",
- badTopic:"הנושא לא תקין. עד 40 תווים: אותיות, ספרות ורווחים.",
+ badTopic:"נושא לא תקין (עד 40 תווים: אותיות וספרות).",
  grpNote:(n,k,L)=>k===1?`${n} מילים = סיפור אחד. מגבלה יומית: ${L} סיפורים ביום.`:`${n} מילים = ${k} סיפורים. מגבלה יומית: ${L} סיפורים ביום.`,
  go:"כתיבת סיפור 1",
  cancel:"ביטול",
@@ -283,7 +283,7 @@ const reqWords=(ctl,i)=>ctl.calls[i]?ctl.calls[i].body.data.words:null;
   check("G. ... with all the dots filled ('סיפורים להיום: 5 מתוך 5'), the limit tip, and the back button",!!s&&s.lim===T.lim(5,5)&&s.dots===5&&s.used===5&&s.all.includes(T.limitTip(5))&&s.back===T.back,J(s&&[s.lim,s.dots,s.used,s.back]));
   await goBack();
   await press(()=>({abort:true})); s=await screen(p,"#cdBody"); const offlineWords=reqWords(ctl,ctl.calls.length-1);
-  check("G. with no internet it says 'אין חיבור לאינטרנט. אפשר לנסות שוב כשיש חיבור.' and offers 'ניסיון נוסף'",!!s&&s.msg===T.offline&&s.msgErr&&s.retry===T.retry,J(s&&[s.msg,s.msgErr,s.retry]));
+  check("G. with no internet it says 'אין חיבור לאינטרנט. אפשר לנסות שוב.' and offers 'ניסיון נוסף'",!!s&&s.msg===T.offline&&s.msgErr&&s.retry===T.retry,J(s&&[s.msg,s.msgErr,s.retry]));
   ctl.handler=(d)=>storyAnswer(d.words||[],++ctl.used,ctl.limit); const n0=ctl.calls.length;
   await clk(p,"#stRetry"); const okAgain=await waitFor(p,"#cdBody .story .strow",8000);
   check("G. 'ניסיון נוסף' asks again for the same words, and the story comes",ctl.calls.length===n0+1&&same(reqWords(ctl,n0),offlineWords)&&same(offlineWords,want)&&okAgain,J([n0,ctl.calls.length,offlineWords]));
@@ -304,7 +304,7 @@ const reqWords=(ctl,i)=>ctl.calls[i]?ctl.calls[i].body.data.words:null;
   check("F. used 4 of 5: the last-story text says one story is left ('נשאר עוד סיפור אחד להיום.') and 4 dots are filled",!!s&&s.last===T.last(1)&&s.used===4&&s.lim===T.lim(4,5),J(s&&[s.last,s.used,s.lim]));
   await clk(p,"#stBack");
   ctl.handler=(d)=>storyAnswer(d.words||[],5,5); await openStory(p); s=await screen(p,"#cdBody");
-  check("F. used 5 of 5: the last-story text says 'הגעת למגבלה של היום.' and all 5 dots are filled",!!s&&s.last===T.last(0)&&s.used===5&&s.dots===5,J(s&&[s.last,s.used,s.dots]));
+  check("F. used 5 of 5: the last-story text says 'הגענו למגבלה של היום.' and all 5 dots are filled",!!s&&s.last===T.last(0)&&s.used===5&&s.dots===5,J(s&&[s.last,s.used,s.dots]));
   await clk(p,"#stBack");
   ctl.handler=(d)=>storyAnswer(d.words||[],1,3); await openStory(p); s=await screen(p,"#cdBody");
   check("F. the limit comes from the server: a limit of 3 gives 'סיפורים להיום: 1 מתוך 3', 3 dots and a tip that says 3",!!s&&s.lim===T.lim(1,3)&&s.dots===3&&s.used===1&&s.tip2===T.tip2(3),J(s&&[s.lim,s.dots,s.tip2]));
@@ -321,7 +321,7 @@ const reqWords=(ctl,i)=>ctl.calls[i]?ctl.calls[i].body.data.words:null;
   order=await round(p,k9,"#cdMore"); const want9=missed(order,k9);
   const b9=await blockInfo(p);
   check("B. with 9 missed words the button is in the plural: 'סיפורים מ־9 המילים שלא ידעתי'",!!b9&&b9.btn===T.btnMany(9),J(b9&&b9.btn));
-  check("B. ... and the note says '2 סיפורים' with the sizes (6 in the first, 3 in the second), then the daily limit on a second line; no 1-story tip",!!b9&&!!b9.note&&b9.note[0]===T.note1(9,2,"6 מילים בראשון ו־3 בשני")&&b9.note[1]===T.note2(5)&&b9.tip===null,J(b9&&[b9.note,b9.tip]));
+  check("B. ... and the note says '2 סיפורים' with the sizes (6 in the first, 3 in the second), then the daily limit on a second line; no 1-story tip",!!b9&&!!b9.note&&b9.note[0]===T.note1(9,2,"6 בראשון ו־3 בשני")&&b9.note[1]===T.note2(5)&&b9.tip===null,J(b9&&[b9.note,b9.tip]));
   ctl.used=0; ctl.calls.length=0;
   await openStory(p); s=await screen(p,"#cdBody");
   check("F. two stories: the header says 'סיפור 1 מתוך 2' and '6 מילים', and the first request has the first 6 words (the 'לא ידעתי' ones)",!!s&&s.chip===T.chipN(1,2)&&s.count===T.count(6)&&same(reqWords(ctl,0),want9.slice(0,6)),J(s&&[s.chip,s.count])+" "+J(reqWords(ctl,0)));
@@ -331,7 +331,7 @@ const reqWords=(ctl,i)=>ctl.calls[i]?ctl.calls[i].body.data.words:null;
   s=await screen(p,"#cdBody");
   check("F. 'הסיפור הבא' asks for words 7 and up only (the 3 'כמעט ידעתי' words), once",second&&ctl.calls.length===2&&same(reqWords(ctl,1),want9.slice(6)),J(ctl.calls.map((x)=>x.body.data.words)));
   check("F. story 2: the header says 'סיפור 2 מתוך 2' and '3 מילים', and there is no next button",!!s&&s.chip===T.chipN(2,2)&&s.count===T.count(3)&&s.next===null,J(s&&[s.chip,s.count,s.next]));
-  check("F. story 2 ends the run: 'זה היה הסיפור האחרון מהמילים האלה. נשארו עוד 3 סיפורים להיום.' and 2 dots are filled ('סיפורים להיום: 2 מתוך 5')",!!s&&s.last===T.last(3)&&s.used===2&&s.lim===T.lim(2,5),J(s&&[s.last,s.used,s.lim]));
+  check("F. story 2 ends the run: 'זה הסיפור האחרון. נשארו עוד 3 סיפורים להיום.' and 2 dots are filled ('סיפורים להיום: 2 מתוך 5')",!!s&&s.last===T.last(3)&&s.used===2&&s.lim===T.lim(2,5),J(s&&[s.last,s.used,s.lim]));
   check("F. every story starts with the Hebrew closed, even after 'show all' in the story before",!!s&&s.open.every((x)=>x===null)&&s.toggle===T.showAll,J(s&&[s.open.filter(Boolean).length,s.toggle]));
   await clk(p,"#stBack"); await waitFor(p,"#stBtn",3000);
   const nB=ctl.calls.length; await openStory(p); s=await screen(p,"#cdBody");
@@ -342,7 +342,7 @@ const reqWords=(ctl,i)=>ctl.calls[i]?ctl.calls[i].body.data.words:null;
   const k7=marks(names,7,0);
   order=await round(p,k7,"#cdMore"); const want7=missed(order,k7);
   const b7=await blockInfo(p);
-  check("B. with 7 missed words the note says how they are shared: '6 מילים בראשון ומילה אחת בשני'",!!b7&&!!b7.note&&b7.note[0]===T.note1(7,2,"6 מילים בראשון ומילה אחת בשני"),J(b7&&b7.note));
+  check("B. with 7 missed words the note says how they are shared: '6 בראשון ומילה אחת בשני'",!!b7&&!!b7.note&&b7.note[0]===T.note1(7,2,"6 בראשון ומילה אחת בשני"),J(b7&&b7.note));
   ctl.calls.length=0; ctl.used=0;
   await openStory(p); s=await screen(p,"#cdBody");
   check("F. with 7 words the next button says 'הסיפור הבא · מילה אחת'",!!s&&s.next===T.next(1),J(s&&s.next));

@@ -25,9 +25,9 @@ const T={
  btn1:"סיפור מהמילה שלא ידעתי",
  btnN:(n)=>`סיפור מ־${n} המילים שלא ידעתי`,
  btnMany:(n)=>`סיפורים מ־${n} המילים שלא ידעתי`,
- tip:(L)=>`בכל סיפור עד 6 מילים. מגבלה יומית: אפשר לכתוב עד ${L} סיפורים ביום. המילים: אלה שסומנו ״לא ידעתי״ או ״כמעט ידעתי״.`,
- note1:(n,k,sizes)=>`בכל סיפור עד 6 מילים, לכן ${n} מילים = ${k} סיפורים: ${sizes}.`,
- note2:(L)=>`מגבלה יומית: אפשר לכתוב עד ${L} סיפורים ביום.`,
+ tip:(L)=>`עד 6 מילים בסיפור. מגבלה יומית: ${L} סיפורים ביום.`,
+ note1:(n,k,sizes)=>`${n} מילים = ${k} סיפורים (עד 6 בסיפור): ${sizes}.`,
+ note2:(L)=>`מגבלה יומית: ${L} סיפורים ביום.`,
  skipped:"המילים האלה לא נכנסו לסיפור:",
 };
 
@@ -121,20 +121,20 @@ const block=(p)=>p.evaluate(()=>{
   // the note: two lines. n words, k stories, and how the words are shared out
   const L2=T.note2(5);
   for(const [n,k,sizes] of [
-   [7,2,"6 מילים בראשון ומילה אחת בשני"],
-   [8,2,"6 מילים בראשון ו־2 בשני"],
-   [9,2,"6 מילים בראשון ו־3 בשני"],
-   [13,3,"6 מילים בכל אחד מ־2 הסיפורים הראשונים ומילה אחת באחרון"],
-   [15,3,"6 מילים בכל אחד מ־2 הסיפורים הראשונים ו־3 באחרון"],
-   [18,3,"6 מילים בכל סיפור"],
-   [20,4,"6 מילים בכל אחד מ־3 הסיפורים הראשונים ו־2 באחרון"],
-   [30,5,"6 מילים בכל סיפור"],
+   [7,2,"6 בראשון ומילה אחת בשני"],
+   [8,2,"6 בראשון ו־2 בשני"],
+   [9,2,"6 בראשון ו־3 בשני"],
+   [13,3,"6 בכל סיפור ומילה אחת באחרון"],
+   [15,3,"6 בכל סיפור ו־3 באחרון"],
+   [18,3,"6 בכל סיפור"],
+   [20,4,"6 בכל סיפור ו־2 באחרון"],
+   [30,5,"6 בכל סיפור"],
   ]){
    await draw(names(n));
    check(`the note for ${n} words: '${T.note1(n,k,sizes)}' and, on a second line, the daily limit`,!!b&&!!b.note&&b.note[0]===T.note1(n,k,sizes)&&b.note[1]===L2&&b.note.length===2,why||J(b&&b.note));
   }
   await draw(names(12));
-  check("the note for 12 words starts 'בכל סיפור עד 6 מילים, לכן 12 מילים = 2 סיפורים:' and ends with the daily limit line",!!b&&!!b.note&&b.note[0].startsWith("בכל סיפור עד 6 מילים, לכן 12 מילים = 2 סיפורים:")&&b.note[b.note.length-1]===L2,why||J(b&&b.note));
+  check("the note for 12 words starts '12 מילים = 2 סיפורים (עד 6 בסיפור):' and ends with the daily limit line",!!b&&!!b.note&&b.note[0].startsWith("12 מילים = 2 סיפורים (עד 6 בסיפור):")&&b.note[b.note.length-1]===L2,why||J(b&&b.note));
   await draw(["aa","route66","bb","cc"]);
   check("a word the server would refuse is named in the .stskip line: 'המילים האלה לא נכנסו לסיפור: route66.'",!!b&&!!b.skip&&b.skip.startsWith(T.skipped)&&b.skip.includes("route66")&&!b.skip.includes("aa")&&b.skip.endsWith("."),why||J(b&&b.skip));
   check("no page errors (summary texts)",a.errors.length===0,a.errors.join("|"));

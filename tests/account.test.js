@@ -84,7 +84,7 @@ const stub=p=>p.route("**/__/**",route=>{
   check("signing out: the window closes and the button goes back to normal",await noSheet(p)&&!(await btn(p)).on);
   check("Firebase was told to sign out",(await calls(p)).some(c=>c[0]==="signOut"));
   check("after signing out there is no user and no sign-in proof",await p.evaluate(()=>window.wqAccount.user())===null&&await p.evaluate(()=>window.wqAccount.getIdToken())===null);
-  check("a short message says 'התנתקת'",(await p.evaluate(()=>[...document.querySelectorAll(".toast")].map(x=>x.textContent).join()))==="התנתקת");
+  check("a short message says 'ההתנתקות הושלמה'",(await p.evaluate(()=>[...document.querySelectorAll(".toast")].map(x=>x.textContent).join()))==="ההתנתקות הושלמה");
 
   // every error has its own Hebrew message; the window stays open and keeps what was typed
   const table=[["auth/invalid-credential","לא נכונים"],["auth/wrong-password","לא נכונים"],["auth/user-not-found","לא נכונים"],["auth/invalid-login-credentials","לא נכונים"],["auth/invalid-email","לא תקינה"],["auth/too-many-requests","יותר מדי ניסיונות"],["auth/network-request-failed","אין חיבור"],["auth/user-disabled","חסום"],["auth/operation-not-allowed","עדיין לא הופעלה"],["auth/something-new","משהו השתבש"]];

@@ -43,41 +43,43 @@
 
 ## Texts (exact)
 
+> Round 1 text pass (item 2, 2026-12-18): the texts below are the SHORT versions. The daily limit stays written in the summary, the group form, the story screen and the limit-reached message (the number, `מגבלה`, `ביום`); the 6-word rule and `נכתב על ידי AI` stay too. Hebrew is in the neutral/plural form.
+
 | Where | Text |
 |---|---|
 | summary, label above the button | `סיפור קצר מהמילים:` |
 | summary button, 1 story, n words (n ≥ 2) | `סיפור מ־{n} המילים שלא ידעתי` |
 | summary button, 1 word | `סיפור מהמילה שלא ידעתי` |
 | summary button, 2 or more stories | `סיפורים מ־{n} המילים שלא ידעתי` |
-| summary tip, 1 story | `בכל סיפור עד 6 מילים. מגבלה יומית: אפשר לכתוב עד {L} סיפורים ביום. המילים: אלה שסומנו ״לא ידעתי״ או ״כמעט ידעתי״.` |
-| summary note, 2 or more stories | `בכל סיפור עד 6 מילים, לכן {n} מילים = {k} סיפורים: {sizes}.` newline `מגבלה יומית: אפשר לכתוב עד {L} סיפורים ביום.` |
-| {sizes}, k = 2 | `{a} מילים בראשון ו־{b} בשני` (a = 6; b = 1 is written `מילה אחת בשני`) |
-| {sizes}, k ≥ 3 | `6 מילים בכל אחד מ־{k-1} הסיפורים הראשונים ו־{b} באחרון` (b = 6: `6 מילים בכל סיפור`; b = 1: `מילה אחת באחרון`) |
+| summary tip, 1 story | `עד 6 מילים בסיפור. מגבלה יומית: {L} סיפורים ביום.` |
+| summary note, 2 or more stories | `{n} מילים = {k} סיפורים (עד 6 בסיפור): {sizes}.` newline `מגבלה יומית: {L} סיפורים ביום.` |
+| {sizes}, k = 2 | `{a} בראשון ו־{b} בשני` (a = 6; b = 1 is written `מילה אחת בשני`) |
+| {sizes}, k ≥ 3 | `6 בכל סיפור ו־{b} באחרון` (b = 6: `6 בכל סיפור`; b = 1: `6 בכל סיפור ומילה אחת באחרון`) |
 | waiting | `הסיפור בדרך… עוד רגע` |
 | story header chip | `סיפור` (1 story) or `סיפור {i} מתוך {k}` |
 | story header count | `{m} מילים` (m = 1: `מילה אחת`) |
-| tap hint | `אפשר ללחוץ על משפט כדי לראות את התרגום שלו.` |
+| tap hint | `לוחצים על משפט לתרגום.` |
 | words title | `המילים בסיפור:` |
 | buttons | `השמעה` (while speaking: `עצירה`), `הצגת כל התרגום` / `הסתרת התרגום`, `הסיפור הבא · {m} מילים` (m = 1: `הסיפור הבא · מילה אחת`), `חזרה לסיכום` (flashcards), `סגירה` (group), `ניסיון נוסף` |
 | limit line | `סיפורים להיום: {used} מתוך {L}` + L dots, the first `used` filled |
-| story tip | `זו מגבלה יומית: אפשר לכתוב עד {L} סיפורים ביום, ומחר מתחילים מחדש. הסיפור נכתב על ידי AI, ויכולות להיות בו טעויות.` |
-| last story of a run | `זה היה הסיפור האחרון מהמילים האלה. נשארו עוד {r} סיפורים להיום.` (r = 1: `נשאר עוד סיפור אחד להיום.`; r = 0: `זה היה הסיפור האחרון מהמילים האלה. הגעת למגבלה של היום.`) |
-| limit reached (from the server) | `הגעת למגבלה היומית של סיפורים. אפשר שוב מחר.` + tip `אפשר לכתוב עד {L} סיפורים ביום לכל אחד. מחר מתחילים מחדש, והמילים שלא ידעת מחכות.` (the server's own words are shown as they come) |
-| not signed in (sign-in window reason) | `כדי לכתוב סיפור עם AI צריך להתחבר. אחרי ההתחברות הסיפור ייכתב אוטומטית.` |
-| sign-in window closed | `כדי לכתוב סיפור עם AI צריך להתחבר. אפשר ללחוץ שוב אחרי ההתחברות.` |
+| story tip | `מגבלה יומית: {L} סיפורים ביום. הסיפור נכתב על ידי AI וייתכנו בו טעויות.` |
+| last story of a run | `זה הסיפור האחרון. נשארו עוד {r} סיפורים להיום.` (r = 1: `נשאר עוד סיפור אחד להיום.`; r = 0: `זה הסיפור האחרון. הגענו למגבלה של היום.`) |
+| limit reached (from the server) | `הגענו למגבלה היומית. אפשר שוב מחר.` + tip `מגבלה יומית: {L} סיפורים ביום לכל אחד. מחר מתחילים מחדש.` (the server's own words are shown as they come) |
+| not signed in (sign-in window reason) | `לסיפור עם AI צריך להתחבר. הוא ייכתב אוטומטית אחרי ההתחברות.` |
+| sign-in window closed | `לסיפור עם AI צריך להתחבר. אחרי ההתחברות לוחצים שוב.` |
 | sign-in expired | `ההתחברות פגה. צריך להתחבר שוב.` |
-| offline | `אין חיבור לאינטרנט. אפשר לנסות שוב כשיש חיבור.` |
+| offline | `אין חיבור לאינטרנט. אפשר לנסות שוב.` |
 | anything else | `משהו השתבש. אפשר לנסות שוב.` |
 | skipped words | `המילים האלה לא נכנסו לסיפור: {list}.` |
 | group button | `סיפורים מהמילים בקבוצה` |
 | group form title | `סיפורים מהמילים בקבוצה` |
-| group form tip | `המילים לפי סדר הרשימה. בכל סיפור עד 6 מילים, ומילה 7 ומעלה עוברת לסיפור חדש.` |
+| group form tip | `עד 6 מילים בכל סיפור, לפי סדר הרשימה.` |
 | group form, per story | `סיפור {i}` + ` · {m} מילים` (m = 1: `מילה אחת`), then the words as chips |
 | topic label / placeholder | `נושא לסיפור (לא חובה)` / `למשל: יום בגן החיות` (max 40 characters) |
-| bad topic | `הנושא לא תקין. עד 40 תווים: אותיות, ספרות ורווחים.` |
+| bad topic | `נושא לא תקין (עד 40 תווים: אותיות וספרות).` |
 | group form note | `{n} מילים = {k} סיפורים. מגבלה יומית: {L} סיפורים ביום.` (k = 1: `{n} מילים = סיפור אחד. מגבלה יומית: {L} סיפורים ביום.`) |
 | group form buttons | `כתיבת סיפור 1`, `ביטול` |
-| help (flashcards `HELP.cards`, one new paragraph) | `בסוף הסבב, למי שמחובר, אפשר לכתוב סיפור קצר באנגלית מהמילים שלא ידעת, עם תרגום לעברית משפט אחרי משפט. בכל סיפור עד 6 מילים, ואפשר לכתוב עד 5 סיפורים ביום.` |
+| help (flashcards `HELP.cards`, one new paragraph) | removed in the round 1 text pass (task 8a shortened `HELP.cards` to three short lines; the story button explains itself with the tip above) |
 
 ## The server answer (new shape) and the rulebook
 

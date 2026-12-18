@@ -48,12 +48,12 @@
  }
 
  // ---- texts ----
- const WRONG="האימייל או הסיסמה לא נכונים. אפשר לנסות שוב, או ללחוץ על ״שכחתי סיסמה״.";
+ const WRONG="האימייל או הסיסמה לא נכונים. אפשר לנסות שוב או ללחוץ על ״שכחתי סיסמה״.";
  const ERR={
   "auth/invalid-credential":WRONG,"auth/wrong-password":WRONG,"auth/user-not-found":WRONG,"auth/invalid-login-credentials":WRONG,
   "auth/invalid-email":"כתובת האימייל לא תקינה.",
-  "auth/too-many-requests":"יותר מדי ניסיונות. כדאי לנסות שוב בעוד כמה דקות, או ללחוץ על ״שכחתי סיסמה״.",
-  "auth/network-request-failed":"אין חיבור לאינטרנט. אפשר להמשיך לשחק ולהתחבר אחר כך.",
+  "auth/too-many-requests":"יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות.",
+  "auth/network-request-failed":"אין חיבור לאינטרנט. אפשר לשחק ולהתחבר אחר כך.",
   "auth/user-disabled":"החשבון הזה חסום.",
   "auth/operation-not-allowed":"ההתחברות עדיין לא הופעלה בפרויקט."
  };
@@ -109,8 +109,8 @@
   const email=d.email||"", err=d.err||"";
   let title="התחברות", body="";
   if(view==="loading") body=`<p class="bkin" role="status">טוען את ההתחברות…</p>`;
-  if(view==="offline") body=`${msg("err","אין חיבור, או שההתחברות לא נטענה. אפשר להמשיך לשחק, ולנסות שוב אחר כך.")}<button type="button" class="primary" id="acRetry">נסו שוב</button>`;
-  if(view==="in") body=`${reason?`<p class="bkin acreason">${escHtml(reason)}</p>`:`<p class="bkin">התחברות נדרשת רק לכפתורי ה-AI. המשחק עצמו נשאר פתוח לכולם, בלי התחברות.</p>`}
+  if(view==="offline") body=`${msg("err","אין חיבור, או שההתחברות לא נטענה. אפשר להמשיך לשחק.")}<button type="button" class="primary" id="acRetry">נסו שוב</button>`;
+  if(view==="in") body=`${reason?`<p class="bkin acreason">${escHtml(reason)}</p>`:`<p class="bkin">התחברות נדרשת רק לכפתורי ה-AI.</p>`}
    <form id="acForm" class="acform" novalidate>${emailField(email)}
     <label for="acPw">סיסמה</label>
     <div class="acpw"><input id="acPw" name="password" type="password" dir="ltr" autocomplete="current-password" placeholder="הסיסמה שלך"${err?` class="bad" aria-invalid="true"`:""}>
@@ -118,18 +118,18 @@
     ${msg("err",escHtml(err))}
     <button type="submit" class="primary" id="acGo">התחברות</button></form>
    <button type="button" class="aclink" id="acForgot">שכחתי סיסמה / אין לי סיסמה עדיין</button>
-   <p class="bkin acnote">אין הרשמה בתוך האפליקציה. את האימייל שלך מוסיף מי שמנהל את המשחק.</p>`;
-  if(view==="first"){ title="סיסמה חדשה"; body=`<p class="bkin">בפעם הראשונה, או אם שכחת סיסמה: נשלח אליך מייל עם קישור. פותחים אותו, בוחרים סיסמה, וחוזרים לכאן להתחבר.</p>
+   <p class="bkin acnote">אין הרשמה בתוך האפליקציה. את האימייל מוסיף מנהל המשחק.</p>`;
+  if(view==="first"){ title="סיסמה חדשה"; body=`<p class="bkin">בפעם הראשונה או כששוכחים סיסמה: נשלח מייל עם קישור לבחירת סיסמה.</p>
    <form id="acForm" class="acform" novalidate>${emailField(email)}${msg("err",escHtml(err))}
     <button type="submit" class="primary" id="acGo">שליחת מייל</button></form>
    <button type="button" class="aclink" id="acBack">חזרה להתחברות</button>`; }
-  if(view==="sent"){ title="המייל נשלח"; body=`${msg("err",escHtml(err))}${msg("ok",`אם האימייל <bdi dir="ltr">${escHtml(email)}</bdi> רשום אצלנו, נשלח אליו מייל עכשיו.`)}
-   <ol class="acsteps"><li>לפתוח את המייל וללחוץ על הקישור.</li><li>לבחור סיסמה בדף שנפתח.</li><li>לחזור לאפליקציה ולהתחבר.</li></ol>
-   <p class="bkin acnote">לא הגיע? כדאי לבדוק בתיקיית הספאם, ואפשר לשלוח שוב.</p>
+  if(view==="sent"){ title="המייל נשלח"; body=`${msg("err",escHtml(err))}${msg("ok",`אם האימייל <bdi dir="ltr">${escHtml(email)}</bdi> רשום אצלנו, נשלח אליו מייל.`)}
+   <ol class="acsteps"><li>לפתוח את המייל וללחוץ על הקישור.</li><li>לבחור סיסמה.</li><li>לחזור לאפליקציה ולהתחבר.</li></ol>
+   <p class="bkin acnote">לא הגיע? בודקים בספאם, או שולחים שוב.</p>
    <button type="button" class="primary" id="acBack">חזרה להתחברות</button><button type="button" id="acAgain">שליחה שוב</button>`; }
   if(view==="me"){ title="החשבון שלי"; body=`<div class="acwho"><span class="acav" aria-hidden="true">${wqIcon("profile",22)}</span><div><div class="bkin">מחוברים כ:</div><div class="acmail" dir="ltr">${escHtml(user&&user.email||"")}</div></div></div>
-   ${msg("ok",`<span class="mk" aria-hidden="true">✓</span> ההתחברות פעילה. אפשר להשתמש בכפתורי ה-AI.`)}
-   <p class="bkin acnote">ההתחברות נשארת גם אחרי סגירת האפליקציה. המילים והגיבויים שלך לא תלויים בה.</p>
+   ${msg("ok",`<span class="mk" aria-hidden="true">✓</span> ההתחברות פעילה.`)}
+   <p class="bkin acnote">ההתחברות נשארת אחרי סגירת האפליקציה. המילים והגיבויים לא תלויים בה.</p>
    <button type="button" id="acOut">התנתקות</button>`; }
   sheet.dataset.view=view;
   sheet.innerHTML=`<div class="bkpanel" role="dialog" aria-modal="true" aria-labelledby="acT">
@@ -184,7 +184,7 @@
   }
  }
  async function signOut(){
-  try{ await auth.signOut(); user=null; paint(); close(); toast("התנתקת"); }
+  try{ await auth.signOut(); user=null; paint(); close(); toast("ההתנתקות הושלמה"); }
   catch(x){ toast("ההתנתקות נכשלה. אפשר לנסות שוב."); }
  }
 
