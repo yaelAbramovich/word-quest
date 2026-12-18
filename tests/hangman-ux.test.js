@@ -112,7 +112,7 @@ const inside=(a,b,t=1)=>!!a&&!!b&&a.l>=b.l-t&&a.r<=b.r+t&&a.t>=b.t-t&&a.b<=b.b+t
  const delays=missing.map(l=>parseFloat(l.delay));
  check("C13. the missed letters pop in one by one: a CSS animation on each, with different, growing delays (a stagger), starting after the fall has begun",missing.every(l=>l.name!=="none")&&new Set(delays).size===missing.length&&delays.every((d,i)=>i===0||d>delays[i-1])&&delays[0]>=0.8,JSON.stringify(delays));
  check("C14. the rope has its own animation (it lets go)",!!end.rope&&end.rope!=="none",String(end.rope));
- check("C15. the info box is shown under the animation (not hidden): `הפעם לא הצלחנו`, with the word",end.info.h>20&&/הפעם לא הצלחנו/.test(end.info.text)&&end.info.text.includes(word)&&end.info.display!=="none"&&!end.info.hidden,JSON.stringify(end.info));
+ check("C15. the info box is shown under the animation (not hidden): `המילה הייתה`, with the word",end.info.h>20&&/המילה הייתה/.test(end.info.text)&&end.info.text.includes(word)&&end.info.display!=="none"&&!end.info.hidden,JSON.stringify(end.info));
  check("C16. all keys are off and `למילה הבאה` is on after a loss",end.keys.allDisabled&&end.next,JSON.stringify([end.keys,end.next]));
  // no scary things: nothing red, no text like X eyes in the drawing
  const scary=await p.evaluate(()=>({txt:document.getElementById("hmSvg").textContent.trim(),emoji:/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(document.querySelector(".hm").textContent),said:window.__said.length}));

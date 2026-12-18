@@ -25,7 +25,7 @@ const mk=(w,he)=>({w,he,m:"",ex:`The ${w} is here today.`,exs:[`The ${w} is here
  check("…and then the summary came right away",!!(await p.$(".cdsum"))&&!(await p.$(".cdcard")));
  check("no 'סבב חוזר' text anywhere",!(await p.textContent("#cdBody")).includes("סבב חוזר"));
  check("counts by answer: 1 knew, 1 almost, 2 didn't know",JSON.stringify(await nums())===JSON.stringify([1,1,2]),JSON.stringify(await nums()));
- check("header says how many words",(await p.textContent(".win")).includes("סיימת סבב של 4 מילים"));
+ check("header says the round is finished, and the count line says how many of the 4 words were known",(await p.textContent(".win")).trim()==="סיימת את הסבב"&&/מתוך 4$/.test((await p.textContent(".qtop .qcount")).trim()));
  const alm=Object.keys(kind1).find(w=>kind1[w]==="mid");
  check("an 'almost' word is not 'missed' (d > l) and keeps its level",await p.evaluate(n=>{ const c=S.cards[n]; return c.d>c.l&&c.b===0; },alm));
  // the buttons: compact, with clear labels

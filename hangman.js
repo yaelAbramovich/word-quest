@@ -61,7 +61,7 @@ function end(won){
  if(won){ good(H.w); celebrate(); } else bad(H.w);   // celebrate() with no message = only the confetti; "יפה מאוד!" is drawn on the hanging-man board by draw()
  speakWithSentence(H.w);
  draw();
- $("hmInfo").innerHTML=wordCard(H.w,won?`<span class="mk" aria-hidden="true">✓</span> ניצלת את האיש!`:`<span class="mk" aria-hidden="true">✕</span> הפעם לא הצלחנו — המילה הייתה:`,true);
+ $("hmInfo").innerHTML=wordCard(H.w,won?`<span class="mk" aria-hidden="true">✓</span> ניצלת את האיש!`:`<span class="mk" aria-hidden="true">✕</span> המילה הייתה:`,true);
  if(!won) $("hmInfo").firstElementChild.classList.add("miss");   // a lost game is an error box (blush-soft), a won one the success box
 }
 function key(ch){
@@ -78,7 +78,7 @@ function hint(){
  H.wrong++; key(left[Math.floor(Math.random()*left.length)]);
 }
 
-HELP.hangman=`<h3>${wqIcon("hangman",22)}איש תלוי</h3><p>מקשיבים למילה, קוראים את התרגום, ומנחשים אות אחר אות באמצעות המקלדת. כל טעות מוסיפה חלק לאיש התלוי — יש 6 חיים.</p><p>${wqIcon("hint",20)} רמז חושף אות אחת, ועולה בחיים.</p><p>למעלה בוחרים אילו מילים לשחק. המשחק משתמש רק במילים שנבחרו.</p>`;
+HELP.hangman=`<h3>${wqIcon("hangman",22)}איש תלוי</h3><p>מנחשים אות אחר אות במקלדת. כל טעות מוסיפה חלק לאיש — יש 6 חיים.</p><p>${wqIcon("hint",20)} רמז חושף אות ועולה בחיים.</p>`;
 games.hangman={render(c){
  H=null;   // no word yet (the keys, the clue and the voice button do nothing until a word is shown)
  c.innerHTML=gameBar("hangman",[{id:"hmHint",icon:"hint",label:"רמז (עולה חיים)"}])+`<div id="gBody">

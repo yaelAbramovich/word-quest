@@ -19,7 +19,7 @@ function newRound(){
  const ctx=mode==="context", fits=w=>w.exs.some(x=>blankRe(w).test(x));
  const pool=poolFor("quiz").filter(w=>!ctx||fits(w));
  $("next").disabled=true;   // the main button sits above the card and stays; it waits for an answer
- if(!gateGame(pool.length?"":ctx?"אין בבחירה הזו מילים עם משפט שמתאים לחידון הקשר":"אין מילים בבחירה הזו")) return;
+ if(!gateGame(pool.length?"":ctx?"אין בבחירה הזו מילים עם משפט מתאים":"אין מילים בבחירה הזו")) return;
  current=pickSet("quiz",1,ctx?fits:null,recent.list)[0];
  recent.add(current);
  rotateSentence(current,ctx?(x=>blankRe(current).test(x)):null);
@@ -69,14 +69,13 @@ function answer(button,correct){
   fb.innerHTML=`<div class="fbt">✓ יפה!</div>${details}`;
  } else {
   bad(current);
-  fb.innerHTML=`<div class="fbt">לא נורא — זו בדיוק הסיבה שאנחנו מתרגלים.</div>${details}`;
+  fb.innerHTML=`<div class="fbt">לא נורא — ככה לומדים.</div>${details}`;
  }
  say([current.w,current.ex]);
  $("next").disabled=false;
 }
 
-HELP.quiz=`<h3>${wqIcon("quiz",22)}חידון</h3><p>בוחרים סוג חידון ועונים על השאלה. אחרי כל תשובה רואים את התרגום והמשפט, ואפשר לעבור לאתגר הבא.</p>
-<p><b>משמעות</b> — מה פירוש המילה. <b>הקשר</b> — איזו מילה משלימה את המשפט. <b>שליפה</b> — איזו מילה באנגלית מתאימה להסבר. <b>האזנה</b> — שומעים מילה ובוחרים את המשמעות.</p><p>למעלה בוחרים אילו מילים לשחק (הכל / חדשות / חלשות / חזקות / הקבוצה שלי). המשחק משתמש רק במילים שנבחרו.</p>`;
+HELP.quiz=`<h3>${wqIcon("quiz",22)}חידון</h3><p>בוחרים סוג חידון ועונים.</p><p><b>משמעות</b>: מה פירוש המילה. <b>הקשר</b>: משלימים את המשפט. <b>שליפה</b>: מההסבר למילה באנגלית. <b>האזנה</b>: שומעים ובוחרים משמעות.</p>`;
 games.quiz={render(c){
  round=0;   // the counter starts again at 1 on every visit to the tab
  // Above the question card, in this order: the main button, the game bar (the word group + "?", with the message slot #gMsg under it) and the four question types. Nothing is under the card.

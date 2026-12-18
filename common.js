@@ -47,7 +47,7 @@ const MIN_WORDS=8;
 function applyHidden(){ words.length=0; words.push(...allWords.filter(w=>!hidden.has(w.w))); }
 function saveHidden(){ store.set("wqHidden",JSON.stringify([...hidden])); }
 function hideWord(w){
- if(words.length<=MIN_WORDS){ toast(`צריך לפחות ${MIN_WORDS} מילים פעילות כדי שהמשחקים יעבדו`); return false; }
+ if(words.length<=MIN_WORDS){ toast(`צריך לפחות ${MIN_WORDS} מילים פעילות`); return false; }
  hidden.add(w.w); saveHidden(); applyHidden();
  if(group){ group.words=group.words.filter(n=>n!==w.w); if(!group.words.length) group=null; saveGroup(); }   // a removed word leaves the group; an empty group is gone
  return true;
@@ -56,7 +56,7 @@ function restoreWord(name){ hidden.delete(name); saveHidden(); applyHidden(); }
 // delete a word for good: the word itself, its progress and edits, and its place in the group.
 // An active word cannot be deleted when only MIN_WORDS active words remain (the games need words); a done (removed) word always can.
 function deleteWord(w){
- if(!hidden.has(w.w)&&words.length<=MIN_WORDS){ toast(`צריך לפחות ${MIN_WORDS} מילים פעילות כדי שהמשחקים יעבדו`); return false; }
+ if(!hidden.has(w.w)&&words.length<=MIN_WORDS){ toast(`צריך לפחות ${MIN_WORDS} מילים פעילות`); return false; }
  const i=allWords.indexOf(w); if(i>=0) allWords.splice(i,1);
  if(w.custom) saveCustom(); else { deleted.add(w.w); store.set("wqDeleted",JSON.stringify([...deleted])); }
  hidden.delete(w.w); saveHidden(); applyHidden();
@@ -201,8 +201,8 @@ function scopeLabel(s,game){
 function gameBar(game,extras){
  const sc=getScope(game);
  const pick=isShared()
-  ?`<div class="scopelock"><span class="slk">${wqIcon("link",20)} בחירה משותפת: <b>${scopeLabel(sc,game)}</b></span><small>לשינוי: לשונית מילים</small></div>`
-  :`<select class="scopesel" id="scopeSel" aria-label="אילו מילים לשחק">${SCOPES.filter(s=>(s!=="group"||group)&&(s!=="missed"||game==="cards")).map(s=>`<option value="${s}"${s===sc?" selected":""}>${scopeLabel(s,game)}</option>`).join("")}</select>`;
+  ?`<div class="scopelock"><span class="slk">${wqIcon("link",20)} בחירה משותפת: <b>${scopeLabel(sc,game)}</b></span><small>שינוי: לשונית מילים</small></div>`
+  :`<select class="scopesel" id="scopeSel" aria-label="בחירת מילים">${SCOPES.filter(s=>(s!=="group"||group)&&(s!=="missed"||game==="cards")).map(s=>`<option value="${s}"${s===sc?" selected":""}>${scopeLabel(s,game)}</option>`).join("")}</select>`;
  const more=(extras||[]).map(x=>`<button type="button" class="gbtn" id="${x.id}" aria-label="${escHtml(x.label)}" title="${escHtml(x.label)}"${x.pressed===undefined||x.pressed===null?"":` aria-pressed="${!!x.pressed}"`}>${wqIcon(x.icon,20)}</button>`).join("");
  return `<div class="gbar">${pick}<button class="helpbtn" data-help="${game}" aria-label="הוראות" aria-haspopup="dialog">?</button>${more}</div><div id="gMsg"></div>`;
 }
@@ -263,7 +263,7 @@ function pickVoice(){
 }
 const getRate=()=>+store.get("wqRate",0.85)||0.85;
 function say(texts,notify){
- if(muted){ if(notify) toast("הקול כבוי — אפשר להדליק למעלה"); return; }
+ if(muted){ if(notify) toast("הקול כבוי"); return; }
  if(!("speechSynthesis" in window)) return;
  try{
   speechSynthesis.cancel();
@@ -294,7 +294,7 @@ document.addEventListener("click",e=>{
  const m=e.target.closest("#mute");
  if(m){ muted=!muted; store.set("wqMuted",muted?"1":"0"); if(muted){try{speechSynthesis.cancel()}catch(x){}} renderMute(); return; }
  const k=e.target.closest("[data-known]");
- if(k){ const w=allWords.find(x=>x.w===k.dataset.known); if(w&&hideWord(w)){ k.textContent="✓ הוסרה. אפשר להחזיר בלשונית מילים"; k.disabled=true; } return; }
+ if(k){ const w=allWords.find(x=>x.w===k.dataset.known); if(w&&hideWord(w)){ k.textContent="✓ הוסרה. החזרה: לשונית מילים"; k.disabled=true; } return; }
  const f=e.target.closest("[data-sw]");
  if(f){ const w=allWords.find(x=>x.w===f.dataset.sw); if(w) say([w.w,w.ex],true); return; }
  const b=e.target.closest("[data-say]"); if(b) speak(b.dataset.say,true);
@@ -319,7 +319,7 @@ function editSentence(w){
  d.onclick=e=>{ if(e.target===d||e.target.closest("#exCancel")) d.remove(); };
  d.querySelector("#exSave").onclick=()=>{
   const t=ta.value.replace(/\s+/g," ").trim();
-  if(!t){ toast("המשפט לא יכול להיות ריק"); return; }
+  if(!t){ toast("צריך לכתוב משפט"); return; }
   const old=w.ex; w.ex=t;
   setSentences(w,w.exs.map(x=>x===old?t:x));
   document.querySelectorAll("[data-exfor]").forEach(el=>{ if(el.dataset.exfor===w.w&&!("blank" in el.dataset)) el.textContent=t; });
@@ -334,7 +334,7 @@ function wordCard(w,title,noKnown){
   <button class="sound sm" data-sw="${w.w}" aria-label="השמעה">${wqIcon("sound",22)}</button>
   <div>${title?`<div class="wtitle">${title}</div>`:""}
    <b class="en" dir="ltr">${w.w}</b> — ${w.he}
-   ${noKnown?"":`<button class="known" data-known="${w.w}">✓ מכירה טוב — להסיר מהמשחקים</button>`}
+   ${noKnown?"":`<button class="known" data-known="${w.w}">✓ מכירים טוב — להסיר מהמשחקים</button>`}
    ${w.m?`<div class="mean">${w.m}</div>`:""}${w.ex||w.custom?exBlock(w):""}</div></div>`;
 }
 
@@ -397,7 +397,7 @@ function showTab(name){
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 $("reset").onclick=()=>{
- if(confirm("לאפס את כל ההתקדמות (אחוזי ידיעה, ספירות וכרטיסיות)?")){
+ if(confirm("לאפס את כל ההתקדמות?")){
   S.learned=new Set();S.mistakes={};S.stats={};S.totals={};S.cards={};save();showTab(currentTab);
  }
 };

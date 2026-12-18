@@ -152,7 +152,7 @@ function resultHTML(w,mark){
   <span class="cwtxt">${mark?`<span class="mk" aria-hidden="true">${mark}</span> `:""}<b class="en" dir="ltr">${w.w}</b> — ${w.he}</span>
   <button class="cwmore" aria-expanded="false">פרטים ▾</button></div>
   <div class="cwdet" hidden>${w.he}${w.m?`<div class="mean">${w.m}</div>`:""}${w.ex?exBlock(w):""}
-  <button class="known" data-known="${w.w}">✓ מכירה טוב — להסיר מהמשחקים</button></div>`;
+  <button class="known" data-known="${w.w}">✓ מכירים טוב — להסיר מהמשחקים</button></div>`;
 }
 function solve(e,earned){
  e.solved=true;
@@ -217,16 +217,16 @@ function reveal(){
 
 function newPuzzle(){
  const n=fitWords().length;
- if(!gateGame(n>=4?"":`בתשבץ צריך לפחות 4 מילים באורך 3–11 אותיות (בבחירה הזו יש ${n}). כדאי 5 ומעלה, כדי שיהיו יותר חיבורים בין המילים.`)){ P=P0=null; return; }
+ if(!gateGame(n>=4?"":`צריך לפחות 4 מילים (3–11 אותיות). בבחירה הזו יש ${n}.`)){ P=P0=null; return; }
  P=P0=generate();
  $("cwInfo").innerHTML="";
  $("cwWrap").querySelectorAll(".cwwin").forEach(x=>x.remove());
  draw();
 }
 
-HELP.crossword=`<h3>${wqIcon("crossword",22)}תשבץ</h3><p>בוחרים משבצת ומקלידים באנגלית. לחיצה נוספת על אותה משבצת מחליפה בין אופקי לאנכי. כשמילה נכונה — שומעים אותה ורואים את התרגום (״פרטים״ מציג הסבר ומשפט).</p><p>${wqIcon("hint",20)} רמז חושף אות. ${wqIcon("eye",20)} גלי מילה חושף את כל המילה. רשימת ההגדרות נמצאת מתחת למקלדת.</p><p>בתשבץ צריך לפחות 4 מילים (באורך 3–11 אותיות); כדאי 5 ומעלה. למעלה בוחרים אילו מילים לשחק. מילים שלא נכנסו ללוח מופיעות מתחתיו.</p>`;
+HELP.crossword=`<h3>${wqIcon("crossword",22)}תשבץ</h3><p>בוחרים משבצת ומקלידים באנגלית. לחיצה נוספת על המשבצת מחליפה בין אופקי לאנכי.</p><p>${wqIcon("hint",20)} רמז חושף אות. ${wqIcon("eye",20)} חושף מילה שלמה.</p>`;
 games.crossword={render(c){
- c.innerHTML=gameBar("crossword",[{id:"cwHint",icon:"hint",label:"רמז"},{id:"cwReveal",icon:"eye",label:"גלי מילה"}])+`<div id="gBody">
+ c.innerHTML=gameBar("crossword",[{id:"cwHint",icon:"hint",label:"רמז"},{id:"cwReveal",icon:"eye",label:"חשיפת מילה"}])+`<div id="gBody">
  <div class="tools top"><button id="cwNew">${wqIcon("refresh",20)}תשבץ חדש</button></div>
  <div class="cwwrap" id="cwWrap"><div class="cw" id="cwGrid" dir="ltr"></div></div>
  <div class="clue" id="cwClue"></div>

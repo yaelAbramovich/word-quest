@@ -149,7 +149,7 @@ function bind(grid){
 
 function newGame(){
  const n=fitWords().length;
- if(!gateGame(n>=3?"":`בתפזורת צריך לפחות 3 מילים באורך 3–10 אותיות (בבחירה הזו יש ${n}).`)) return;
+ if(!gateGame(n>=3?"":`צריך לפחות 3 מילים (3–10 אותיות). בבחירה הזו יש ${n}.`)) return;
  G=generate(); sel=[]; dragging=false; moved=false; anchor=null;
  $("wsInfo").innerHTML=""; $("wsBoard").querySelectorAll(".wswin").forEach(x=>x.remove()); buildGrid(); drawList(); paint();
 }
@@ -165,7 +165,7 @@ function hint(){
  }
 }
 
-HELP.wordsearch=`<h3>${wqIcon("search",22)}תפזורת</h3><p>גוררים את האצבע על האותיות (או לוחצים על האות הראשונה ואז על האחרונה) כדי לסמן מילה מהרשימה. כל מילה שנמצאה נשמעת ומתורגמת.</p><p>מצב אתגר מציג את הרשימה בעברית ומאפשר כיוונים הפוכים ואלכסוניים.</p><p>בתפזורת צריך לפחות 3 מילים (באורך 3–10 אותיות). למעלה בוחרים אילו מילים לשחק; המשחק משתמש רק בהן, ומילים שלא נכנסו מופיעות מתחת ללוח.</p>`;
+HELP.wordsearch=`<h3>${wqIcon("search",22)}תפזורת</h3><p>גוררים על האותיות כדי לסמן מילה (או לוחצים על הראשונה ועל האחרונה).</p><p>מצב אתגר: רשימה בעברית, וכיוונים הפוכים ואלכסוניים.</p>`;
 games.wordsearch={render(c){
  c.innerHTML=gameBar("wordsearch",[{id:"wsHint",icon:"hint",label:"רמז"}])+`<div id="gBody">
  <div class="tools top"><button id="wsHard"></button><button id="wsNew">${wqIcon("refresh",20)}תפזורת חדשה</button></div>
