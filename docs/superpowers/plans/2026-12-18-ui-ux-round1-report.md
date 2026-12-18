@@ -14,7 +14,7 @@ Branch `ui-round1` (from `splash-start`). Plan: `2026-12-18-ui-ux-round1.md`.
 | 6 | Word search | done | a45a5e7 |
 | 7 | Crossword | done | 3c6c518 |
 | 8 | Text pass | done (8a games, 8b rest) | 6b5663d, c5690a7 |
-| 9 | Version, full suite, screenshots, deploy | pending | |
+| 9 | Version, full suite, screenshots, deploy | done, DEPLOYED | 9948d6c |
 
 ## Decisions taken where the list left room
 - Task 8b: the long explanations went from 471 to 204 words in 18 places (statistics paragraph 72 to 25, backup text 38 to 12, reset text 25 to 11, restore question 64 to 23...). The daily limit stays written in all four story places (summary, group form, story screen, limit message). Gendered forms became neutral; the AI fill-in button now says מילוי עם AI. The AI server own Hebrew messages (for example its limit message) are unchanged because the AI function is not redeployed.
@@ -34,4 +34,8 @@ Branch `ui-round1` (from `splash-start`). Plan: `2026-12-18-ui-ux-round1.md`.
 ## Skipped or not finished, and why
 
 ## Final result
-(not finished yet)
+ALL DONE and DEPLOYED (hosting only) as you asked, after the whole suite passed: 52 test files, 1693 checks, 0 failures (log: scratchpad/ui1/t9/suite-final.log). Version 66. Live check on https://slay-the-word.web.app: all screens OK, no page errors, nothing sent to the AI server. The AI function was not touched.
+
+Branches (not merged into main): story-buttons, then splash-start, then ui-round1 (this one, the live one). Merge in that order, only when you say so.
+
+Deliberate-break spot checks: 7 of 7 caught (settings button removed; flashcards show-answer bug back; Save always shown; list taller than ?; hangman fall off; word-search banner in the list; crossword reveal button gone).
