@@ -13,10 +13,11 @@ Branch `ui-round1` (from `splash-start`). Plan: `2026-12-18-ui-ux-round1.md`.
 | 5 | Hangman | done | ff92bfa |
 | 6 | Word search | done | a45a5e7 |
 | 7 | Crossword | done | 3c6c518 |
-| 8 | Text pass | pending | |
+| 8 | Text pass | 8a done (games) | 6b5663d |
 | 9 | Version, full suite, screenshots, deploy | pending | |
 
 ## Decisions taken where the list left room
+- Task 8: Text pass 8a: the five game help windows went from 340 to 106 Hebrew words (3 short lines or fewer each); messages, toasts and labels of the games shortened; gendered forms turned neutral (for example 'גלי מילה' became 'חשיפת מילה'). Words screen, settings, stories, sign-in texts are in 8b.
 - Task 7: Crossword: the show-the-word button already existed (the eye, text 'גלי מילה'); it is now icon-only next to the clue, both are next to ?; the finish text was 'התשבץ הושלם!' / 'פתרת את כל התשבץ!' before and is now the banner 'מצאת את כל המילים!' on the board as you asked (it covers one row of the board). The J rule was applied to the crossword grid letters too.
 - Task 6: Word search: the clue is an icon next to ?; the found-word title 'מצאת!', the 'מוצגות x מתוך y' line and the second finish line were removed; the voice button sits in the top-left corner of each chip; 'מצאת את כל המילים!' is a banner centered over the grid (it covers some letters, as asked: 'on the crossword').
 - Task 6: The J: the letter J (only J) in the word search grid and in the hangman and crossword keyboards now uses the Fredoka font through an @font-face with unicode-range U+004A (a round curl); the other letters are pixel-identical. Needed a narrow change in brand-screens: the grid font stack starts with WqJ then Rubik.
