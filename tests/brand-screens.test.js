@@ -706,7 +706,8 @@ const grouped=ents=>{ const m=new Map(); for(const e of ents){ if(!m.has(e.text)
   // round 1 (flashcards): the sentence-sound switch moved up next to "?" as an icon, so the flashcards tool bar is ONE slim 40 px button (the direction button)
   // round 1 (hangman): the clue moved up next to "?" as an icon and the voice button next to the translation, so the hangman tab has no text-button tool bar any more (see tests/hangman-ux.test.js)
   // round 1 (word search): the clue moved up next to "?" as an icon, so the word search tool bar is ONE slim row of two 40 px text buttons (see tests/wordsearch-ux.test.js)
-  const secondary=[["the crossword tab","crossword",2,44],["the word search tab","word search",2,40],["the cards tab (before the round starts)","flashcards",1,40]];
+  // round 1 (crossword): the clue and the show-the-word buttons moved up next to "?" as icons, so the crossword tool bar is ONE slim 40 px button (the new-puzzle button; see tests/crossword-ux.test.js)
+  const secondary=[["the crossword tab","crossword",1,40],["the word search tab","word search",2,40],["the cards tab (before the round starts)","flashcards",1,40]];
   for(const [state,label,minCount,minH] of secondary) sc(`secondary buttons: the buttons of the ${label} tool bar are white with a 1.5px line border, radius 14 or 16, Rubik 500 ink, at least ${minH} px high`,state,(p,d)=>{
    const ts=(p.tools||[]); d.must("buttons found",ts.length>=minCount,`only ${ts.length} tool buttons found`);
    ts.forEach(t=>secondaryLook(d,`${t.sel} "${t.text}"`,t,minH));
@@ -765,8 +766,9 @@ const grouped=ents=>{ const m=new Map(); for(const e of ents){ if(!m.has(e.text)
   check("the seven per-word color rules .f0 .. .f6 are gone from style.css",f.length===0,f.join("\n   "));
  });
  await section("4e crossword",async()=>{
-  const letter=(d,label,o)=>d.eq(`${label} letter font`,fam(o)+" "+o.cs.fontWeight,"Rubik 600");
-  sc("crossword: a normal cell is white, 1.5px line border, radius 10, Rubik 600 letters in ink","the crossword with its five cell looks (word cell, current cell, right, wrong, hint)",(p,d)=>{ const c=p.base; d.col("fill",c.cs.backgroundColor,C.white); d.arr("border widths",c.bw,["1.5px","1.5px","1.5px","1.5px"]); d.arr("border colors",side(c,"Color"),[0,1,2,3].map(()=>C.line)); d.arr("corner radii",radii(c),["10px","10px","10px","10px"]); letter(d,"cell",c); d.col("letter color",c.cs.color,C.ink); });
+  // round 1 (item 8d): the cell letters list the J-only face WqJ (the Fredoka file, unicode-range U+004A) FIRST and Rubik second, like the word search; every other letter is still Rubik 600
+  const letter=(d,label,o)=>{ d.eq(`${label} letter font`,fam(o)+" "+o.cs.fontWeight,"WqJ 600"); d.eq(`${label} letter font family (second name)`,String(o.cs.fontFamily).split(",")[1].replace(/["'\s]/g,""),"Rubik"); };
+  sc("crossword: a normal cell is white, 1.5px line border, radius 10, Rubik 600 letters in ink (font stack WqJ, Rubik: WqJ covers only the letter J)","the crossword with its five cell looks (word cell, current cell, right, wrong, hint)",(p,d)=>{ const c=p.base; d.col("fill",c.cs.backgroundColor,C.white); d.arr("border widths",c.bw,["1.5px","1.5px","1.5px","1.5px"]); d.arr("border colors",side(c,"Color"),[0,1,2,3].map(()=>C.line)); d.arr("corner radii",radii(c),["10px","10px","10px","10px"]); letter(d,"cell",c); d.col("letter color",c.cs.color,C.ink); });
   sc("crossword: the cells of the chosen word have the blush-soft fill","the crossword with its five cell looks (word cell, current cell, right, wrong, hint)",(p,d)=>d.col("fill of a cell of the chosen word",p.in.cs.backgroundColor,C["blush-soft"]));
   sc("crossword: the current cell has the blush fill and a 2px rose border","the crossword with its five cell looks (word cell, current cell, right, wrong, hint)",(p,d)=>{ d.col("fill",p.act.cs.backgroundColor,C.blush); d.arr("border widths",p.act.bw,["2px","2px","2px","2px"]); d.arr("border colors",side(p.act,"Color"),[0,1,2,3].map(()=>C.rose)); });
   sc("crossword: a correct cell has the sage-soft fill and a sage border","the crossword with its five cell looks (word cell, current cell, right, wrong, hint)",(p,d)=>{ d.col("fill",p.ok.cs.backgroundColor,C["sage-soft"]); d.arr("border colors",side(p.ok,"Color"),[0,1,2,3].map(()=>C.sage)); });

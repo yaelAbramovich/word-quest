@@ -194,7 +194,7 @@ const chipGeom=(p,i)=>p.evaluate(i=>{
  check("E9. the J key of the hangman keyboard uses the same stack (WqJ, Rubik): the J has the clear hook there too; the key keeps its size and weight",/^"?WqJ"?,\s*"?Rubik"?/.test(keyJ.fam)&&keyJ.fam===keyJ.famH&&near(keyJ.w,keyJ.hw,0.5)&&keyJ.weight==="600",JSON.stringify(keyJ));
  await p.click("[data-tab=crossword]"); await p.waitForSelector("#view .key[data-k=J]");
  const cxKey=await p.evaluate(()=>({fam:getComputedStyle(document.querySelector("#view .key[data-k=J]")).fontFamily,cell:getComputedStyle(document.querySelector("#view .cx:not(.off)")).fontFamily}));
- check("E10. the J key of the crossword keyboard uses the same stack (WqJ, Rubik); the crossword's own grid letters are left as they were (Rubik first: that screen has its own round)",/^"?WqJ"?,\s*"?Rubik"?/.test(cxKey.fam)&&/^"?Rubik"?/.test(cxKey.cell),JSON.stringify(cxKey));
+ check("E10. the J key of the crossword keyboard uses the same stack (WqJ, Rubik); round 1 (crossword): the crossword's own grid letters use it too (see tests/crossword-ux.test.js F1 to F3)",/^"?WqJ"?,\s*"?Rubik"?/.test(cxKey.fam)&&/^"?WqJ"?,\s*"?Rubik"?/.test(cxKey.cell),JSON.stringify(cxKey));
  check("Z. no page errors",app.errors.length===0,app.errors.join("|"));
  await app.close(); done();
 })().catch(e=>{ check("the word-search UX test itself crashed",false,String(e&&e.stack||e)); done(); });

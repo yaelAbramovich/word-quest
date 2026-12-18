@@ -76,7 +76,7 @@ function generate(){
  // words that did not make it into the board (or do not fit a crossword) are listed, never replaced by other words
  const placed=new Set(ent.map(e=>e.w));
  const left=sub?[]:pool.filter(w=>!placed.has(w));
- const note={shown:sub?placed.size:null,total:pool.length,left};
+ const note={left};   // round 1: the line `מוצגות x מתוך y מילים` is gone; only the words that did not make it are still listed
  const cells=Array.from({length:H},()=>Array(W).fill(null));
  const entries=ent.map(e=>({w:e.w,L:e.L,d:e.d,r:e.r-r0,c:e.c-c0,solved:false,hinted:false,missed:false,cells:[]}));
  entries.forEach((e,i)=>{
@@ -114,10 +114,8 @@ function draw(){
  $("cwClue").innerHTML=`<b>${e.num} ${e.d?"אנכי":"אופקי"}${wqIcon(e.d?"arrow-down":"arrow-right",20)}</b> · ${e.w.he} <small>(${e.L.length} אותיות)</small>`;
  const list=d=>P.entries.map((x,i)=>x.d===d?`<li data-e="${i}" data-en="${x.w.w}" class="${x.solved?"done":""}${i===P.ei?" cur":""}">${x.num}. ${x.solved?`<b dir="ltr">${x.w.w}</b> — `:""}${x.w.he}</li>`:"").join("");
  $("cwLists").innerHTML=`<h4>${wqIcon("arrow-right",20)}אופקי</h4><ul>${list(0)}</ul><h4>${wqIcon("arrow-down",20)}אנכי</h4><ul>${list(1)}</ul>`;
- const n=P.note, parts=[];
- if(n.shown!==null) parts.push(`מוצגות ${n.shown} מתוך ${n.total} מילים`);
- if(n.left.length) parts.push(`לא נכנסו הפעם: ${n.left.map(w=>`<b dir="ltr">${w.w}</b>`).join(", ")}`);
- $("cwNote").innerHTML=parts.join(" · ");
+ const n=P.note;
+ $("cwNote").innerHTML=n.left.length?`לא נכנסו הפעם: ${n.left.map(w=>`<b dir="ltr">${w.w}</b>`).join(", ")}`:"";
 }
 
 function select(ei,ci){
@@ -164,8 +162,8 @@ function solve(e,earned){
  $("cwInfo").innerHTML=resultHTML(e.w,earned?"✓":"");
  if(P.entries.every(x=>x.solved)){
   P.won=true; save();
-  celebrate("פתרת את כל התשבץ!");
-  $("cwInfo").insertAdjacentHTML("afterbegin",`<div class="win cwwin"><span class="mk" aria-hidden="true">✓</span> התשבץ הושלם!</div>`);
+  celebrate();   // only the confetti: the message is a soft banner on the board (a new puzzle removes it)
+  $("cwWrap").insertAdjacentHTML("beforeend",`<div class="cwwin" role="status">מצאת את כל המילים!</div>`);
   draw(); return;
  }
  const nxt=P.entries.findIndex((x,i)=>i!==P.ei&&!x.solved&&x.d===e.d&&i>P.ei);
@@ -222,14 +220,15 @@ function newPuzzle(){
  if(!gateGame(n>=4?"":`בתשבץ צריך לפחות 4 מילים באורך 3–11 אותיות (בבחירה הזו יש ${n}). כדאי 5 ומעלה, כדי שיהיו יותר חיבורים בין המילים.`)){ P=P0=null; return; }
  P=P0=generate();
  $("cwInfo").innerHTML="";
+ $("cwWrap").querySelectorAll(".cwwin").forEach(x=>x.remove());
  draw();
 }
 
 HELP.crossword=`<h3>${wqIcon("crossword",22)}תשבץ</h3><p>בוחרים משבצת ומקלידים באנגלית. לחיצה נוספת על אותה משבצת מחליפה בין אופקי לאנכי. כשמילה נכונה — שומעים אותה ורואים את התרגום (״פרטים״ מציג הסבר ומשפט).</p><p>${wqIcon("hint",20)} רמז חושף אות. ${wqIcon("eye",20)} גלי מילה חושף את כל המילה. רשימת ההגדרות נמצאת מתחת למקלדת.</p><p>בתשבץ צריך לפחות 4 מילים (באורך 3–11 אותיות); כדאי 5 ומעלה. למעלה בוחרים אילו מילים לשחק. מילים שלא נכנסו ללוח מופיעות מתחתיו.</p>`;
 games.crossword={render(c){
- c.innerHTML=gameBar("crossword")+`<div id="gBody">
- <div class="tools top"><button id="cwHint">${wqIcon("hint",20)}רמז</button><button id="cwReveal">${wqIcon("eye",20)}גלי מילה</button><button id="cwNew">${wqIcon("refresh",20)}תשבץ חדש</button></div>
- <div class="cwwrap"><div class="cw" id="cwGrid" dir="ltr"></div></div>
+ c.innerHTML=gameBar("crossword",[{id:"cwHint",icon:"hint",label:"רמז"},{id:"cwReveal",icon:"eye",label:"גלי מילה"}])+`<div id="gBody">
+ <div class="tools top"><button id="cwNew">${wqIcon("refresh",20)}תשבץ חדש</button></div>
+ <div class="cwwrap" id="cwWrap"><div class="cw" id="cwGrid" dir="ltr"></div></div>
  <div class="clue" id="cwClue"></div>
  <div id="cwInfo"></div>
  <div class="gnote" id="cwNote"></div>

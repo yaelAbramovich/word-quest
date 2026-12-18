@@ -194,7 +194,7 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 
 /* crossword */
 .cw{display:grid;gap:2px;max-width:420px;margin:0 auto;direction:ltr;touch-action:manipulation}
-.cx{position:relative;aspect-ratio:1;display:grid;place-items:center;background:var(--stw-surface);border:1.5px solid var(--stw-border);border-radius:10px;font-weight:600;font-size:clamp(14px,4.4vw,20px);color:var(--stw-ink);-webkit-user-select:none;user-select:none}
+.cx{position:relative;aspect-ratio:1;display:grid;place-items:center;background:var(--stw-surface);border:1.5px solid var(--stw-border);border-radius:10px;font-family:"WqJ",var(--stw-font-body);font-weight:600;font-size:clamp(14px,4.4vw,20px);color:var(--stw-ink);-webkit-user-select:none;user-select:none}
 .cx.off{background:transparent;border:0}
 .cx i{position:absolute;top:1px;left:3px;font-size:9px;font-style:normal;font-weight:600;color:var(--stw-text-muted)}
 .cx.in{background:var(--stw-blush-soft)}
@@ -213,7 +213,7 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .wsgrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;touch-action:none;-webkit-user-select:none;user-select:none;direction:ltr}
 .ws{aspect-ratio:1;display:grid;place-items:center;background:var(--stw-cream);border:1.5px solid transparent;border-radius:8px;font-family:"WqJ",var(--stw-font-body);font-weight:600;font-size:clamp(14px,4.4vw,19px);color:var(--stw-ink)}
 /* word search, all words found: "מצאת את כל המילים!" is a soft banner centered on the grid (a band, the letters stay readable around it); a new puzzle removes it */
-.wswin{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;max-width:92%;padding:8px 18px;background:var(--stw-correct-bg);border:1.5px solid var(--stw-correct-border);border-radius:var(--stw-radius-lg);color:var(--stw-ink);font-size:18px;font-weight:600;text-align:center;pointer-events:none;animation:pop .35s}
+.wswin,.cwwin{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;max-width:92%;padding:8px 18px;background:var(--stw-correct-bg);border:1.5px solid var(--stw-correct-border);border-radius:var(--stw-radius-lg);color:var(--stw-ink);font-size:18px;font-weight:600;text-align:center;pointer-events:none;animation:pop .35s}
 /* a found word has the color of its number (flat: fill = border, ink letter). The :not() keeps the selection and the wrong-guess looks on top of it */
 .ws.found.w0:not(.sel):not(.miss){background:var(--stw-ws-0);border-color:var(--stw-ws-0)}
 .ws.found.w1:not(.sel):not(.miss){background:var(--stw-ws-1);border-color:var(--stw-ws-1)}
@@ -479,10 +479,11 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .cwmore{flex:none;border:0;background:transparent;color:var(--stw-ink);font-size:13px;font-weight:600;padding:6px 4px;min-height:44px}
 .cwdet{background:var(--stw-correct-bg);border:1.5px solid var(--stw-correct-border);border-radius:var(--stw-radius-md);padding:10px 12px;margin:-4px 0 10px;line-height:1.5;font-size:14.5px}
 .cwdet .example{background:var(--stw-surface);margin-top:6px;font-size:14px;padding:9px 11px}
-.win.cwwin{margin:0 0 8px;padding:8px 12px;font-size:14.5px}
+.cwwin{direction:rtl}   /* the banner on the crossword board (same look as the word search one above); the board itself is left-to-right */
+.tools.top #cwNew{height:40px;min-height:40px;font-size:13.5px;padding:0 8px}   /* the one text button of the crossword: one slim row, 40 px */
 .lists li,.wcard,.chip,.clue{overflow-wrap:anywhere}
 /* crossword board always fits the screen: no sideways scrolling, nothing cut off */
-.cwwrap{overflow:visible;direction:ltr;max-width:100%}
+.cwwrap{position:relative;overflow:visible;direction:ltr;max-width:420px;margin:0 auto}   /* the board's box: the finish banner is centered on it */
 .cwwrap .cw{width:100%;max-width:420px;margin:0 auto}
 .cx{font-size:clamp(10px,calc(min(100vw - 64px,420px) / var(--n,11) * .55),20px)}
 

@@ -15,7 +15,9 @@ const {openApp,check,done}=require("./helpers");
  check("crossword = exactly the 6 weak words (placed + listed), 8 puzzles",ok,detail.join(" ; "));
  await page.evaluate(()=>{ store.set("wqScopeSharedValue","all"); });
  await page.click("[data-tab=hangman]"); await page.click("[data-tab=crossword]");
- check("bigger pool shows 'X מתוך N'",/מוצגות \d+ מתוך \d+ מילים/.test(await page.textContent("#cwNote")));
+ // round 1 (item 8): the line `מוצגות x מתוך y מילים` was removed; a bigger pool still shows only one puzzle's worth of words (at most 9), with no such line
+ const big=await page.evaluate(()=>({li:document.querySelectorAll("#cwLists li").length,pool:poolFor("crossword").length,note:document.getElementById("cwNote").textContent,body:document.body.textContent.includes("מוצגות")}));
+ check("bigger pool shows one puzzle's words (4 to 9 of the pool) and NO 'מוצגות x מתוך y' line",big.pool>9&&big.li>=4&&big.li<=9&&!big.body&&!/מתוך/.test(big.note),JSON.stringify(big));
  await page.evaluate(n=>{ store.set("wqScopeSharedValue","group"); group={name:"g",words:n.slice(0,3)}; saveGroup(); },weak);
  await page.click("[data-tab=hangman]"); await page.click("[data-tab=crossword]");
  const msg=await page.textContent(".gwarn");
