@@ -179,7 +179,7 @@ const ask=(m,uid,w)=>run(m,as(uid,"word",{word:w}));
  }
  {
   const emptyHe=(input)=>{ const g=goodStory(input.words); return {...g,sentences:g.sentences.map((s,j)=>(j===4?{...s,he:""}:s))}; };   // one sentence without its Hebrew
-  const HE_NAME="Every Hebrew sentence is Hebrew and not empty";
+  const HE_NAME="Every Hebrew sentence is Hebrew only and not empty";
   const f=mk((k,input)=>emptyHe(input));
   const e=await fails(f,as("u1","story",{words:["bark"]}));
   check("a story with an empty Hebrew sentence fails the checks twice and is never shown, and the use is given back",!!e&&e.code==="failed"&&e.message===MSG.failed&&f.claude.calls.length===2&&dn(f,"usage/u1_"+DAY).stories===0,String(e&&e.code));
@@ -188,7 +188,14 @@ const ask=(m,uid,w)=>run(m,as(uid,"word",{word:w}));
   const g=mk((k,input,fb,n)=>n===1?emptyHe(input):goodStory(input.words));
   const r=await safe(run(g,as("u1","story",{words:["bark"]})));
   check("a story that fails once but passes on the second try is shown: 2 AI calls, 1 use counted, 2 tries of cost",!!r.story&&Array.isArray(r.story.sentences)&&r.story.sentences.every((s)=>s.he!=="")&&g.claude.calls.length===2&&dn(g,"usage/u1_"+DAY).stories===1&&near(dn(g,"usage/u1_"+DAY).costUsd,2*COST),r.error?String(r.error.message):JSON.stringify(doc(g,"usage/u1_"+DAY)));
-  check("... and the second try was told 'Every Hebrew sentence is Hebrew and not empty'",String(g.claude.calls[1]&&g.claude.calls[1].feedback).includes(HE_NAME),String(g.claude.calls[1]&&g.claude.calls[1].feedback));
+  check("... and the second try was told 'Every Hebrew sentence is Hebrew only and not empty'",String(g.claude.calls[1]&&g.claude.calls[1].feedback).includes(HE_NAME),String(g.claude.calls[1]&&g.claude.calls[1].feedback));
+  {
+   // round 2 (the garbled "wags" line): a Hebrew sentence with a few English letters in it is NOT shown; before, up to 20% English letters passed
+   const mixed=(input)=>{ const g=goodStory(input.words); return {...g,sentences:g.sentences.map((s,j)=>(j===3?{...s,he:s.he+" וזנבו מwags"}:s))}; };
+   const mx=mk((k,input)=>mixed(input));
+   const em=await fails(mx,as("u1","story",{words:["bark"]}));
+   check("a story whose Hebrew line has English letters inside (the garbled 'wags' line) fails twice, is never shown, and the use is given back",!!em&&em.code==="failed"&&mx.claude.calls.length===2&&dn(mx,"usage/u1_"+DAY).stories===0&&String(mx.claude.calls[1]&&mx.claude.calls[1].feedback).includes(HE_NAME),String(em&&em.code));
+  }
   const old=mk((k,input)=>{ const x=goodStory(input.words); return {title:x.title,story_en:x.sentences.map((s)=>s.en).join(" "),story_he:x.sentences.map((s)=>s.he).join(" ")}; });
   const eo=await fails(old,as("u1","story",{words:["bark"]}));
   check("an answer in the old shape (one English text, one Hebrew text) is never shown: it fails the checks twice and the use is given back",!!eo&&eo.code==="failed"&&old.claude.calls.length===2&&dn(old,"usage/u1_"+DAY).stories===0,String(eo&&eo.code));

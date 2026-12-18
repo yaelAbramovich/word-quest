@@ -127,7 +127,7 @@ const T=(p,sel)=>p.evaluate(s=>{ const e=document.querySelector(s); if(!e) retur
  const app2=await openApp(); const q=app2.page; q.setDefaultTimeout(4000);
  await q.click("[data-tab=cards]");
  const intro=await q.textContent("#cdBody");
- check("C0. the start screen still says how many cards are in the round",intro.includes("19 כרטיסים בסבב"),intro.trim());
+ check("C0. round 2: the start screen has no `n כרטיסים בסבב` line any more (the list above says how many); only the start button is left",!/כרטיסים בסבב/.test(intro)&&!!(await q.$("#cdBody #cdStart"))&&!(await q.$("#cdBody .sub")),intro.trim());
  await q.click("#cdStart");
  const scr=await q.evaluate(()=>({chip:document.querySelectorAll("#view .qchip").length,viewText:document.getElementById("view").textContent.replace(/\s+/g," "),old:/נשארו/.test(document.getElementById("cdBody").textContent)}));
  check("C1. no 'כרטיסיות' label (no chip) on the card screen",scr.chip===0&&!scr.viewText.includes("כרטיסיות"),JSON.stringify(scr));

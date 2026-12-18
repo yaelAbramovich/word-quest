@@ -13,7 +13,7 @@ const N={
  short:"Short sentences (longest 14 words or less, average 10 or less)",
  title:"Title is not empty",
  en:"Every English sentence is English only and not empty",
- he:"Every Hebrew sentence is Hebrew and not empty",
+ he:"Every Hebrew sentence is Hebrew only and not empty",
  per:"Each Hebrew sentence is about as long as its English sentence",
  total:"Hebrew translation looks complete (similar length)",
 };
@@ -104,8 +104,10 @@ fails("a missing title is caught",G,goodStory(G,{title:undefined}),N.title);
 fails("a Hebrew letter inside an English sentence is caught",G,patch(good,4,{en:good.sentences[4].en+" שלום"}),N.en);
 fails("an empty English sentence is caught",G,mod((e,h)=>{ e[8]=0; }),N.en,[N.per]);
 
-// ---- check 7: every Hebrew sentence is Hebrew (a few English letters are fine, at most 20%) and not empty ----
-passes("one English word inside a Hebrew sentence is tolerated",G,patch(good,3,{he:good.sentences[3].he+" hello"}));
+// ---- check 7: every Hebrew sentence is Hebrew letters only (not one English letter) and not empty ----
+fails("one English word inside a Hebrew sentence is caught",G,patch(good,3,{he:good.sentences[3].he+" hello"}),N.he);
+fails("a word that is half English and half Hebrew (the garbled 'wags' line) is caught",G,patch(good,3,{he:good.sentences[3].he+" וזנבו מwags"}),N.he);
+fails("a single English letter in a Hebrew sentence is caught",G,patch(good,3,{he:good.sentences[3].he+" a"}),N.he);
 fails("an English sentence given as the 'Hebrew' is caught",G,patch(good,3,{he:good.sentences[3].en}),N.he,[N.per]);
 fails("a Hebrew sentence that is mostly English letters is caught",G,patch(good,3,{he:"א "+good.sentences[3].en}),N.he,[N.per]);
 fails("an empty Hebrew sentence is caught",G,patch(good,5,{he:""}),N.he,[N.per]);

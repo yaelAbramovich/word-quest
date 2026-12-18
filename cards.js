@@ -62,7 +62,7 @@ function summary(again){   // again: coming back from a story, so no second cele
  if(!again) celebrate(no.length||mid.length?"סיימת את הסבב!":`ידעת את כולן! ${wqIcon("trophy",22)}`);
  const pct=all.length?Math.round(ok.length/all.length*100):0;   // the bar shows the share of the round you knew
  const missed=[...no,...mid].map(x=>x.w), story=missed.length&&window.wqStory&&wqStory.available()?wqStory.summaryHtml(missed):"";   // the story button (only for a signed-in-capable address): the words marked "no" first, then "almost"
- $("cdBody").innerHTML=`<div class="qtop"><span class="qchip win">סיימת את הסבב</span><span class="qcount">ידעת ${ok.length} מתוך ${all.length}</span></div>
+ $("cdBody").innerHTML=`<div class="qtop cdtop"><span class="qchip win">סיימת את הסבב</span><span class="qcount">ידעת ${ok.length} מתוך ${all.length}</span></div>
  <div class="qprogress" role="progressbar" aria-label="ידיעה בסבב" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="width:${pct}%"></div></div>
  <div class="cdsum"><div class="ok"><b>${ok.length}</b><span><i class="mk" aria-hidden="true">✓</i>ידעתי</span></div><div class="mid"><b>${mid.length}</b><span><i class="mk" aria-hidden="true">≈</i>כמעט</span></div><div class="no"><b>${no.length}</b><span><i class="mk" aria-hidden="true">✕</i>לא ידעתי</span></div></div>
  ${missedSel?`<p class="sub">${left?`נשארו ${left} כרטיסים ב״לא ידעתי״`:"אין עוד כרטיסים ב״לא ידעתי״"}</p>`:""}
@@ -78,9 +78,7 @@ function summary(again){   // again: coming back from a story, so no second cele
 function intro(){
  const list=pool();
  if(!list.length){ $("cdBody").innerHTML=`<div class="gwarn">${getScope("cards")==="missed"?"אין כרטיסים ב״לא ידעתי״":"אין מילים בבחירה הזו"}</div>`; return; }
- const gone=list.filter(w=>hidden.has(w.w)).length;
- $("cdBody").innerHTML=`<p class="sub">${list.length} כרטיסים בסבב${gone?` (${gone} שהוסרו)`:""}</p>
-  <button class="next top" id="cdStart">${wqIcon("play",20)}התחלת סבב</button>`;
+ $("cdBody").innerHTML=`<button class="next top" id="cdStart">${wqIcon("play",20)}התחלת סבב</button>`;   // round 2: no "n כרטיסים בסבב (m שהוסרו)" line, the list above already says how many
  $("cdStart").onclick=start;
 }
 

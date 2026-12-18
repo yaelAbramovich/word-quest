@@ -5,7 +5,7 @@
 //  (b) no text `מצאת!` when a word is found (the colored cells and the colored, ticked chip stay), and no line `מוצגות x מתוך y מילים` anywhere
 //  (c) the voice button of a found chip sits in the TOP-LEFT corner of the chip (absolute, small, with a real hit area); the word text is centered in the chip and the button does not touch it
 //  (d) when ALL words are found, `מצאת את כל המילים` is a soft banner centered on the board (inside #wsGrid's box, not a full cover), not in a chip or a found cell; a new puzzle removes it
-//  (e) the letter J is drawn with a clear hook: the @font-face WqJ (the Fredoka file, unicode-range U+004A only) is first in the grid letters' font stack, so ONLY the J changes
+//  (e) the letter J is drawn with a clear hook: the @font-face WqJ (the Lexend J file, unicode-range U+004A only) is first in the grid letters' font stack, so ONLY the J changes
 // Everything is done in the real app at 390 px, with real mouse drags (the same way a finger drags over the letters).
 const {openApp,check,done}=require("./helpers");
 const fs=require("fs"), path=require("path");
@@ -156,21 +156,21 @@ const chipGeom=(p,i)=>p.evaluate(i=>{
  const face=await p.evaluate(()=>{ const f=[...document.fonts].filter(f=>f.family.replace(/["']/g,"")==="WqJ"); return f.map(x=>({range:x.unicodeRange,weight:x.weight,style:x.style})); });
  const css=fs.readFileSync(path.join(ROOT,"style.css"),"utf8");
  const rule=(css.match(/@font-face\s*\{[^}]*font-family:\s*["']?WqJ["']?[^}]*\}/i)||[""])[0];
- check("E1. style.css has an @font-face WqJ that uses the Fredoka file brand/fonts/fredoka-latin.woff2 and covers ONLY the letter J (unicode-range:U+004A)",/fredoka-latin\.woff2/.test(rule)&&/unicode-range:\s*U\+004A\s*(;|\})/i.test(rule),rule||"no @font-face WqJ in style.css");
+ check("E1. style.css has an @font-face WqJ that uses the Lexend J file brand/fonts/lexend-j.woff2 and covers ONLY the letter J (unicode-range:U+004A)",/lexend-j\.woff2/.test(rule)&&/unicode-range:\s*U\+004A\s*(;|\})/i.test(rule),rule||"no @font-face WqJ in style.css");
  check("E2. the browser knows exactly one WqJ face and its range is the letter J only (U+4A)",face.length===1&&/^U\+0*4A$/i.test(face[0].range.trim()),JSON.stringify(face));
  const stack=await p.evaluate(()=>{ const c=getComputedStyle(document.querySelector("#wsGrid .ws")); return {fam:c.fontFamily,weight:c.fontWeight,size:c.fontSize}; });
  check("E3. the grid letters' font stack starts with WqJ and then Rubik (so only the J is taken from the J font)",/^"?WqJ"?,\s*"?Rubik"?/.test(stack.fam),JSON.stringify(stack));
  check("E4. the grid letters keep weight 600 and the size of today (clamp(14px, 4.4vw, 19px) = 17.16 px at 390 px)",stack.weight==="600"&&near(parseFloat(stack.size),17.16,0.1),JSON.stringify(stack));
  const sizes=await p.evaluate(()=>[...document.querySelectorAll("#wsGrid .ws")].map(e=>{ const r=e.getBoundingClientRect(); return [Math.round(r.width*10)/10,Math.round(r.height*10)/10]; }));
  check("E5. all 100 cells are the same square size (the J font did not change a cell size)",sizes.length===100&&sizes.every(s=>near(s[0],sizes[0][0],0.5)&&near(s[1],sizes[0][0],0.5))&&sizes[0][0]>=28,JSON.stringify(sizes[0])+" of "+sizes.length);
- // which font really draws a cell (Chrome's own answer): the J cell is drawn with Fredoka, every other letter with Rubik
+ // which font really draws a cell (Chrome's own answer): the J cell is drawn with Lexend, every other letter with Rubik
  await p.evaluate(()=>{ const c=[...document.querySelectorAll("#wsGrid .ws")]; "JHIL".split("").forEach((ch,i)=>{ c[i].textContent=ch; }); });
  await p.evaluate(()=>document.fonts.load("600 20px WqJ","J")); await p.waitForTimeout(300);
  const cdp=await p.context().newCDPSession(p); await cdp.send("DOM.enable"); await cdp.send("CSS.enable");
  const doc=await cdp.send("DOM.getDocument",{depth:-1});
  const fontsOf=async n=>{ const {nodeId}=await cdp.send("DOM.querySelector",{nodeId:doc.root.nodeId,selector:`#wsGrid .ws:nth-child(${n})`}); const r=await cdp.send("CSS.getPlatformFontsForNode",{nodeId}); return r.fonts.map(f=>f.familyName+"/"+(f.isCustomFont?"web":"system")); };
  const fJ=await fontsOf(1), fH=await fontsOf(2), fI=await fontsOf(3), fL=await fontsOf(4);
- check("E6. the letter J is drawn with the Fredoka J (the WqJ face), not with Rubik",fJ.length>0&&fJ.every(f=>/fredoka/i.test(f)),JSON.stringify(fJ));
+ check("E6. the letter J is drawn with the Lexend J (the WqJ face), not with Rubik",fJ.length>0&&fJ.every(f=>/lexend/i.test(f)),JSON.stringify(fJ));
  check("E7. the other letters (H, I, L) are still drawn with Rubik only (nothing else changed)",[fH,fI,fL].every(f=>f.length>0&&f.every(x=>/rubik/i.test(x))),JSON.stringify([fH,fI,fL]));
  // how the J looks: a pixel check of the real cell at 3x (a new page, because the page's own pixel ratio is 1)
  const ctx=await p.context().browser().newContext({viewport:{width:390,height:800},deviceScaleFactor:3});

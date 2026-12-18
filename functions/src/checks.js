@@ -94,10 +94,11 @@ function checkStory(group, r) {
   add("Every English sentence is English only and not empty", S.length > 0 && !badEn.length,
     S.length ? (badEn.length ? `sentence ${badEn.join(", ")} is empty or has Hebrew letters` : "") : "no sentences");
 
-  // a Hebrew sentence needs Hebrew letters; a few English letters (a word the AI kept in English) are fine, up to 20% of the letters
-  const badHe = he.map((x, i) => (count(x, HEB) > 0 && count(x, LAT) * 5 <= count(x, HEB) + count(x, LAT) ? null : i + 1)).filter(Boolean);
-  add("Every Hebrew sentence is Hebrew and not empty", S.length > 0 && !badHe.length,
-    S.length ? (badHe.length ? `sentence ${badHe.join(", ")} is empty, or has too many English letters` : "") : "no sentences");
+  // a Hebrew sentence is Hebrew letters only: not one English letter. (An allowance of 20% let a garbled line through, a word half English
+  // and half Hebrew, so the Hebrew under "wags and wags" was nonsense. Names and the group words are written in Hebrew letters.)
+  const badHe = he.map((x, i) => (count(x, HEB) > 0 && count(x, LAT) === 0 ? null : i + 1)).filter(Boolean);
+  add("Every Hebrew sentence is Hebrew only and not empty", S.length > 0 && !badHe.length,
+    S.length ? (badHe.length ? `sentence ${badHe.join(", ")} is empty or has English letters` : "") : "no sentences");
 
   const badPer = heN.map((h, i) => (h * 10 >= enN[i] * 3 && h <= enN[i] * 3 ? null : `sentence ${i + 1} has ${h} Hebrew words for ${enN[i]} English words`)).filter(Boolean);
   add("Each Hebrew sentence is about as long as its English sentence", S.length > 0 && !badPer.length,

@@ -67,7 +67,7 @@ const NONLETTER=s=>!/[\p{L}\p{N}]/u.test(s);
  check("the group card: the 'סיימתי ללמוד' button and the icon buttons follow the same sizes",grp.some(b=>b.k==="done"&&Math.abs(b.h-36)<=0.5)&&grp.filter(b=>NONLETTER(b.t)).every(b=>Math.abs(b.w-36)<=0.5&&Math.abs(b.h-36)<=0.5),JSON.stringify(grp));
  await p.click("[data-filter=removed]");
  const rem=await btns("#awMain > li button");
- check("a removed word: החזרה (text) is 36 px high, its trash and sound are 36 x 36 squares",rem.some(b=>b.k==="restore"&&Math.abs(b.h-36)<=0.5)&&rem.filter(b=>NONLETTER(b.t)).length>=2&&rem.filter(b=>NONLETTER(b.t)).every(b=>Math.abs(b.w-36)<=0.5&&Math.abs(b.h-36)<=0.5),JSON.stringify(rem));
+ check("a removed word: the restore, its trash and its sound are 36 x 36 squares (round 2: restore has no text any more)",rem.some(b=>b.k==="restore"&&Math.abs(b.h-36)<=0.5)&&rem.filter(b=>NONLETTER(b.t)).length>=2&&rem.filter(b=>NONLETTER(b.t)).every(b=>Math.abs(b.w-36)<=0.5&&Math.abs(b.h-36)<=0.5),JSON.stringify(rem));
  await p.click("[data-filter=all]");
 
  // ---------- (d) the add-words buttons ----------

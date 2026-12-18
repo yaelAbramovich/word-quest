@@ -226,8 +226,7 @@ function newPuzzle(){
 
 HELP.crossword=`<h3>${wqIcon("crossword",22)}תשבץ</h3><p>בוחרים משבצת ומקלידים באנגלית. לחיצה נוספת על המשבצת מחליפה בין אופקי לאנכי.</p><p>${wqIcon("hint",20)} רמז חושף אות. ${wqIcon("eye",20)} חושף מילה שלמה.</p>`;
 games.crossword={render(c){
- c.innerHTML=gameBar("crossword",[{id:"cwHint",icon:"hint",label:"רמז"},{id:"cwReveal",icon:"eye",label:"חשיפת מילה"}])+`<div id="gBody">
- <div class="tools top"><button id="cwNew">${wqIcon("refresh",20)}תשבץ חדש</button></div>
+ c.innerHTML=gameBar("crossword",[{id:"cwHint",icon:"hint",label:"רמז"},{id:"cwReveal",icon:"eye",label:"חשיפת מילה"},{id:"cwNew",icon:"refresh",label:"תשבץ חדש"}])+`<div id="gBody">
  <div class="cwwrap" id="cwWrap"><div class="cw" id="cwGrid" dir="ltr"></div></div>
  <div class="clue" id="cwClue"></div>
  <div id="cwInfo"></div>

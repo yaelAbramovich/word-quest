@@ -14,7 +14,10 @@ const mk=(w,he,m,exs)=>({w,he,m,ex:exs[0]||"",exs,custom:1});
  check("all four buttons are on the same row",new Set(bar.map(b=>b.y)).size===1,JSON.stringify(bar));
  await p.click("[data-filter=removed]");
  const rem=await p.locator("#awMain > li").first().locator(".wc-acts button").evaluateAll(b=>b.map(x=>({t:x.textContent.trim(),svg:!!x.querySelector("svg.ic"),aria:x.getAttribute("aria-label")})));
- check("removed words: החזרה keeps its text, the trash is an icon-only button with a name, on one row",rem.length===2&&rem[0].t.includes("החזרה")&&rem[1].t===""&&rem[1].svg&&rem[1].aria==="מחיקה לצמיתות",JSON.stringify(rem));
+ check("removed words (round 2): the way back is ONE icon-only button (no text, an accessible name החזרה) in the action row",rem.length===1&&rem[0].t===""&&rem[0].svg&&rem[0].aria==="החזרה",JSON.stringify(rem));
+ const remRow=await p.locator("#awMain > li").first().locator(".togs button").evaluateAll(b=>b.map(x=>({t:x.textContent.trim(),svg:!!x.querySelector("svg.ic"),aria:x.getAttribute("aria-label"),say:x.hasAttribute("data-say"),del:x.hasAttribute("data-delword")})));
+ const si=remRow.findIndex(x=>x.say), di=remRow.findIndex(x=>x.del);
+ check("removed words (round 2): the trash is an icon-only button with a name, in the first row, RIGHT AFTER the speaker",si>=0&&di===si+1&&remRow[di].t===""&&remRow[di].svg&&remRow[di].aria==="מחיקה לצמיתות",JSON.stringify(remRow));
  await p.click("[data-filter=all]");
  // 2. explanation is right-to-left, sentences stay left-to-right
  await li("zznine").locator("[data-mtoggle]").click(); await li("zznine").locator("[data-extoggle]").click();

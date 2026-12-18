@@ -210,7 +210,9 @@ function drawCustom(){
   :[...words].sort(alpha);
  const withPct=words.map(wstat).filter(t=>t.pct!==null);
  const avg=withPct.length?Math.round(withPct.reduce((x,t)=>x+t.pct,0)/withPct.length):null;
-const removedBtns=w=>`<button data-restore="${esc(w.w)}" class="wide" aria-label="החזרה">${wqIcon("undo",20)}החזרה</button><button class="del" data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">${wqIcon("trash",20)}</button>`;
+// a removed word (round 2): the way back is one icon button (no text); the delete-forever button sits in the first row, right after the speaker
+const removedBtns=w=>`<button data-restore="${esc(w.w)}" aria-label="החזרה" title="החזרה">${wqIcon("undo",20)}</button>`;
+const removedDel=w=>`<button class="extoggle wc-del" data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">${wqIcon("trash",20)}</button>`;
 const mainBtns=w=>`<button data-edit="${esc(w.w)}" aria-label="עריכת משמעות ומשפטים" title="עריכה">${wqIcon("pencil",20)}</button><button class="ok" data-hide="${esc(w.w)}" aria-label="מכירים טוב" title="מכירים טוב">✓</button><button data-copy="${esc(w.w)}" aria-label="העתקת מילה" title="העתקה">${copyIcon}</button><button class="del" data-delword="${esc(w.w)}" aria-label="מחיקה לצמיתות" title="מחיקה לצמיתות">${wqIcon("trash",20)}</button>`;
 const row=(w,acts,extra)=>{ const g=group&&group.words.includes(w.w); return `<li class="wc${g?" ingrp":""}"><div class="wc-top"><b dir="ltr">${esc(w.w)}</b><span class="wc-he">${esc(w.he)}</span></div>${extra||""}<div class="wc-acts">${acts}</div></li>`; };
  const groupSection=()=>{
@@ -227,11 +229,12 @@ const row=(w,acts,extra)=>{ const g=group&&group.words.includes(w.w); return `<l
   <ul class="cl grpl">${gw.map(w=>row(w,done(w),(category(w)==="strong"?`<div class="st2"><span class="badge"><span class="mk" aria-hidden="true">✓</span> חזקה</span></div>`:"")+statLine(w)+exLine(w))).join("")}</ul>
   <div class="tools">${story.button}<button data-grpedit>${wqIcon("pencil",20)}עריכת הקבוצה</button><button data-grpend>סיום קבוצה</button></div>${story.form}</details>`;
  };
- const exLine=w=>{
+ const exLine=(w,after)=>{   // after: extra buttons for the end of the first row (the removed words put their delete button there)
   const bits=[];
   if(w.exs.length) bits.push(`<button class="extoggle" data-extoggle="${esc(w.w)}" aria-expanded="${openEx.has(w.w)}">${wqIcon("file-text",20)}משפטים (${w.exs.length}) ${openEx.has(w.w)?"▴":"▾"}</button>`);
   if(w.m) bits.push(`<button class="extoggle" data-mtoggle="${esc(w.w)}" aria-expanded="${openM.has(w.w)}">${wqIcon("message-square",20)}הסבר ${openM.has(w.w)?"▴":"▾"}</button>`);
   bits.push(`<button class="extoggle wc-say" data-say="${esc(w.w)}" aria-label="השמעה" title="השמעה">${wqIcon("sound",20)}</button>`);   // next to the toggles, so the title line has room for the translation
+  if(after) bits.push(after);
   let h=`<div class="togs">${bits.join("")}</div>`+(!w.exs.length&&!w.m&&w.custom?`<div class="st2 ex-line"><span class="sent">אין עדיין משפט</span></div>`:"");
   if(w.m&&openM.has(w.w)) h+=`<div class="st2 ex-line mtxt"><span class="sent">${esc(w.m)}</span></div>`;
   if(openEx.has(w.w)) h+=w.exs.map(x=>`<div class="st2 ex-line"><span class="sent">${esc(x)}</span><button data-copy="${esc(x)}" aria-label="העתקת משפט">${copyIcon}</button></div>`).join("");
@@ -258,7 +261,7 @@ const row=(w,acts,extra)=>{ const g=group&&group.words.includes(w.w); return `<l
  ${sharedBox}
  <div class="tools sorts">${fb("all","הכל",cnt.all)}${fb("new","חדשות",cnt.new)}${fb("weak","חלשות",cnt.weak)}${fb("strong","חזקות",cnt.strong)}${fb("removed","מילים שהוסרו",gone.length)}</div>
  ${(filt==="removed"?gone.length:act.length)?"":`<p class="sub">${filt==="removed"?"אין מילים שהוסרו.":"אין מילים בקטגוריה הזו."}</p>`}
- <ul class="cl" id="awMain">${filt==="removed"?gone.map(w=>row(w,removedBtns(w),exLine(w))).join(""):act.map(w=>row(w,mainBtns(w),editing===w.w?editBox(w):statLine(w)+exLine(w))).join("")}</ul>`;
+ <ul class="cl" id="awMain">${filt==="removed"?gone.map(w=>row(w,removedBtns(w),exLine(w,removedDel(w)))).join(""):act.map(w=>row(w,mainBtns(w),editing===w.w?editBox(w):statLine(w)+exLine(w))).join("")}</ul>`;
  growAll();
 }
 

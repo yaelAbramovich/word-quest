@@ -3,8 +3,8 @@
 @font-face{font-family:"Rubik";font-style:normal;font-weight:300 900;font-display:swap;src:url("brand/fonts/rubik-hebrew.woff2") format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
 @font-face{font-family:"Rubik";font-style:normal;font-weight:300 900;font-display:swap;src:url("brand/fonts/rubik-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Fredoka";font-style:normal;font-weight:300 700;font-display:swap;src:url("brand/fonts/fredoka-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-/* WqJ: the same Fredoka file, but ONLY for the letter J (U+004A). The word-search letters list it first (font-family:WqJ,Rubik,...), so the J gets Fredoka's clear round hook and every other letter stays Rubik. */
-@font-face{font-family:"WqJ";font-style:normal;font-weight:300 700;font-display:swap;src:url("brand/fonts/fredoka-latin.woff2") format("woff2");unicode-range:U+004A}
+/* WqJ: a tiny file (Lexend, SemiBold range) that holds ONLY the letter J (U+004A). The letter grids and keyboards list it first (font-family:WqJ,Rubik,...), so the J is a full-height J with a top bar and a clear hook, and every other letter stays Rubik. (Round 2: the Fredoka J was small and sat low, with no top bar, so it looked like a hook.) */
+@font-face{font-family:"WqJ";font-style:normal;font-weight:300 700;font-display:swap;src:url("brand/fonts/lexend-j.woff2") format("woff2");unicode-range:U+004A;ascent-override:93.5%;descent-override:25%;line-gap-override:0%}   /* the overrides are Rubik's own vertical metrics (935 / 250), so the J stands on the same line as every other letter */
 :root{
   /* Core palette */
   --stw-cream: #FBF6F0;      /* page background */
@@ -114,6 +114,7 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 /* ---- the quiz screen (the reference) ---- */
 #qgame{display:flex;flex-direction:column;gap:14px}
 .qtop{display:flex;align-items:center;justify-content:space-between}
+.qtop.cdtop{flex-direction:column;justify-content:center;gap:8px;text-align:center;margin:6px 0 2px}   /* round 2: the finished line of the cards round sits in the middle, like the banners of hangman and crossword */
 .qchip{padding:5px 12px;border-radius:var(--stw-radius-pill);background:var(--stw-chip);font-size:13px;font-weight:500;color:var(--stw-ink)}
 .qcount{font-size:13px;color:var(--stw-text-muted)}
 .progress,.qprogress{height:6px;border-radius:var(--stw-radius-pill);background:var(--stw-progress-track);overflow:hidden;display:flex}
@@ -225,7 +226,7 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .ws.sel{background:var(--stw-tab-active);border-color:var(--stw-rose)}
 .ws.hinted{animation:pulse .7s infinite alternate}
 .ws.miss{background:var(--stw-wrong-bg);border-color:var(--stw-wrong-border-color);animation:shake .3s}
-.chips{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 4px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:14px 0 4px}   /* round 2: the word chips are centered under the board */
 .chip{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;background:var(--stw-surface);border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-pill);padding:6px 12px;font-size:14px;font-weight:500;text-align:center;color:var(--stw-ink)}
 .chip.done.w0{background:var(--stw-ws-0);border-color:var(--stw-ws-0)}
 .chip.done.w1{background:var(--stw-ws-1);border-color:var(--stw-ws-1)}
@@ -294,7 +295,7 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 @keyframes hmBubble{0%{opacity:0;transform:scale(.3)}65%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
 .hword.reveal{background:var(--stw-blush-soft);border-radius:var(--stw-radius-lg);padding:22px 10px 18px;gap:10px 8px;margin:14px 0;animation:hmBack .6s ease-out .9s both}
 .hword.reveal .hl{flex:1 1 30px;max-width:44px;height:56px;border-bottom-width:5px;font-size:40px}
-.hmnext{margin-top:10px}
+.next.hmnext{margin-top:12px}   /* round 2: air between the top bar and "למילה הבאה" (the plain .next.top rule used to win with margin 0) */
 .hword.reveal .hl.lost{color:var(--stw-rose-deep);animation:hmLetter .4s cubic-bezier(.3,1.5,.5,1) calc(1.45s + var(--n,0)*var(--step,.14s)) both}
 @keyframes hmBack{from{background-color:transparent}}
 @keyframes hmLetter{from{font-size:0;color:transparent}}   /* the letter grows inside its blank (font-size, so the underline stays) */
@@ -341,7 +342,7 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .cl button.wide{width:auto;padding:0 10px;font-size:13px}
 .cl button[data-copy]{width:36px;display:grid;place-items:center;color:var(--stw-ink)}
 .cl .extoggle{display:flex;align-items:center;gap:5px;width:auto;height:36px;min-height:0;flex-basis:auto;padding:0 8px;font-size:13px;font-weight:500;color:var(--stw-ink);background:var(--stw-surface)}   /* the icon and its text share one center line */
-.cl .extoggle.wc-say{width:36px;padding:0;justify-content:center}   /* the speaker: a 36 x 36 icon button next to the toggles */
+.cl .extoggle.wc-say,.cl .extoggle.wc-del{width:36px;padding:0;justify-content:center}   /* the speaker: a 36 x 36 icon button next to the toggles */
 .cl .togs{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap}
 .cl .mtxt{color:var(--stw-ink)}
 .sent{font-style:italic;color:var(--stw-ink);direction:ltr;text-align:left}
@@ -424,6 +425,7 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .cdrep button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-sm);padding:10px 8px;font-size:14px;font-weight:500;background:var(--stw-surface);color:var(--stw-ink)}
 .cdrep button:only-child,.cdrep #cdRepBoth{grid-column:1/-1}
 .cdmore{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:56px;border:0;border-radius:var(--stw-radius-md);background:var(--stw-button);color:var(--stw-on-button);font-size:17px;font-weight:600;padding:0 16px}
+.tools:has(#cdDir):has(+ #cdBody .story){display:none}   /* round 2: the direction button means nothing inside a story, so the row is gone while a story is open (it comes back with the summary) */
 .tools.top #cdDir{height:40px;min-height:40px;font-size:13.5px;padding:0 8px}   /* the direction button: one slim row, 40 px */
 /* edit box */
 .editbox{flex-basis:100%;display:flex;flex-direction:column;gap:6px;background:var(--stw-cream);border-radius:var(--stw-radius-md);padding:10px}
@@ -480,7 +482,6 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .cwdet{background:var(--stw-correct-bg);border:1.5px solid var(--stw-correct-border);border-radius:var(--stw-radius-md);padding:10px 12px;margin:-4px 0 10px;line-height:1.5;font-size:14.5px}
 .cwdet .example{background:var(--stw-surface);margin-top:6px;font-size:14px;padding:9px 11px}
 .cwwin{direction:rtl}   /* the banner on the crossword board (same look as the word search one above); the board itself is left-to-right */
-.tools.top #cwNew{height:40px;min-height:40px;font-size:13.5px;padding:0 8px}   /* the one text button of the crossword: one slim row, 40 px */
 .lists li,.wcard,.chip,.clue{overflow-wrap:anywhere}
 /* crossword board always fits the screen: no sideways scrolling, nothing cut off */
 .cwwrap{position:relative;overflow:visible;direction:ltr;max-width:420px;margin:0 auto}   /* the board's box: the finish banner is centered on it */
@@ -572,7 +573,7 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .wc .togs{margin-top:6px}
 .wc .ex-line{margin-top:4px}
 .wc .editbox{margin-top:8px}
-.wc-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid var(--stw-track)}
+.wc-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid var(--stw-track)}
 .cl .wc-acts button,.cl .wc-acts button[data-copy]{flex:none;width:36px;height:36px;min-height:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:0;font-size:18px;white-space:nowrap}   /* icon-only: 36 px squares */
 .cl .wc-acts button.wide{flex:1 1 auto;width:auto;padding:0 10px;font-size:14px}   /* a button with words (החזרה, סיימתי ללמוד): fills the rest of the row, 36 px high */
 .cl .wc-acts button.del{color:var(--stw-ink)}   /* the trash is an icon: icons are ink */
@@ -686,7 +687,7 @@ button:disabled:not(.answer):not(.key){background:var(--stw-track);border-color:
 .stmsgslot:empty{display:none}
 .story{display:flex;flex-direction:column;gap:14px;min-width:0}
 .story .stchip{display:inline-flex;align-items:center;gap:6px}
-.sttitle{margin:6px 4px 0;font-size:21px;font-weight:600;line-height:1.3;text-align:left;color:var(--stw-ink);overflow-wrap:anywhere}
+.sttitle{margin:6px 4px 0;font-size:21px;font-weight:600;line-height:1.3;text-align:center;color:var(--stw-ink);overflow-wrap:anywhere}
 .sthint{margin:-8px 4px 0;font-size:13px;color:var(--stw-text-muted)}
 .stlist{background:var(--stw-surface);border:1.5px solid var(--stw-border);border-radius:var(--stw-radius-lg);padding:4px 16px}
 .strow{padding:12px 0;border-top:1.5px solid var(--stw-border);cursor:pointer}
