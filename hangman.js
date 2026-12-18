@@ -33,10 +33,8 @@ function draw(){
  $("hmSvg").innerHTML=`<g class="gal"><line x1="10" y1="130" x2="${lost||won?114:90}" y2="130"/><line x1="30" y1="130" x2="30" y2="15"/><line x1="30" y1="15" x2="80" y2="15"/><line class="rope" x1="80" y1="15" x2="80" y2="32"/></g>${cushion}<g class="man">${(won?parts:parts.slice(0,H.wrong)).join("")}${face}</g>${dizzy}${spark}`;
  const box=$("hmBox");
  box.classList.toggle("fell",lost); box.classList.toggle("won",won);
- $("hmSay").textContent=lost?"אופס!":"";   // the bubble (decoration: the info box below says it in words)
- const banner=box.querySelector(".hmwin");
- if(won&&!banner) box.insertAdjacentHTML("beforeend",`<div class="hmwin" role="status">יפה מאוד!</div>`);   // the win message sits on the drawing, not over the word
- else if(!won&&banner) banner.remove();
+ // round 3: no sentence at the end of a game (no "יפה מאוד!" banner, no "אופס!" bubble): the man dances or falls, and that is all. Only a screen reader is told, in a hidden line.
+ $("hmStatus").textContent=won?"ניצלת את האיש":lost?"האיש נפל":"";
  // the word: a lost game shows it big, and the letters the player did not find pop in one by one (style.css: .hword.reveal .hl.lost, --n = their order)
  let n=0;
  const miss=[...H.w.w.toUpperCase()].filter(ch=>/[A-Z]/.test(ch)&&!H.guessed.has(ch)).length;
@@ -62,10 +60,10 @@ function draw(){
 
 function end(won){
  H.done=true; H.won=won;
- if(won){ good(H.w); celebrate(); } else bad(H.w);   // celebrate() with no message = only the confetti; "יפה מאוד!" is drawn on the hanging-man board by draw()
+ if(won){ good(H.w); celebrate(); } else bad(H.w);   // celebrate() with no message = only the confetti
  speakWithSentence(H.w);
  draw();
- $("hmInfo").innerHTML=wordCard(H.w,won?`<span class="mk" aria-hidden="true">✓</span> ניצלת את האיש!`:`<span class="mk" aria-hidden="true">✕</span> המילה הייתה:`,true);
+ $("hmInfo").innerHTML=wordCard(H.w,"",true);   // the word, its meaning and sentence; no title (round 3), like the word search
  if(!won) $("hmInfo").firstElementChild.classList.add("miss");   // a lost game is an error box (blush-soft), a won one the success box
 }
 function key(ch){
@@ -87,7 +85,7 @@ games.hangman={render(c){
  H=null;   // no word yet (the keys, the clue and the voice button do nothing until a word is shown)
  c.innerHTML=gameBar("hangman",[{id:"hmHint",icon:"hint",label:"רמז (עולה חיים)"}])+`<div id="gBody">
  <button class="next top hmnext" id="hmNext" disabled>למילה הבאה ←</button>
- <div class="hm" id="hmBox"><svg id="hmSvg" viewBox="0 0 120 140" width="150" height="175" aria-hidden="true"></svg><div id="hmLives" class="lives" role="img"></div><div id="hmSay" class="hmsay" aria-hidden="true"></div></div>
+ <div class="hm" id="hmBox"><svg id="hmSvg" viewBox="0 0 120 140" width="150" height="175" aria-hidden="true"></svg><div id="hmLives" class="lives" role="img"></div><div id="hmStatus" class="sr-only" role="status"></div></div>
  <div class="hmrow"><div class="clue" id="hmClue"></div><button type="button" class="sound" id="hmHear" aria-label="השמעה" title="השמעה">${wqIcon("sound",20)}</button></div>
  <div class="hword" id="hmWord" dir="ltr"></div>
  ${keyboardHTML(false)}

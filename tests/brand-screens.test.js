@@ -496,7 +496,7 @@ setTimeout(async()=>{ check("the whole brand-screens test finishes within 15 min
    await p.mouse.move(a.x,a.y); await p.mouse.down(); await p.mouse.move(b.x,b.y,{steps:6}); await p.waitForTimeout(200);
   },()=>p.evaluate(()=>{ const S=window.__bs, sel=[...document.querySelectorAll("#wsGrid .ws.sel")]; return {count:sel.length,cell:sel.length?S.snap([sel[0]])[0]:null}; }));
   await state("the word search with one word found (its cells and its chip)",async()=>{ await p.mouse.up(); await p.waitForTimeout(400); },()=>p.evaluate(arg=>{
-   const S=window.__bs, cells=arg.cells.map(([r,c])=>document.querySelector(`#wsGrid .ws[data-r="${r}"][data-c="${c}"]`)), chip=document.querySelectorAll("#wsList .chip")[arg.chip];
+   const S=window.__bs, cells=arg.cells.map(([r,c])=>document.querySelector(`#wsGrid .ws[data-r="${r}"][data-c="${c}"]`)), chip=[...document.querySelectorAll("#wsList .chip")].find(e=>+e.dataset.i===arg.chip);
    const o=S.snap([...cells,chip]), c=o[o.length-1];
    // the ✓ mark of a found chip: an element with that text inside it, or its own text, or a ::before / ::after
    let mark=null; const hasTick=e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.includes("✓"));

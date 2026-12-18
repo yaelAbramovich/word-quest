@@ -62,7 +62,10 @@ function paint(){
  });
 }
 function drawList(){
- $("wsList").innerHTML=G.placed.map((p,i)=>`<span class="chip${p.found?" done w"+i%COLORS:""}" ${p.found?`data-sw="${p.w.w}"`:""}>${
+ // round 3: a found word goes DOWN the list (after the words still to find, in the order they were found), because its chip is wider and hid the words not found yet.
+ // The colour is still the one of the word's own number i (the same as its letters on the board).
+ const order=G.placed.map((p,i)=>({p,i})).sort((a,b)=>(a.p.found?1:0)-(b.p.found?1:0)||(a.p.found?a.p.foundAt-b.p.foundAt:a.i-b.i));
+ $("wsList").innerHTML=order.map(({p,i})=>`<span class="chip${p.found?" done w"+i%COLORS:""}" data-i="${i}" ${p.found?`data-sw="${p.w.w}"`:""}>${
   p.found?`<button type="button" class="chipsnd" data-sw="${p.w.w}" aria-label="השמעה" title="השמעה">${wqIcon("sound",20)}</button><span class="chiptxt"><b dir="ltr">${p.w.w}</b> — ${p.w.he}</span>`:G.hard?p.w.he:`<span dir="ltr">${p.w.w}</span>`}</span>`).join("");
  $("wsHard").textContent=G.hard?"מצב אתגר: פעיל":"מצב רגיל";
  $("wsHard").classList.toggle("on",G.hard);   // the active challenge mode looks like an active tab (blush)
@@ -102,7 +105,7 @@ function finish(){
  }
  if(hit){
   const {p,cells}=hit;
-  p.found=true;
+  p.found=true; p.foundAt=G.nFound=(G.nFound||0)+1;   // the order of finding: the list puts the found words after the ones still to find
   const n=G.placed.indexOf(p)%COLORS;   // the word's own color: its place in the list (the chip gets the same one); a shared letter keeps the color of the word found last
   cells.forEach(([r,c])=>{ G.foundCells.add(r+","+c); G.colors.set(r+","+c,n); });
   good(p.w); speakWithSentence(p.w);

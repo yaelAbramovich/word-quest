@@ -30,7 +30,7 @@ const mk=(w,he,m,exs)=>({w,he,m,ex:exs[0]||"",exs,custom:1});
  // removed words
  await p.click("[data-filter=removed]");
  const rli=p.locator("#awMain > li").first();
- check("a removed word is a card too: 🔊, ↩ החזרה and 🗑",(await rli.locator(".wc-say").count())===1&&(await rli.locator("[data-restore]").count())===1&&(await rli.locator("[data-delword]").count())===1);
+ check("a removed word is a card too: 🔊, ↩ החזרה and 🗑 (round 3: all three in the button line)",(await rli.locator(".wc-acts [data-say]").count())===1&&(await rli.locator("[data-restore]").count())===1&&(await rli.locator("[data-delword]").count())===1);
  check("no page errors",app.errors.length===0,app.errors.join("|"));
  await app.close(); done();
 })();

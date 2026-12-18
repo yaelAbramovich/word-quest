@@ -20,3 +20,7 @@ Fix when needed: show 50 cards at a time plus a search box.
 ## Open
 - Bulk AI fill of the owner's words (script run from the owner's Terminal; needs the owner's yes and the backup file).
 - "purring": needs the owner's description or screenshot.
+
+## Round 3 (2026-12-19), version 69, on top of the same branch (not deployed)
+1. Hangman: no sentence at the end of a game. The "יפה מאוד!" banner, the "אופס!" bubble and the title lines of the info card ("ניצלת את האיש!", "המילה הייתה:") are gone; a hidden line (`#hmStatus`, role=status, `.sr-only`) tells a screen reader. 2. Word search: a found word goes down the list (not-found words stay on top in their order, found ones follow in the order found); each chip has `data-i` = the word's own number (its colour). 3. Crossword: 8 px between the top bar and the board. 4. Removed words: line 1 = משפטים + הסבר (both always; an empty one is "(0)" and disabled), line 2 = return, delete, sound; both lines and the word + translation centered (class `gone`).
+Tests: new `round3`; updated hangman-ux, hangman-win, words-polish, round2, words-ux-rows, wordsearch-ux, wordsearch-colors, brand-screens, start-screen, story (version 69). Last full run: 57 files; wordsearch-colors, wordsearch-ux and brand-screens failed because they took the chip at a position as "word number n"; fixed with `data-i`, rerun green.

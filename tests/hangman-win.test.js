@@ -13,12 +13,12 @@ const PTS=`(g=>{ const o=[]; g.querySelectorAll("line").forEach(l=>{ const M=l.g
  await p.click("[data-tab=hangman]"); await p.waitForSelector("#hmWord .hl");
  const cur=async()=>{ const he=(await p.textContent("#hmClue")).replace("התרגום:","").trim(); return names[+he.replace("תרגום","")]; };
  const press=async(ks)=>{ for(const k of ks) await p.click(`#view .key[data-k=${k}]`); };
- const win=async()=>{ const w=await cur(); await press(["Q","W"]); await press([...new Set(w.toUpperCase())]); await p.waitForSelector(".hm .hmwin"); return w; };
+ const win=async()=>{ const w=await cur(); await press(["Q","W"]); await press([...new Set(w.toUpperCase())]); await p.waitForFunction(()=>document.getElementById("hmBox").classList.contains("won")); return w; };
  const snap=()=>p.evaluate((PTS)=>{
   const q=s=>document.querySelector(s), qa=s=>[...document.querySelectorAll(s)], cs=e=>e?getComputedStyle(e):null, man=q("#hmSvg .man");
   const pts=eval(PTS)(q("#hmSvg")), by=c=>pts.filter(x=>x.cls===c);
   const ground=pts.find(x=>x.a.y===x.b.y&&x.a.x<x.b.x&&x.cls==""&&x.a.x<q("#hmSvg").getBoundingClientRect().left+30);
-  const head=q("#hmSvg .head").getBoundingClientRect(), ban=q(".hmwin")?q(".hmwin").getBoundingClientRect():null;
+  const head=q("#hmSvg .head").getBoundingClientRect(), ban=null;
   const gal=qa("#hmSvg .gal line"), floor=gal.find(l=>l.y1.baseVal.value===130&&l.y2.baseVal.value===130);
   const fy=(()=>{ const M=floor.getScreenCTM(); return new DOMPoint(0,130).matrixTransform(M).y; })();
   const lowest=Math.max(...pts.filter(x=>["leg l","leg r"].includes(x.cls)).flatMap(x=>[x.a.y,x.b.y]));
@@ -28,6 +28,7 @@ const PTS=`(g=>{ const o=[]; g.querySelectorAll("line").forEach(l=>{ const M=l.g
    ban:ban?{b:ban.bottom,l:ban.left,r:ban.right}:null,headX:{l:head.left,r:head.right},
    spark:qa("#hmSvg .spark .sp").map(e=>cs(e).opacity),sparkN:qa("#hmSvg .spark .sp").length,rope:q("#hmSvg .rope")?cs(q("#hmSvg .rope")).opacity:null,
    manAnim:cs(man).animationName,manDur:cs(man).animationDuration,armAnim:["arm l","arm r","leg l","leg r"].map(c=>cs(q("#hmSvg .man ."+c.replace(" ","."))).animationName),
+   banner:qa(".hmwin,.hmsay").length,hiddenOnly:qa("#hmBox *").filter(e=>e.children.length===0&&e.textContent.trim()&&!e.closest("svg,#hmWord,#hmClue,.hmrow")&&e.getBoundingClientRect().width>2).length===0,
    nAnim:document.getAnimations().filter(a=>a.effect&&a.effect.target&&a.effect.target.closest&&a.effect.target.closest(".hm")).length};
  },PTS);
 
@@ -43,14 +44,14 @@ const PTS=`(g=>{ const o=[]; g.querySelectorAll("line").forEach(l=>{ const M=l.g
  await p.waitForTimeout(80);
  const air=await snap();
  check("A5. in the middle of the dance (the highest jump) the man is IN THE AIR: his feet are well above the ground line",air.lowest<air.floorY-8,JSON.stringify([air.lowest,air.floorY]));
- check("A6. ... and the head does not touch the banner `יפה מאוד!` even at the top of the jump",air.ban&&air.headTop>=air.ban.b-1,JSON.stringify([air.headTop,air.ban]));
+ check("A6. round 3: there is no banner at all (the man has the whole drawing)",air.banner===0,String(air.banner));
  await p.evaluate(()=>document.getAnimations().forEach(x=>{ x.finish(); }));
  await p.waitForTimeout(80);
  const end=await snap();
  check("A7. at the end he stands ON the ground: the lowest point of his feet is on the ground line (within 2 px)",near(end.lowest,end.floorY,2.5),JSON.stringify([end.lowest,end.floorY]));
  check("A8. at the end both arms are UP in a V: each hand is at least 15 px above its shoulder (a hanging arm is below it)",end.armUp.every(d=>d>=15),JSON.stringify(end.armUp));
  check("A9. at the end the stars are gone (opacity 0) and the rope is gone (opacity 0)",end.spark.every(o=>o==="0")&&end.rope==="0",JSON.stringify([end.spark,end.rope]));
- check("A10. at the end the banner is above the head (it does not cover him)",end.ban&&end.headTop>=end.ban.b-1&&end.ban.l<end.headX.l&&end.ban.r>end.headX.r,JSON.stringify([end.ban,end.headTop,end.headX]));
+ check("A10. at the end there is no text on the drawing: no banner, no bubble, the hidden status line is 1 px",end.banner===0&&end.hiddenOnly,JSON.stringify([end.banner,end.hiddenOnly]));
 
  // ---- B. the next word starts clean: the rope is back, no stars, only the wrong letters' parts ----
  await p.click("#hmNext"); await p.waitForSelector("#hmWord .hl");
@@ -68,7 +69,7 @@ const PTS=`(g=>{ const o=[]; g.querySelectorAll("line").forEach(l=>{ const M=l.g
  await win();
  const rm=await snap();
  check("D1. with reduced motion nothing is animated (no running animation) and the man is already standing on the ground with his arms up",rm.nAnim===0&&near(rm.lowest,rm.floorY,2.5)&&rm.armUp.every(d=>d>=15),JSON.stringify([rm.nAnim,rm.lowest,rm.floorY,rm.armUp]));
- check("D2. with reduced motion the stars and the rope are not shown, the banner is",rm.spark.every(o=>o==="0")&&rm.rope==="0"&&!!rm.ban,JSON.stringify([rm.spark,rm.rope,rm.ban]));
+ check("D2. with reduced motion the stars and the rope are not shown, and there is still no banner",rm.spark.every(o=>o==="0")&&rm.rope==="0"&&rm.banner===0,JSON.stringify([rm.spark,rm.rope,rm.banner]));
  check("D3. no page errors",app.errors.length===0,app.errors.join("|"));
  await app.close(); done();
 })().catch(e=>{ check("the hangman-win test itself crashed",false,String(e&&e.stack||e)); done(); });

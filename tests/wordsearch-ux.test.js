@@ -44,7 +44,7 @@ async function freshPuzzle(p,need){
 }
 // the geometry of one chip: the chip, its voice button, and the box of its TEXT (the text nodes outside the button, measured with a Range)
 const chipGeom=(p,i)=>p.evaluate(i=>{
- const chip=document.querySelectorAll("#wsList .chip")[i]; if(!chip) return null;
+ const chip=[...document.querySelectorAll("#wsList .chip")].find(e=>+e.dataset.i===i); if(!chip) return null;   // by the word's own number: found chips move down the list (round 3)
  const box=r=>({l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height,cx:r.left+r.width/2,cy:r.top+r.height/2});
  const btn=chip.querySelector("button"), tw=document.createTreeWalker(chip,NodeFilter.SHOW_TEXT);
  const rects=[]; for(let n=tw.nextNode();n;n=tw.nextNode()){ if(!n.nodeValue.trim()||(btn&&btn.contains(n))) continue; const rg=document.createRange(); rg.selectNodeContents(n); rects.push(...rg.getClientRects()); }
@@ -91,7 +91,7 @@ const chipGeom=(p,i)=>p.evaluate(i=>{
  const texts=[]; for(let k=0;k<3;k++){ texts.push(await p.evaluate(()=>{ const t=document.body.textContent; return {has:t.includes("מצאת!"),els:[...document.querySelectorAll("body *")].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.includes("מצאת!"))).map(e=>e.className||e.tagName)}; })); await p.waitForTimeout(250); }
  check("B3. after finding a word there is no element and no toast with the text `מצאת!` (checked 3 times in the first 0.7 s)",texts.every(x=>!x.has&&x.els.length===0),JSON.stringify(texts));
  const found=await p.evaluate(([cells,ci])=>{ const out=[]; for(const [r,c] of cells){ const e=document.querySelector(`#wsGrid .ws[data-r="${r}"][data-c="${c}"]`), cs=getComputedStyle(e); out.push({cls:e.className,bg:cs.backgroundColor}); }
-  const chip=document.querySelectorAll("#wsList .chip")[ci], cs=getComputedStyle(chip), q=getComputedStyle(chip,"::before"); return {cells:out,chip:{cls:chip.className,bg:cs.backgroundColor,tick:(q.content||"").includes("✓")}}; },[cells0,first]);
+  const chip=[...document.querySelectorAll("#wsList .chip")].find(e=>+e.dataset.i===ci), cs=getComputedStyle(chip), q=getComputedStyle(chip,"::before"); return {cells:out,chip:{cls:chip.className,bg:cs.backgroundColor,tick:(q.content||"").includes("✓")}}; },[cells0,first]);
  check("B4. the found word's cells are still colored (classes found w0, the color of its number)",found.cells.every(c=>/\bfound\b/.test(c.cls)&&/\bw0\b/.test(c.cls)&&c.bg===WS[0]),JSON.stringify(found.cells.slice(0,2)));
  check("B5. the found word's chip is still colored and ticked (done w0, fill of color 0, a ✓ mark)",/\bdone\b/.test(found.chip.cls)&&/\bw0\b/.test(found.chip.cls)&&found.chip.bg===WS[0]&&found.chip.tick,JSON.stringify(found.chip));
 

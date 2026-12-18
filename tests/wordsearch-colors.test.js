@@ -32,7 +32,7 @@ const nameOf=c=>{ const i=WS.indexOf(c); return i>=0?`${WS_NAME[i]} (--stw-ws-${
 const snapPage=p=>p.evaluate(()=>{
  const four=cs=>[cs.borderTopColor,cs.borderRightColor,cs.borderBottomColor,cs.borderLeftColor];
  const cells=[...document.querySelectorAll("#wsGrid .ws")].map(e=>{ const cs=getComputedStyle(e); return {cls:e.className,bg:cs.backgroundColor,bc:four(cs),color:cs.color,weight:cs.fontWeight}; });
- const chips=[...document.querySelectorAll("#wsList .chip")].map(e=>{
+ const chips=[...document.querySelectorAll("#wsList .chip")].sort((a,b)=>+a.dataset.i-+b.dataset.i).map(e=>{   // in the word's own number order (round 3: found chips move down the list)
   const cs=getComputedStyle(e), q=getComputedStyle(e,"::before"), b=e.querySelector("b");
   return {cls:e.className,bg:cs.backgroundColor,bc:four(cs),color:cs.color,boldColor:b?getComputedStyle(b).color:null,mark:q.content&&q.content.includes("✓")?q.color:null,
    letters:(e.querySelector("[dir=ltr]")||e).textContent.replace(/[^a-z]/gi,"").toUpperCase()};

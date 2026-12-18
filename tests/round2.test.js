@@ -96,7 +96,7 @@ const center=(p,sel)=>p.evaluate(s=>{ const e=document.querySelector(s); if(!e) 
   check("10. the action buttons of every word card are centered (same room on the left and the right)",m.length>=3&&m.every(x=>x.jc==="center"&&x.n===4&&near(x.left,x.right,2)),JSON.stringify(m));
   await p.click("[data-filter=removed]"); await p.waitForTimeout(150);
   const r=await measure();
-  check("10. the lone restore button of a removed word is centered too",r.length===2&&r.every(x=>x.n===1&&near(x.left,x.right,2)),JSON.stringify(r));
+  check("10. the buttons of a removed word (round 3: return, delete, sound) are centered too",r.length===2&&r.every(x=>x.n===3&&near(x.left,x.right,2)),JSON.stringify(r));
   check("10. no page errors (words tab)",app.errors.length===0,app.errors.join("|"));
   await app.close();
  }

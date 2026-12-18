@@ -2,10 +2,10 @@ const {openApp,check,done}=require("./helpers");
 // Hangman (איש תלוי), round 1 (owner's list, item 6):
 //  (a) the clue #hmHint is an icon-only button in the top bar next to "?" (same row, same height as the list); the old text-button row (.tools.top) is gone
 //  (b) the voice button #hmHear is icon-only, in the same row as the translation line, on its left
-//  (c) LOSING: a short, funny, gentle fall (CSS only): the board .hm gets .fell, the figure group .man has a CSS animation of 1 to 3 s, a cushion, dizzy stars, the bubble "אופס!";
+//  (c) LOSING: a short, funny, gentle fall (CSS only): the board .hm gets .fell, the figure group .man has a CSS animation of 1 to 3 s, a cushion, dizzy stars (round 3: no bubble, no words on the drawing);
 //      then the missed word is BIG and centered on a soft blush backdrop, the letters the player did NOT guess pop in one by one (stagger) in rose-deep, the guessed ones stay ink;
 //      with prefers-reduced-motion there is no animation and everything is shown at once
-//  (d) WINNING: "יפה מאוד!" is shown ON the hanging-man drawing (.hm), not on the found word, the word row or the keyboard; the found word stays readable
+//  (d) WINNING: round 3: no sentence at all ("יפה מאוד!" is gone); the man dances (tests/hangman-win.test.js); the found word stays readable
 const mk=(w,he)=>({w,he,m:"הסבר קצר",ex:`The ${w} is here today.`,exs:[`The ${w} is here today.`],custom:1});
 const near=(a,b,t)=>Math.abs(a-b)<=t;
 const ROSE_DEEP="rgb(164, 82, 77)", INK="rgb(58, 53, 72)", BLUSH_SOFT="rgb(250, 237, 234)";
@@ -95,6 +95,7 @@ const inside=(a,b,t=1)=>!!a&&!!b&&a.l>=b.l-t&&a.r<=b.r+t&&a.t>=b.t-t&&a.b<=b.b+t
   const ext=(()=>{ const a=hl[0].getBoundingClientRect(), z=hl[hl.length-1].getBoundingClientRect(); return {l:a.left,r:z.right}; })();
   return {word:hl.map(h=>h.textContent.trim()).join(""),letters:hl.map(h=>({t:h.textContent.trim(),color:getComputedStyle(h).color,fs:parseFloat(getComputedStyle(h).fontSize),op:getComputedStyle(h).opacity,delay:getComputedStyle(h).animationDelay,name:getComputedStyle(h).animationName,cls:h.className,w:h.getBoundingClientRect().width})),
    box:R(q(".hm")),svg:R(q("#hmSvg")),man:R(man),manLow:eval(LOW)(man),head:R(q("#hmSvg .man circle")),cush:R(cush),cushCount:qa("#hmSvg .cush").length,dizzy:qa("#hmSvg .dizzy > *").length,rope:q("#hmSvg .rope")?getComputedStyle(q("#hmSvg .rope")).animationName:null,
+   hasBubble:!!(document.getElementById("hmSay")||document.querySelector(".hmsay")),boardText:document.getElementById("hmBox").innerText,svgText:document.getElementById("hmSvg").textContent.trim(),
    say:say?say.textContent.trim():null,sayR:R(say),sayOp:say?getComputedStyle(say).opacity:null,sayVis:say?getComputedStyle(say).visibility:null,sayFs:say?parseFloat(getComputedStyle(say).fontSize):null,
    wordBox:R(w),wordCls:w.className,wordBg:wcs.backgroundColor,wordRadius:parseFloat(wcs.borderTopLeftRadius),ext,viewBox:view,
    info:{h:R(q("#hmInfo")).h,text:q("#hmInfo").textContent.replace(/\s+/g," ").trim(),display:getComputedStyle(q("#hmInfo")).display,hidden:q("#hmInfo").hidden},
@@ -104,7 +105,7 @@ const inside=(a,b,t=1)=>!!a&&!!b&&a.l>=b.l-t&&a.r<=b.r+t&&a.t>=b.t-t&&a.b<=b.b+t
  check("C5. the word is shown in full (all letters visible), the missed word is the one in play",end.word===word.toUpperCase(),JSON.stringify([end.word,word]));
  check("C6. a cushion (one element .cush) is drawn under the figure: the figure's feet end on the cushion, the cushion is under the head and wider than a leg",end.cushCount===1&&!!end.cush&&!!end.man&&end.cush.w>20&&end.cush.cy>end.head.cy&&end.manLow<=end.cush.b+2&&end.manLow>=end.cush.t&&near(end.cush.cx,end.head.cx,6),JSON.stringify([end.cush,end.man,end.head]));
  check("C7. dizzy stars or swirls (at least 3 shapes in .dizzy) are around the head",end.dizzy>=3,String(end.dizzy));
- check("C8. the speech bubble #hmSay says `אופס!`, is visible, inside the board, at least 14 px, and does not cover the figure's head",end.say==="אופס!"&&end.sayOp==="1"&&end.sayVis==="visible"&&end.sayR.w>20&&inside(end.sayR,end.box,2)&&end.sayFs>=14&&!overlap(end.sayR,end.head),JSON.stringify([end.say,end.sayOp,end.sayR,end.box,end.head,end.sayFs]));
+ check("C8. round 3: no speech bubble and no words on the drawing after a loss (no #hmSay, no `אופס` anywhere in the board, the drawing has no text)",!end.hasBubble&&!end.boardText.includes("אופס")&&end.svgText==="",JSON.stringify([end.hasBubble,end.boardText,end.svgText]));
  check("C9. the word row is BIG: letters at least 36 px (was 26) and the row of letters is wider than before",end.letters[0].fs>=36&&base.fs===26&&end.ext.r-end.ext.l>base.extent+10,JSON.stringify([base,end.letters[0].fs,end.ext]));
  check("C10. the word row is centered on the board and has a soft blush backdrop (blush-soft, rounded)",/\breveal\b/.test(end.wordCls)&&near((end.ext.l+end.ext.r)/2,end.viewBox.cx,4)&&end.wordBg===BLUSH_SOFT&&end.wordRadius>=14,JSON.stringify([end.wordCls,end.ext,end.viewBox,end.wordBg,end.wordRadius]));
  check("C11. the letters the player did NOT guess are rose-deep (rgb(164, 82, 77)), visible, and there are several",missing.length>=3&&missing.every(l=>l.color===ROSE_DEEP&&l.op==="1"),JSON.stringify(missing));
@@ -112,7 +113,7 @@ const inside=(a,b,t=1)=>!!a&&!!b&&a.l>=b.l-t&&a.r<=b.r+t&&a.t>=b.t-t&&a.b<=b.b+t
  const delays=missing.map(l=>parseFloat(l.delay));
  check("C13. the missed letters pop in one by one: a CSS animation on each, with different, growing delays (a stagger), starting after the fall has begun",missing.every(l=>l.name!=="none")&&new Set(delays).size===missing.length&&delays.every((d,i)=>i===0||d>delays[i-1])&&delays[0]>=0.8,JSON.stringify(delays));
  check("C14. the rope has its own animation (it lets go)",!!end.rope&&end.rope!=="none",String(end.rope));
- check("C15. the info box is shown under the animation (not hidden): `המילה הייתה`, with the word",end.info.h>20&&/המילה הייתה/.test(end.info.text)&&end.info.text.includes(word)&&end.info.display!=="none"&&!end.info.hidden,JSON.stringify(end.info));
+ check("C15. the info box is shown under the animation (not hidden) with the word and its meaning, and round 3: without a title line (no `המילה הייתה`)",end.info.h>20&&!/המילה הייתה/.test(end.info.text)&&end.info.text.includes(word)&&end.info.display!=="none"&&!end.info.hidden,JSON.stringify(end.info));
  check("C16. all keys are off and `למילה הבאה` is on after a loss",end.keys.allDisabled&&end.next,JSON.stringify([end.keys,end.next]));
  // no scary things: nothing red, no text like X eyes in the drawing
  const scary=await p.evaluate(()=>({txt:document.getElementById("hmSvg").textContent.trim(),emoji:/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(document.querySelector(".hm").textContent),said:window.__said.length}));
@@ -133,6 +134,7 @@ const inside=(a,b,t=1)=>!!a&&!!b&&a.l>=b.l-t&&a.r<=b.r+t&&a.t>=b.t-t&&a.b<=b.b+t
   const anim=qa(".hm *, #hmWord *").concat([q(".hm"),q("#hmWord")]).filter(e=>getComputedStyle(e).animationName!=="none").map(e=>e.tagName+"."+(e.getAttribute("class")||""));
   const lost=qa("#hmWord .hl.lost"), say=q("#hmSay")||document.createElement("i"), man=q("#hmSvg .man"), cush=q("#hmSvg .cush"), head=q("#hmSvg .man circle");
   return {cls:q(".hm").className,anim,running:document.getAnimations().filter(a=>a.effect&&a.effect.target&&a.effect.target.closest&&a.effect.target.closest(".hm,#hmWord")).length,
+   hasBubble:!!(document.getElementById("hmSay")||document.querySelector(".hmsay")),boardText:document.getElementById("hmBox").innerText,
    manName:getComputedStyle(man).animationName,say:say.textContent.trim(),sayOp:getComputedStyle(say).opacity,sayR:R(say),
    lost:lost.map(h=>({color:getComputedStyle(h).color,op:getComputedStyle(h).opacity,t:getComputedStyle(h).transform})),
    word:qa("#hmWord .hl").map(h=>h.textContent.trim()).join(""),fs:parseFloat(getComputedStyle(q("#hmWord .hl")).fontSize),
@@ -140,41 +142,36 @@ const inside=(a,b,t=1)=>!!a&&!!b&&a.l>=b.l-t&&a.r<=b.r+t&&a.t>=b.t-t&&a.b<=b.b+t
  },LOW);
  check("R1. with reduced motion the board is `fell` but no element of the board or the word has a CSS animation",/\bfell\b/.test(rm.cls)&&rm.manName==="none"&&rm.anim.length===0&&rm.running===0,JSON.stringify([rm.cls,rm.manName,rm.anim,rm.running]));
  check("R2. with reduced motion the figure already sits on the cushion at once (feet on the cushion, head over it), with the stars shown",!!rm.cush&&rm.manLow<=rm.cush.b+2&&rm.manLow>=rm.cush.t&&near(rm.cush.cx,rm.head.cx,6)&&rm.dizzy>=3&&rm.dizzyOp==="1",JSON.stringify([rm.cush,rm.man,rm.head,rm.dizzy,rm.dizzyOp]));
- check("R3. with reduced motion the bubble `אופס!` is visible at once",rm.say==="אופס!"&&rm.sayOp==="1"&&rm.sayR.w>20,JSON.stringify([rm.say,rm.sayOp,rm.sayR]));
+ check("R3. with reduced motion there is still no bubble and no words on the drawing",!rm.hasBubble&&!rm.boardText.includes("אופס"),JSON.stringify([rm.hasBubble,rm.boardText]));
  check("R4. with reduced motion the whole word is shown at once, big, the missed letters rose-deep and fully visible (no scale)",rm.word===word.toUpperCase()&&rm.fs>=36&&rm.lost.length>=3&&rm.lost.every(l=>l.color===ROSE_DEEP&&l.op==="1"&&(l.t==="none"||l.t==="matrix(1, 0, 0, 1, 0, 0)")),JSON.stringify([rm.word,rm.fs,rm.lost]));
  await p.emulateMedia({reducedMotion:"no-preference"});
  await p.click("#hmNext");
 
- // ================= (d) WINNING =================
+ // ================= (d) WINNING (round 3: no sentence; the dance itself is in tests/hangman-win.test.js) =================
  word=await cur();
  await press(letterOf(word).slice(0,-1));
- const mid=await p.evaluate(()=>({win:document.querySelectorAll(".hm .hmwin").length,txt:document.body.innerText.includes("יפה מאוד")}));
- check("D0. before the last right letter no `יפה מאוד` is shown anywhere",mid.win===0&&!mid.txt,JSON.stringify(mid));
  await press(letterOf(word).slice(-1));
  const win=await p.evaluate(()=>{
   const q=s=>document.querySelector(s), qa=s=>[...document.querySelectorAll(s)];
-  const R=e=>{ if(!e) return null; const r=e.getBoundingClientRect(); return {l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height,cx:r.left+r.width/2,cy:r.top+r.height/2}; };
-  const cands=qa("body *").filter(e=>e.children.length===0&&/יפה מאוד/.test(e.textContent)&&!e.closest("script,style"));
-  const b=cands[0], hl=qa("#hmWord .hl");
+  const hl=qa("#hmWord .hl");
   const hit=hl.map(h=>{ const r=h.getBoundingClientRect(), e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return !!e&&(e===h||h.contains(e)||q("#hmWord").contains(e)); });
-  return {n:cands.length,text:b?b.textContent.trim():null,inHm:b?!!b.closest(".hm"):false,inWordRow:b?!!b.closest("#hmWord"):false,inKb:b?!!b.closest(".kb"):false,box:R(b),hm:R(q(".hm")),svg:R(q("#hmSvg")),word:R(q("#hmWord")),kb:R(q(".kb")),info:R(q("#hmInfo")),
+  const vis=qa("#hmBox *").filter(e=>e.children.length===0&&e.textContent.trim()&&!e.closest("svg,#hmWord,#hmClue,.hmrow,.sr-only")&&e.getBoundingClientRect().width>2);
+  return {banner:qa(".hmwin").length,visibleText:vis.map(e=>e.textContent.trim()),bodyHas:/יפה מאוד|ניצלת את האיש!/.test(document.body.innerText.replace(/ניצלת את האיש(?!!)/g,"")),
    wordText:hl.map(h=>h.textContent.trim()).join(""),colors:hl.map(h=>getComputedStyle(h).color),fs:hl.map(h=>parseFloat(getComputedStyle(h).fontSize)),ops:hl.map(h=>getComputedStyle(h).opacity),hit,
-   cls:q(".hm").className,celeMsg:qa(".cele .msg").length,cele:qa(".cele").length,cnt:(document.body.innerText.match(/יפה מאוד/g)||[]).length,
-   bg:b?getComputedStyle(b).backgroundColor:null,fsBanner:b?parseFloat(getComputedStyle(b).fontSize):null,wordCls:q("#hmWord").className};
+   cls:q(".hm").className,celeMsg:qa(".cele .msg").length,cele:qa(".cele").length,wordCls:q("#hmWord").className,info:q("#hmInfo").textContent.replace(/\s+/g," ").trim(),
+   status:q("#hmStatus").textContent,srHidden:q("#hmStatus").getBoundingClientRect().width<=2};
  });
- check("D1. `יפה מאוד!` is shown exactly once, inside the hanging-man board (.hm)",win.n===1&&win.text==="יפה מאוד!"&&win.inHm&&win.cnt===1,JSON.stringify([win.n,win.text,win.inHm,win.cnt]));
- check("D2. the banner box is inside the board (.hm) box, and over the drawing area (it overlaps the drawing)",inside(win.box,win.hm,1)&&overlap(win.box,win.svg),JSON.stringify([win.box,win.hm,win.svg]));
- check("D3. the banner does NOT overlap the word row, the keyboard or the info box, and is not inside them",!overlap(win.box,win.word)&&!overlap(win.box,win.kb)&&!overlap(win.box,win.info)&&!win.inWordRow&&!win.inKb,JSON.stringify([win.box,win.word,win.kb,win.info]));
+ check("D1. round 3: after a win there is NO sentence on or around the drawing: no banner, no `יפה מאוד`, no title like `ניצלת את האיש!` (only the confetti and the dance)",win.banner===0&&win.visibleText.length===0&&!win.bodyHas&&!/ניצלת את האיש!/.test(win.info),JSON.stringify([win.banner,win.visibleText,win.info]));
+ check("D2. a screen reader is still told, in one hidden line (role=status, 1 px, clipped)",win.status==="ניצלת את האיש"&&win.srHidden,JSON.stringify([win.status,win.srHidden]));
+ check("D3. the info box under the drawing shows the word and its meaning, with no title",win.info.includes(word)&&win.info.length>word.length+3,win.info);
  check("D4. the old message in the middle of the screen (.cele .msg) is not drawn for hangman",win.celeMsg===0,String(win.celeMsg));
  check("D5. the found word stays readable: the full word, ink, 26 px, fully visible, nothing on top of any letter",win.wordText===word.toUpperCase()&&win.colors.every(c=>c===INK)&&win.fs.every(f=>f>=26)&&win.ops.every(o=>o==="1")&&win.hit.every(Boolean)&&!/reveal/.test(win.wordCls),JSON.stringify([win.wordText,win.colors,win.fs,win.ops,win.hit,win.wordCls]));
  check("D6. the board has the class `won`",/\bwon\b/.test(win.cls)&&!/fell/.test(win.cls),win.cls);
  check("D7. the confetti rain is still there (celebrate draws it)",win.cele===1,String(win.cele));
- await p.waitForTimeout(2300);
- const later=await p.evaluate(()=>({win:document.querySelectorAll(".hm .hmwin").length,vis:document.querySelector(".hm .hmwin")?getComputedStyle(document.querySelector(".hm .hmwin")).opacity:null,cele:document.querySelectorAll(".cele").length}));
- check("D8. after the confetti is gone the banner is still on the drawing (until the next word)",later.win===1&&later.vis==="1"&&later.cele===0,JSON.stringify(later));
+ await p.waitForTimeout(2300);   // the confetti is gone again
  await p.click("#hmNext");
- const afterWin=await p.evaluate(()=>({win:document.querySelectorAll(".hm .hmwin").length,cls:document.querySelector(".hm").className}));
- check("D9. the next word removes the banner",afterWin.win===0&&!/won|fell/.test(afterWin.cls),JSON.stringify(afterWin));
+ const afterWin=await p.evaluate(()=>({cls:document.querySelector(".hm").className,status:document.getElementById("hmStatus").textContent}));
+ check("D9. the next word starts clean (no `won`, the hidden line is empty)",!/won|fell/.test(afterWin.cls)&&afterWin.status==="",JSON.stringify(afterWin));
 
  // celebrate() is shared with the other games: with a message it still draws the message in the middle of the screen
  const other=await p.evaluate(()=>{ celebrate("בדיקה"); const m=document.querySelector(".cele .msg"); const o={n:document.querySelectorAll(".cele .msg").length,t:m?m.textContent:null,rain:document.querySelectorAll(".cele .rain span").length}; document.querySelectorAll(".cele").forEach(x=>x.remove()); return o; });
