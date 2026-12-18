@@ -10,13 +10,16 @@ Branch `ui-round1` (from `splash-start`). Plan: `2026-12-18-ui-ux-round1.md`.
 | 2 | Words screen | done | e961222 |
 | 3 | Flashcards | done | b77d5ac |
 | 4 | Quiz | done | 62c26dd |
-| 5 | Hangman | pending | |
+| 5 | Hangman | done | ff92bfa |
 | 6 | Word search | pending | |
 | 7 | Crossword | pending | |
 | 8 | Text pass | pending | |
 | 9 | Version, full suite, screenshots, deploy | pending | |
 
 ## Decisions taken where the list left room
+- Task 5: Hangman lose animation: the rope swings loose, the figure drops onto a blush cushion, bounces twice and sits dizzy with three small stars and an 'אופס!' bubble; then the word shows big on a soft backdrop and the letters the player missed pop in one by one in rose (no motion with reduced motion).
+- Task 5: Hangman win: the 'יפה מאוד!' banner is inside the drawing at the figure's feet; celebrate() with no message now draws only confetti (calls with a message are unchanged).
+- Task 5: Known limit: at 320px wide the word-list select in the shared top bar is squeezed (three items in a row); fine from 375px up.
 - Task 4: Quiz: controls are inside the white card above the question (next challenge, list and ?, the 4 game buttons); the pencil in the feedback of meaning/reverse/listen stays (you asked to remove it only in the context game); HELP.quiz one word changed (below the card -> above), the rest of the text is left for the text pass.
 - Task 3: Flashcards bug root cause: the 'answer shown' flag was reset only when moving to the next card, so redrawing the same card (switching direction with the answer open) left it true and Show answer returned early; fixed by resetting it at the start of card().
 - Task 3: Flashcards: the counter x/y shows the number of the current card; the small sentence-sound button was kept and sits with the pencil in a column at the left of the sentence; the direction button is one slim 40px row.
