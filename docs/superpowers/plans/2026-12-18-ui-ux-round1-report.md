@@ -12,11 +12,12 @@ Branch `ui-round1` (from `splash-start`). Plan: `2026-12-18-ui-ux-round1.md`.
 | 4 | Quiz | done | 62c26dd |
 | 5 | Hangman | done | ff92bfa |
 | 6 | Word search | done | a45a5e7 |
-| 7 | Crossword | pending | |
+| 7 | Crossword | done | 3c6c518 |
 | 8 | Text pass | pending | |
 | 9 | Version, full suite, screenshots, deploy | pending | |
 
 ## Decisions taken where the list left room
+- Task 7: Crossword: the show-the-word button already existed (the eye, text 'גלי מילה'); it is now icon-only next to the clue, both are next to ?; the finish text was 'התשבץ הושלם!' / 'פתרת את כל התשבץ!' before and is now the banner 'מצאת את כל המילים!' on the board as you asked (it covers one row of the board). The J rule was applied to the crossword grid letters too.
 - Task 6: Word search: the clue is an icon next to ?; the found-word title 'מצאת!', the 'מוצגות x מתוך y' line and the second finish line were removed; the voice button sits in the top-left corner of each chip; 'מצאת את כל המילים!' is a banner centered over the grid (it covers some letters, as asked: 'on the crossword').
 - Task 6: The J: the letter J (only J) in the word search grid and in the hangman and crossword keyboards now uses the Fredoka font through an @font-face with unicode-range U+004A (a round curl); the other letters are pixel-identical. Needed a narrow change in brand-screens: the grid font stack starts with WqJ then Rubik.
 - Task 5: Hangman lose animation: the rope swings loose, the figure drops onto a blush cushion, bounces twice and sits dizzy with three small stars and an 'אופס!' bubble; then the word shows big on a soft backdrop and the letters the player missed pop in one by one in rose (no motion with reduced motion).
