@@ -79,7 +79,8 @@ async function askChecked(kind, input, deps) {
     const chk = kind === "word" ? checkWord(input, r.data) : checkStory(input.words, r.data);
     if (chk.ok) return { data: r.data, cost };
     // for the log: the check names with their numbers; "missing: ..." is logged as a COUNT only (the words themselves hold the person's vocabulary)
-    failedNames.push(chk.checks.filter((c) => !c.pass).map((c) => (c.detail && !/^missing:/.test(c.detail) ? `${c.name} (${c.detail})` : /^missing:/.test(c.detail || "") ? `${c.name} (${c.detail.replace(/^missing:\s*/, "").split(",").length} of ${Array.isArray(input.words) ? input.words.length : "?"} words missing)` : c.name)).join("; "));
+    const meta = r.stop && r.usage && Number.isFinite(r.usage.output) ? `[${r.stop}, ${r.usage.output} tokens] ` : "";   // numbers and a word like end_turn: how the AI stopped, how long it wrote
+    failedNames.push(meta + chk.checks.filter((c) => !c.pass).map((c) => (c.detail && !/^missing:/.test(c.detail) ? `${c.name} (${c.detail})` : /^missing:/.test(c.detail || "") ? `${c.name} (${c.detail.replace(/^missing:\s*/, "").split(",").length} of ${Array.isArray(input.words) ? input.words.length : "?"} words missing)` : c.name)).join("; "));
     // what the AI is told: the check and its detail (for example "Uses every group word (missing: strike)")
     feedback = chk.checks.filter((c) => !c.pass).map((c) => (c.detail ? `${c.name} (${c.detail})` : c.name)).join("; ");
   }

@@ -233,8 +233,9 @@
    if(!live(run)||seq!==run.seq) return;
    fail(run,e); return;
   }
-  if(!live(run)||seq!==run.seq) return;
   const story=cleanStory(res&&res.story);
+  if(story&&(!live(run)||seq!==run.seq)) keep(words,run.topic,story);   // the person left (the back button) while it was being written: the story was paid for, so it waits in the saved list
+  if(!live(run)||seq!==run.seq) return;
   if(!story){ fail(run,new StError(T.other)); return; }
   const u=res.usage;
   if(u&&Number.isInteger(u.used)&&Number.isInteger(u.limit)&&u.limit>0){ run.limit=u.limit; run.used=Math.max(0,Math.min(u.used,u.limit)); }
@@ -256,9 +257,11 @@
 
  // ---- the story screen ----
  const chipsHtml=(words)=>words.map((w)=>`<span class="stword"><b dir="ltr">${escHtml(w)}</b>${heOf(w)?" "+escHtml(heOf(w)):""}</span>`).join("");
+ // round 5: no label `סיפור` on a single story (the number of words is enough; "סיפור 2 מתוך 3" stays, it says where you are), and a BACK button in the top left corner,
+ // always there (also while waiting and after an error), so the story screen can always be left, however long the story is.
  function headHtml(run){
-  const k=run.batches.length, m=(run.batches[run.i]||[]).length;
-  return `<div class="qtop"><span class="qchip stchip">${wqIcon("book",18)} ${escHtml(k>1?T.chipN(run.i+1,k):T.chip1)}</span><span class="qcount stcount">${escHtml(T.count(m))}</span></div>`;
+  const k=run.batches.length, m=(run.batches[run.i]||[]).length, ct=closeText(run);
+  return `<div class="qtop sthead">${k>1?`<span class="qchip stchip">${escHtml(T.chipN(run.i+1,k))}</span>`:""}<span class="qcount stcount">${escHtml(T.count(m))}</span><button type="button" class="stbacktop" id="stBackTop" aria-label="${escHtml(ct)}" title="${escHtml(ct)}">${wqIcon("arrow-left",20)}</button></div>`;
  }
  function limHtml(run){
   if(run.used==null) return "";
@@ -349,7 +352,7 @@
   if(t.classList.contains("strow")){ toggleRow(run,+t.dataset.i); return; }
   if(t.id==="stToggle") toggleAll(run);
   else if(t.id==="stSound") speakStory(run);
-  else if(t.id==="stBack") end(run);
+  else if(t.id==="stBack"||t.id==="stBackTop") end(run);
   else if(t.id==="stNext"&&!run.busy&&run.state==="story"&&run.i<run.batches.length-1){ run.i++; load(run); }
   else if(t.id==="stRetry"&&!run.busy&&run.state==="error"){ load(run); }
   else if(t.id==="stFresh"&&!run.busy&&run.state==="story"&&run.kept){ run.fresh=true; load(run); }

@@ -149,8 +149,7 @@ function finish(){
   $("wsInfo").innerHTML=wordCard(p.w,"",true);   // the word, its meaning and sentence; no "found!" title any more (round 1, item 7)
   if(G.placed.every(x=>x.found)){
    save(); G.won=true;
-   celebrate();   // only the confetti: the message is a soft banner on the board (a new puzzle removes it)
-   $("wsBoard").insertAdjacentHTML("beforeend",`<div class="wswin" role="status">מצאת את כל המילים!</div>`);
+   celebrate();   // only the confetti (round 5: no banner, no sentence)
   }
   sel=[]; drawList(); paint();
   if(animate) fly(p,idx);
@@ -193,7 +192,7 @@ function newGame(){
  if(!gateGame(n>=3?"":`צריך לפחות 3 מילים (3–10 אותיות). בבחירה הזו יש ${n}.`)) return;
  document.querySelectorAll(".wsfly").forEach(x=>x.remove());
  G=generate(); sel=[]; dragging=false; moved=false; anchor=null;
- $("wsInfo").innerHTML=""; $("wsBoard").querySelectorAll(".wswin").forEach(x=>x.remove()); buildGrid(); drawList(); paint();
+ $("wsInfo").innerHTML=""; buildGrid(); drawList(); paint();
 }
 function hint(){
  if(!G||$("gBody").hidden) return;

@@ -1,5 +1,21 @@
 "use strict";
 const $=id=>document.getElementById(id);
+// ---- round 5: the app writes down its own errors (the last 8, a few lines each: the message, the file and line, the first lines of the stack, the tab; never a word or a text of the person) ----
+// so that a crash can be understood later: Settings shows a copy button when there is something to send. Kept in the key wqErrors.
+const wqErrors=(()=>{
+ const KEY="wqErrors";
+ const list=()=>{ try{ const a=JSON.parse(localStorage.getItem(KEY)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
+ const put=a=>{ try{ localStorage.setItem(KEY,JSON.stringify(a)); }catch(e){} };
+ const tab=()=>{ try{ return typeof currentTab!=="undefined"&&currentTab?currentTab:""; }catch(e){ return ""; } };
+ function add(m,where,stack){
+  if(/ResizeObserver loop|^Script error\.?$/.test(String(m||""))) return;   // browser noise, not a fault of the app
+  const a=list(); a.push({t:new Date().toISOString(),m:String(m||"").slice(0,200),w:String(where||"").slice(0,80),s:String(stack||"").split("\n").slice(0,4).map(x=>x.trim().slice(0,120)).join(" | "),tab:tab()});
+  put(a.slice(-8));
+ }
+ window.addEventListener("error",e=>add(e.message,String(e.filename||"").split("/").pop()+":"+e.lineno+":"+e.colno,e.error&&e.error.stack));
+ window.addEventListener("unhandledrejection",e=>{ const r=e.reason; add(r&&r.message?r.message:String(r),"promise",r&&r.stack); });
+ return {list,add,clear:()=>put([]),text:()=>JSON.stringify(list(),null,1)};
+})();
 const store={
  get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},
  set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -393,7 +409,13 @@ function showTab(name){
  currentTab=name; store.set("wqTab",name); S.keyHandler=null;
  $("belowCard").innerHTML="";   // the slot under the card is not used by any screen any more (the quiz controls moved above its card); it is only kept empty
  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
- games[name].render($("view"));
+ // round 5: a screen that fails to draw does not leave a dead page: it says so and offers to try again (and the error is written down for Settings)
+ try{ games[name].render($("view")); }
+ catch(e){
+  wqErrors.add(e&&e.message,"render:"+name,e&&e.stack);
+  $("view").innerHTML=`<div class="gwarn" role="alert">משהו השתבש במסך הזה.<br><button type="button" id="viewRetry" class="next">ניסיון נוסף</button></div>`;
+  $("viewRetry").onclick=()=>showTab(name);
+ }
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 $("reset").onclick=()=>{

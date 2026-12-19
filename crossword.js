@@ -162,8 +162,7 @@ function solve(e,earned){
  $("cwInfo").innerHTML=resultHTML(e.w,earned?"✓":"");
  if(P.entries.every(x=>x.solved)){
   P.won=true; save();
-  celebrate();   // only the confetti: the message is a soft banner on the board (a new puzzle removes it)
-  $("cwWrap").insertAdjacentHTML("beforeend",`<div class="cwwin" role="status">מצאת את כל המילים!</div>`);
+  celebrate();   // only the confetti (round 5: no banner, no sentence)
   draw(); return;
  }
  const nxt=P.entries.findIndex((x,i)=>i!==P.ei&&!x.solved&&x.d===e.d&&i>P.ei);
@@ -220,7 +219,6 @@ function newPuzzle(){
  if(!gateGame(n>=4?"":`צריך לפחות 4 מילים (3–11 אותיות). בבחירה הזו יש ${n}.`)){ P=P0=null; return; }
  P=P0=generate();
  $("cwInfo").innerHTML="";
- $("cwWrap").querySelectorAll(".cwwin").forEach(x=>x.remove());
  draw();
 }
 

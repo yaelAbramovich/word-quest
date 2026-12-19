@@ -16,11 +16,11 @@ function makeClaude(client) {
       max_tokens: rules.MAX_TOKENS[kind],
       system,
       messages: [{ role: "user", content: prompt }],
-      output_config: { effort: "low", format: zodOutputFormat(schema) },
+      output_config: { effort: rules.EFFORT[kind], format: zodOutputFormat(schema) },
     });
     if (res.stop_reason === "refusal") throw new Error("The AI declined this request.");
     if (!res.parsed_output) throw new Error(`The answer was cut off or not valid (stop reason: ${res.stop_reason}).`);
-    return { data: res.parsed_output, usage: { input: res.usage.input_tokens, output: res.usage.output_tokens, cost: dollars(model, res.usage) } };
+    return { data: res.parsed_output, stop: res.stop_reason, usage: { input: res.usage.input_tokens, output: res.usage.output_tokens, cost: dollars(model, res.usage) } };
   }
   return {
     word: (w, feedback) => ask("word", rules.WORD_SYSTEM, rules.wordPrompt(w) + fixNote(feedback), rules.WordSchema),

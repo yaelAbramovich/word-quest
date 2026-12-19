@@ -226,7 +226,7 @@ const reqWords=(ctl,i)=>ctl.calls[i]?ctl.calls[i].body.data.words:null;
   const story=storyFor(want);
   let s=await screen(p,"#cdBody");
   check("E. the story screen replaces the summary in the card area (a .story inside #cdBody, no summary, no card)",shown&&!!s&&s.story&&!s.sum&&!s.card,J(s&&[s.story,s.sum,s.card]));
-  check("E. the header has the chip 'סיפור' (one story) and the count '4 מילים'",!!s&&s.chip===T.chip1&&s.count===T.count(4),J(s&&[s.chip,s.count]));
+  check("E. round 5: the header of a single story has NO chip `סיפור`, only the count '4 מילים' (and the back button in the corner)",!!s&&s.chip===null&&s.count===T.count(4),J(s&&[s.chip,s.count]));
   check("E. the title is shown",!!s&&s.title===story.title,J(s&&s.title));
   check("E. there is one row (.strow[data-i]) for each of the 16 sentences, in order, each with its English",!!s&&same(s.idx,Array.from({length:16},(_,i)=>String(i)))&&same(s.en,story.sentences.map((x)=>x.en)),J(s&&s.en));
   check("E. the 4 words are highlighted in the English (4 marks; the bent word 'quivered' for 'quiver' too)",!!s&&same([...s.marks].map((x)=>x.toLowerCase()).sort(),[...story.forms].sort())&&s.marks.length===4,J(s&&s.marks)+" wanted "+J(story.forms));
@@ -346,7 +346,7 @@ const reqWords=(ctl,i)=>ctl.calls[i]?ctl.calls[i].body.data.words:null;
   order=await round(p,k7,"#cdMore"); const want7=missed(order,k7);
   const b7=await blockInfo(p);
   check("B. with 7 missed words the note says how they are shared: '6 בראשון ומילה אחת בשני'",!!b7&&!!b7.note&&b7.note[0]===T.note1(7,2,"6 בראשון ומילה אחת בשני"),J(b7&&b7.note));
-  ctl.calls.length=0; ctl.used=0;
+  ctl.calls.length=0; ctl.used=0; await nothingSaved();   // round 2b: a story saved for the same first six words (a random order) would be shown without a call
   await openStory(p); s=await screen(p,"#cdBody");
   check("F. with 7 words the next button says 'הסיפור הבא · מילה אחת'",!!s&&s.next===T.next(1),J(s&&s.next));
   await clk(p,"#stNext"); await storyNo(p,2,2); s=await screen(p,"#cdBody");
@@ -457,10 +457,10 @@ const reqWords=(ctl,i)=>ctl.calls[i]?ctl.calls[i].body.data.words:null;
  {
   const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
   const vers=[...html.matchAll(/(?:src|href)="[^"]+\?v=(\d+)"/g)].map((m)=>m[1]);
-  check("L. index.html carries ?v=70 on all 15 files (the stylesheet, 13 scripts and the new story.js), and no other number",vers.length===15&&vers.every((v)=>v==="70"),vers.join());
+  check("L. index.html carries ?v=71 on all 15 files (the stylesheet, 13 scripts and the new story.js), and no other number",vers.length===15&&vers.every((v)=>v==="71"),vers.join());
   const order=[...html.matchAll(/<script src="([^"?]+)/g)].map((m)=>m[1]);
   check("L. story.js is loaded after fillin.js and before addwords.js",order.includes("story.js")&&order.indexOf("story.js")>order.indexOf("fillin.js")&&order.indexOf("story.js")<order.indexOf("addwords.js"),order.join());
-  check("L. the story.js script line says ?v=70",/<script src="story\.js\?v=70"><\/script>/.test(html),"");
+  check("L. the story.js script line says ?v=71",/<script src="story\.js\?v=71"><\/script>/.test(html),"");
   const {referencedFiles}=require("../scripts/stage-site");
   check("L. the staging script publishes story.js",referencedFiles(root).includes("story.js"),"");
  }

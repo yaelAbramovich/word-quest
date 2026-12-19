@@ -13,7 +13,7 @@ const {openApp,check,done}=require("./helpers");
  check("no text about 'due today' or 'all words are included'",!intro.includes("מחכים לך היום")&&!intro.includes("נכללות בסבב"));
  await page.click("#cdStart");
  const seen=new Set();
- for(let g=0;!(await page.$("#cdBody .win"))&&g<60;g++){
+ for(let g=0;!(await page.$("#cdBody .cdsum"))&&g<60;g++){
   seen.add(await page.$eval(".cdcard .word",e=>e.textContent.trim()));
   await page.click("#cdShow"); await page.click("#cdOk");
  }
@@ -41,7 +41,7 @@ const {openApp,check,done}=require("./helpers");
  await page.selectOption("#scopeSel","all");
  await page.click("#cdStart");
  const target=await page.$eval(".cdcard .word",e=>e.textContent.trim());
- for(let g=0;!(await page.$("#cdBody .win"))&&g<80;g++){
+ for(let g=0;!(await page.$("#cdBody .cdsum"))&&g<80;g++){
   const w=await page.$eval(".cdcard .word",e=>e.textContent.trim());
   await page.click("#cdShow"); await page.click(w===target?"#cdNo":"#cdOk");
  }

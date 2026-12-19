@@ -3,7 +3,7 @@
 //  (a) the clue #cwHint and the show-the-word button #cwReveal are ICON-ONLY buttons in the top bar (.gbar) next to "?", the same height as the list (44 px),
 //      #cwReveal right next to #cwHint; both keep the old words in aria-label; the old text buttons are gone; the one text button `תשבץ חדש` is in ONE slim row (40 px)
 //  (b) the line `מוצגות x מתוך y מילים` is nowhere on the page
-//  (c) when ALL words are filled, `מצאת את כל המילים` is a soft banner centered on the board (inside the grid's box, smaller than the grid), not in the clue list
+//  (c) round 5: when ALL words are filled there is NO sentence (it used to be `מצאת את כל המילים`, a soft banner centered on the board) (inside the grid's box, smaller than the grid), not in the clue list
 //      and not in the result line; a new puzzle removes it
 //  (d) the grid letters use the same J font rule as the word search: font stack WqJ, Rubik (only the J changes)
 //  the two buttons still work: the clue reveals a letter; the reveal button fills the whole selected word with the right letters and counts as "not known"
@@ -85,51 +85,21 @@ const stats=(p,en)=>p.evaluate(en=>({stats:JSON.stringify(S.stats[en]||[]),h:(S.
  const nextSel=await selected(p);
  check("D4. after the reveal the selection moves on to another, unsolved word",!!nextSel&&nextSel.en!==r0.en&&nextSel.solvedLis===1,JSON.stringify(nextSel&&[nextSel.en,nextSel.solvedLis]));
 
- // ================= (c) all words filled: the banner on the board =================
+ // ================= (c) all words filled: round 5: NO sentence at all (no banner, no cheer-up line), only the confetti =================
  await p.click("#cwNew"); await p.waitForTimeout(150);
  const total=(await selected(p)).total;
- check("E0. no finish message while the puzzle is not finished",(await msgCount(p))===0);
  for(let i=0;i<total+2;i++){ const done_=await p.evaluate(()=>document.querySelectorAll("#cwLists li:not(.done)").length===0); if(done_) break; await p.click("#cwReveal"); await p.waitForTimeout(120); }
  await p.waitForTimeout(500);
- const win=await p.evaluate(m=>{
-  const box=e=>{ const r=e.getBoundingClientRect(); return {l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height,cx:r.left+r.width/2,cy:r.top+r.height/2}; };
-  const els=[...document.querySelectorAll("body *")].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.includes(m)));
-  const g=box(document.getElementById("cwGrid")), b=els[0];
-  const cells=[...document.querySelectorAll("#cwGrid .cx:not(.off)")].map(e=>box(e));
-  const out={n:els.length,grid:g,rows:+document.getElementById("cwGrid").style.getPropertyValue("--n")||0,
-   oldMsg:/התשבץ הושלם|פתרת את כל התשבץ/.test(document.body.textContent),celeMsg:document.querySelectorAll(".cele .msg").length,rain:document.querySelectorAll(".cele .rain").length,
-   unsolved:document.querySelectorAll("#cwLists li:not(.done)").length,lis:document.querySelectorAll("#cwLists li").length,
-   hiddenLetters:[...document.querySelectorAll("#cwGrid .cx:not(.off)")].filter(e=>/[A-Z]/.test(e.textContent)).length,cellsN:cells.length};
-  if(b){ const bb=box(b); Object.assign(out,{b:bb,cls:b.className,role:b.getAttribute("role"),
-   inList:!!b.closest("#cwLists"),inLi:!!b.closest("li"),inInfo:!!b.closest("#cwInfo"),inRes:!!b.closest(".cwres,.cwdet"),inClue:!!b.closest("#cwClue"),inCele:!!b.closest(".cele"),inCell:!!b.closest(".cx"),
-   inWrap:!!b.closest(".cwwrap"),
-   covered:cells.filter(c=>Math.min(c.r,bb.r)-Math.max(c.l,bb.l)>0.5&&Math.min(c.b,bb.b)-Math.max(c.t,bb.t)>0.5).length,
-   liHit:[...document.querySelectorAll("#cwLists li")].some(c=>{ const r=box(c); return Math.min(r.r,bb.r)-Math.max(r.l,bb.l)>0.5&&Math.min(r.b,bb.b)-Math.max(r.t,bb.t)>0.5; }),
-   opacity:getComputedStyle(b).opacity,vis:getComputedStyle(b).visibility}); }
-  return out; },MSG);
+ const win=await p.evaluate((m)=>({unsolved:document.querySelectorAll("#cwLists li:not(.done)").length,lis:document.querySelectorAll("#cwLists li").length,
+  banner:document.querySelectorAll(".cwwin").length,msgs:[...document.querySelectorAll("body *")].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&(n.nodeValue.includes(m)||/התשבץ הושלם|פתרת את כל התשבץ|כל הכבוד/.test(n.nodeValue)))).length,
+  celeMsg:document.querySelectorAll(".cele .msg").length,rain:document.querySelectorAll(".cele .rain").length,
+  letters:[...document.querySelectorAll("#cwGrid .cx:not(.off)")].filter(e=>/[A-Z]/.test(e.textContent)).length,cellsN:document.querySelectorAll("#cwGrid .cx:not(.off)").length}),MSG);
  check("E1. every word is filled (the list has no open word)",win.unsolved===0&&win.lis>=4,JSON.stringify([win.unsolved,win.lis]));
- check("E2. the message `מצאת את כל המילים` is shown exactly once",win.n===1,"elements with the text: "+win.n);
- check("E3. there is no second finish message: no `התשבץ הושלם` line, no `פתרת את כל התשבץ` and no centered message card (.cele .msg); the confetti rain is still drawn",!win.oldMsg&&win.celeMsg===0&&win.rain===1,JSON.stringify([win.oldMsg,win.celeMsg,win.rain]));
- const inside=!!win.b&&win.b.l>=win.grid.l-1&&win.b.r<=win.grid.r+1&&win.b.t>=win.grid.t-1&&win.b.b<=win.grid.b+1;
- check("E4. the banner is inside the grid's box (#cwGrid)",inside,JSON.stringify([win.b,win.grid]));
- check("E5. the banner is centered on the board (center within 3 px in both directions)",!!win.b&&near(win.b.cx,win.grid.cx,3)&&near(win.b.cy,win.grid.cy,3),JSON.stringify([win.b&&[win.b.cx,win.b.cy],[win.grid.cx,win.grid.cy]]));
- check("E6. the banner is NOT in the clue list (#cwLists, a list row), not in the result line, not in the clue line, not in a grid cell, and not over any list row",!!win.b&&!win.inList&&!win.inLi&&!win.inInfo&&!win.inRes&&!win.inClue&&!win.inCell&&!win.liHit,JSON.stringify([win.inList,win.inLi,win.inInfo,win.inRes,win.inClue,win.inCell,win.liHit]));
- check("E7. the banner is smaller than the grid and the grid stays readable (its height is less than half of the grid's; most letter cells are not touched by it)",!!win.b&&win.b.h<win.grid.h/2&&win.covered<win.cellsN/2&&win.b.w<=win.grid.w,JSON.stringify([win.b&&[win.b.h,win.b.w],win.grid&&[win.grid.h,win.grid.w],win.covered,win.cellsN]));
- check("E8. the banner is visible (opacity 1, visible) and is a status message for screen readers (role=status)",!!win.b&&win.opacity==="1"&&win.vis==="visible"&&win.role==="status",JSON.stringify([win.opacity,win.vis,win.role]));
- check("E9. the letters of the solved board are all still there under and around the banner",win.hiddenLetters===win.cellsN&&win.cellsN>=8,JSON.stringify([win.hiddenLetters,win.cellsN]));
- await p.waitForTimeout(2200);
- const later=await p.evaluate(()=>({cele:document.querySelectorAll(".cele").length}));
- check("E10. after the confetti is gone the banner is still on the board (until a new puzzle)",(await msgCount(p))===1&&later.cele===0,JSON.stringify(later));
- // typing after the end does nothing and does not remove the banner
- await p.keyboard.press("A"); await p.waitForTimeout(100);
- check("E11. typing after the end keeps the banner",(await msgCount(p))===1);
+ check("E2. round 5: at the end there is no sentence: no banner (`.cwwin`), no `מצאת את כל המילים`, no `התשבץ הושלם`, no centered message card",win.banner===0&&win.msgs===0&&win.celeMsg===0,JSON.stringify([win.banner,win.msgs,win.celeMsg]));
+ check("E3. the confetti rain is still drawn, and every letter of the solved board is shown",win.rain===1&&win.letters===win.cellsN&&win.cellsN>=8,JSON.stringify([win.rain,win.letters,win.cellsN]));
  await p.click("#cwNew"); await p.waitForTimeout(300);
- const after=await p.evaluate(()=>({done:document.querySelectorAll("#cwLists li.done").length,li:document.querySelectorAll("#cwLists li").length,cls:document.querySelectorAll(".cwwin").length,filled:[...document.querySelectorAll("#cwGrid .cx:not(.off)")].filter(e=>/[A-Z]/.test(e.textContent)).length}));
- check("E12. a new puzzle removes the banner (no element with the message), and the new board is empty and unsolved",(await msgCount(p))===0&&after.cls===0&&after.done===0&&after.li>=4&&after.filled===0,JSON.stringify(after));
- // a second finish after a new puzzle shows the banner again, exactly once
- for(let i=0;i<20;i++){ if(await p.evaluate(()=>document.querySelectorAll("#cwLists li:not(.done)").length===0)) break; await p.click("#cwReveal"); await p.waitForTimeout(100); }
- await p.waitForTimeout(300);
- check("E13. finishing the next puzzle shows the banner again, exactly once",(await msgCount(p))===1);
+ const after=await p.evaluate(()=>({done:document.querySelectorAll("#cwLists li.done").length,li:document.querySelectorAll("#cwLists li").length,filled:[...document.querySelectorAll("#cwGrid .cx:not(.off)")].filter(e=>/[A-Z]/.test(e.textContent)).length}));
+ check("E4. a new puzzle: the new board is empty and unsolved",after.done===0&&after.li>=4&&after.filled===0,JSON.stringify(after));
 
  // ================= (d) the letter J: the same font stack as the word search =================
  await p.click("#cwNew"); await p.waitForTimeout(200);

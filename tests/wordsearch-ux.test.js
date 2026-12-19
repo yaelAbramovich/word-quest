@@ -4,7 +4,7 @@
 //      the two text buttons (מצב רגיל / תפזורת חדשה) stay, in ONE slim row, 40 px high
 //  (b) no text `מצאת!` when a word is found (the colored cells and the colored, ticked chip stay), and no line `מוצגות x מתוך y מילים` anywhere
 //  (c) the voice button of a found chip sits in the TOP-LEFT corner of the chip (absolute, small, with a real hit area); the word text is centered in the chip and the button does not touch it
-//  (d) when ALL words are found, `מצאת את כל המילים` is a soft banner centered on the board (inside #wsGrid's box, not a full cover), not in a chip or a found cell; a new puzzle removes it
+//  (d) round 5: when ALL words are found there is NO sentence (it used to be `מצאת את כל המילים`, a soft banner centered on the board) (inside #wsGrid's box, not a full cover), not in a chip or a found cell; a new puzzle removes it
 //  (e) the letter J is drawn with a clear hook: the @font-face WqJ (the Lexend J file, unicode-range U+004A only) is first in the grid letters' font stack, so ONLY the J changes
 // Everything is done in the real app at 390 px, with real mouse drags (the same way a finger drags over the letters).
 const {openApp,check,done}=require("./helpers");
@@ -123,34 +123,15 @@ const chipGeom=(p,i)=>p.evaluate(i=>{
  const chipTexts=all.map(g=>g&&g.chipText);
  check("C8. the chip texts are unchanged: `word — translation`",chipTexts.every((t,i)=>t&&t.includes(" — ")&&t.toUpperCase().replace(/[^A-Z]/g,"").startsWith(info.chips[i])),JSON.stringify(chipTexts));
 
- // ================= (d) all words found: the banner on the board =================
- const win=await p.evaluate(()=>{
-  const MSG="מצאת את כל המילים", box=e=>{ const r=e.getBoundingClientRect(); return {l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height,cx:r.left+r.width/2,cy:r.top+r.height/2}; };
-  const els=[...document.querySelectorAll("body *")].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.includes(MSG)));
-  const g=box(document.getElementById("wsGrid")), b=els[0];
-  const cells=[...document.querySelectorAll("#wsGrid .ws")].map(e=>box(e));
-  const out={n:els.length,grid:g,old:document.body.textContent.includes("כל המילים נמצאו"),celeMsg:document.querySelectorAll(".cele .msg").length,wsInfoHas:(document.getElementById("wsInfo")||{textContent:""}).textContent.includes("המילים")};
-  if(b){ const bb=box(b); Object.assign(out,{b:bb,cls:b.className,role:b.getAttribute("role"),inChip:!!b.closest(".chip"),inCell:!!b.closest(".ws"),inFoundCell:!!b.closest(".ws.found"),inCele:!!b.closest(".cele"),inInfo:!!b.closest("#wsInfo"),
-   inGridBox:!!b.closest("#wsGrid")||true,hiddenCells:cells.filter(c=>!(Math.min(c.r,bb.r)-Math.max(c.l,bb.l)>0.5&&Math.min(c.b,bb.b)-Math.max(c.t,bb.t)>0.5)).length,
-   chipHit:[...document.querySelectorAll("#wsList .chip")].some(c=>{ const r=box(c); return Math.min(r.r,bb.r)-Math.max(r.l,bb.l)>0.5&&Math.min(r.b,bb.b)-Math.max(r.t,bb.t)>0.5; }),
-   opacity:getComputedStyle(b).opacity,vis:getComputedStyle(b).visibility,bg:getComputedStyle(b).backgroundColor}); }
-  return out; });
- check("D1. after the last word the message `מצאת את כל המילים` is shown exactly once",win.n===1,"elements with the text: "+win.n);
- check("D2. there is no second finish message: no `כל המילים נמצאו` line under the list and no centered message card (.cele .msg)",!win.old&&win.celeMsg===0,JSON.stringify([win.old,win.celeMsg]));
- const inside=!!win.b&&win.b.l>=win.grid.l-1&&win.b.r<=win.grid.r+1&&win.b.t>=win.grid.t-1&&win.b.b<=win.grid.b+1;
- check("D3. the banner is inside the grid's box (#wsGrid)",inside,JSON.stringify([win.b,win.grid]));
- check("D4. the banner is centered on the grid (center within 3 px in both directions)",!!win.b&&near(win.b.cx,win.grid.cx,3)&&near(win.b.cy,win.grid.cy,3),JSON.stringify([win.b&&[win.b.cx,win.b.cy],[win.grid.cx,win.grid.cy]]));
- check("D5. the banner is NOT in a chip, not in a letter cell (.ws, found or not), not in the word card, not over any chip",!!win.b&&!win.inChip&&!win.inCell&&!win.inFoundCell&&!win.inInfo&&!win.chipHit,JSON.stringify([win.inChip,win.inCell,win.inFoundCell,win.inInfo,win.chipHit]));
- check("D6. the grid stays readable: the banner is a band, not a cover (its height is less than half of the grid's, and at least 60 of the 100 cells are not touched by it)",!!win.b&&win.b.h<win.grid.h/2&&win.hiddenCells>=60,JSON.stringify([win.b&&win.b.h,win.grid.h,win.hiddenCells]));
- check("D7. the banner is visible (opacity 1, visible) and is a status message for screen readers (role=status)",!!win.b&&win.opacity==="1"&&win.vis==="visible"&&win.role==="status",JSON.stringify([win.opacity,win.vis,win.role]));
+ // ================= (d) all words found: round 5: NO sentence (no banner, no cheer-up line), only the confetti =================
+ const win=await p.evaluate(()=>({banner:document.querySelectorAll(".wswin").length,msgs:[...document.querySelectorAll("body *")].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&/מצאת את כל המילים|כל המילים נמצאו|כל הכבוד/.test(n.nodeValue))).length,celeMsg:document.querySelectorAll(".cele .msg").length,rain:document.querySelectorAll(".cele .rain").length}));
+ check("D1. round 5: after the last word there is no sentence: no banner (`.wswin`), no `מצאת את כל המילים`, no `כל המילים נמצאו`, no centered message card",win.banner===0&&win.msgs===0&&win.celeMsg===0,JSON.stringify(win));
+ check("D2. the confetti rain is still there",win.rain===1,String(win.rain));
  const stillColored=await p.evaluate(()=>({found:document.querySelectorAll("#wsGrid .ws.found").length,done:document.querySelectorAll("#wsList .chip.done").length}));
- check("D8. the found words keep their colors under the banner (found cells and done chips are all still there)",stillColored.found>=9&&stillColored.done===N,JSON.stringify(stillColored));
- await p.waitForTimeout(2200);
- const later=await p.evaluate(()=>({n:[...document.querySelectorAll("body *")].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.includes("מצאת את כל המילים"))).length,cele:document.querySelectorAll(".cele").length}));
- check("D9. after the confetti is gone the banner is still on the board (until a new puzzle)",later.n===1&&later.cele===0,JSON.stringify(later));
+ check("D3. the found words keep their colors (found cells and done chips are all still there)",stillColored.found>=9&&stillColored.done===N,JSON.stringify(stillColored));
  await p.click("#wsNew"); await p.waitForTimeout(400);
- const after=await p.evaluate(()=>({n:[...document.querySelectorAll("body *")].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.includes("מצאת את כל המילים"))).length,cells:document.querySelectorAll("#wsGrid .ws").length,found:document.querySelectorAll("#wsGrid .ws.found").length,cls:document.querySelectorAll(".wswin,.wsbanner").length}));
- check("D10. a new puzzle removes the banner (no element with the message), and the new grid has 100 plain cells",after.n===0&&after.cells===100&&after.found===0,JSON.stringify(after));
+ const after=await p.evaluate(()=>({cells:document.querySelectorAll("#wsGrid .ws").length,found:document.querySelectorAll("#wsGrid .ws.found").length}));
+ check("D4. a new puzzle: the new grid has 100 plain cells",after.cells===100&&after.found===0,JSON.stringify(after));
 
  // ================= (e) the letter J =================
  const face=await p.evaluate(()=>{ const f=[...document.fonts].filter(f=>f.family.replace(/["']/g,"")==="WqJ"); return f.map(x=>({range:x.unicodeRange,weight:x.weight,style:x.style})); });

@@ -137,15 +137,15 @@ const T=(p,sel)=>p.evaluate(s=>{ const e=document.querySelector(s); if(!e) retur
  check("C4. the counter text is at least 12 px",!!geo&&geo.font>=12,JSON.stringify(geo));
  const seen=[], fills=[];
  let g=0;
- for(;g<40&&!(await q.$("#cdBody .win"));g++){
+ for(;g<40&&!(await q.$("#cdBody .cdsum"));g++){
   const t=(await q.textContent(".cdleft")).replace(/\s+/g,"");
   seen.push(t); fills.push(await q.$eval("#cdBody .qprogress > div",e=>e.style.width));
   await q.click("#cdShow"); await q.click("#cdOk");
  }
  check("C5. the counter counts up with every answered card: 1/19, 2/19, 3/19 ... 19/19",seen.length===19&&seen.every((t,i)=>t===`${i+1}/19`),seen.join(" "));
  check("C6. the progress bar fills as the cards are answered (0% at the first card, growing)",fills.length===19&&fills[0]==="0%"&&fills.every((f,i)=>i===0||parseFloat(f)>=parseFloat(fills[i-1]))&&parseFloat(fills[18])>90,fills.join(" "));
- const sum=await q.evaluate(()=>({chip:(document.querySelector(".qchip.win")||{}).textContent,count:(document.querySelector(".qtop .qcount")||{}).textContent,bar:!!document.querySelector("#cdBody .qprogress[role=progressbar]")}));
- check("C7. the summary screen keeps its own header: the chip 'סיימת את הסבב' and 'ידעת 19 מתוך 19'",sum.chip==="סיימת את הסבב"&&sum.count==="ידעת 19 מתוך 19"&&sum.bar,JSON.stringify(sum));
+ const sum=await q.evaluate(()=>({chip:document.querySelectorAll(".qchip").length,count:(document.querySelector(".qtop .qcount")||{}).textContent,bar:!!document.querySelector("#cdBody .qprogress[role=progressbar]")}));
+ check("C7. round 5: the summary header is only the count 'ידעת 19 מתוך 19' (no chip, no cheer-up sentence) and the progress bar",sum.chip===0&&sum.count==="ידעת 19 מתוך 19"&&sum.bar,JSON.stringify(sum));
  check("C8. no page errors (19 cards)",app2.errors.length===0,app2.errors.join("|"));
  await app2.close(); done();
 })();

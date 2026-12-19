@@ -79,10 +79,10 @@ function makeGroup(names){
 function summary(again){   // again: coming back from a story, so no second celebration
  const all=[...first.values()], by=k=>all.filter(x=>x.kind===k).map(x=>x.w), ok=by("ok"), mid=by("mid"), no=by("no");
  const missedSel=getScope("cards")==="missed", left=missedSel?pool().length:0;
- if(!again) celebrate(no.length||mid.length?"סיימת את הסבב!":`ידעת את כולן! ${wqIcon("trophy",22)}`);
+ if(!again) celebrate();   // round 5: only the confetti, no cheer-up sentence
  const pct=all.length?Math.round(ok.length/all.length*100):0;   // the bar shows the share of the round you knew
  const missed=[...no,...mid].map(x=>x.w), grpNames=missed.filter(n=>words.some(x=>x.w===n)), story=missed.length&&window.wqStory&&wqStory.available()?wqStory.summaryHtml(missed):"";   // the story button (only for a signed-in-capable address): the words marked "no" first, then "almost"
- $("cdBody").innerHTML=`<div class="qtop cdtop"><span class="qchip win">סיימת את הסבב</span><span class="qcount">ידעת ${ok.length} מתוך ${all.length}</span></div>
+ $("cdBody").innerHTML=`<div class="qtop cdtop"><span class="qcount">ידעת ${ok.length} מתוך ${all.length}</span></div>
  <div class="qprogress" role="progressbar" aria-label="ידיעה בסבב" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="width:${pct}%"></div></div>
  <div class="cdsum"><div class="ok"><b>${ok.length}</b><span><i class="mk" aria-hidden="true">✓</i>ידעתי</span></div><div class="mid"><b>${mid.length}</b><span><i class="mk" aria-hidden="true">≈</i>כמעט</span></div><div class="no"><b>${no.length}</b><span><i class="mk" aria-hidden="true">✕</i>לא ידעתי</span></div></div>
  ${missedSel?`<p class="sub">${left?`נשארו ${left} כרטיסים ב״לא ידעתי״`:"אין עוד כרטיסים ב״לא ידעתי״"}</p>`:""}
@@ -115,7 +115,7 @@ games.cards={render(c){
   sentSound=!sentSound; store.set("wqCardSent",sentSound?"1":"0");
   const b=$("cdSent"); b.innerHTML=wqIcon(sentSound?"sound":"sound-off",20); b.setAttribute("aria-label",sentLabel()); b.title=sentLabel(); b.setAttribute("aria-pressed",String(sentSound));
  };
- $("cdDir").onclick=()=>{ dir=dir==="en"?"he":"en"; store.set("wqCardDir",dir); mark(); if(cur&&!$("cdBody").querySelector(".win")) card(); else intro(); };
+ $("cdDir").onclick=()=>{ dir=dir==="en"?"he":"en"; store.set("wqCardDir",dir); mark(); if(cur&&!$("cdBody").querySelector(".cdsum")) card(); else intro(); };
  cur=null; intro();
 }};
 })();

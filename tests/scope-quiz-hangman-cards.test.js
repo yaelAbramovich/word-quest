@@ -24,7 +24,7 @@ const {openApp,check,done}=require("./helpers");
  const c=[];
  for(let i=0;i<7;i++){ c.push(await page.$eval(".cdcard .word",e=>e.textContent.trim())); await page.click("#cdShow"); await page.click("#cdOk"); }
  check("cards round = exactly the 7 weak words",c.length===7&&new Set(c).size===7&&c.every(x=>W.has(x)),c.join());
- check("cards round ends after the 7th card",!!(await page.$("#cdBody .win")));
+ check("cards round ends after the 7th card",!!(await page.$("#cdBody .cdsum")));
  // empty pool: strong has 3 words; make it empty by choosing 'new' after everything is practiced
  await page.evaluate(()=>{ store.set("wqScopeSharedValue","new"); words.forEach(w=>{ if(category(w)==="new") S.stats[w.w]=[[0,"2026-11-01"]]; }); });
  await page.click("[data-tab=quiz]");

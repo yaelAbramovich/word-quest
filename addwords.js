@@ -321,6 +321,13 @@ function fillVoices(){
 }
 function markRate(){ document.querySelectorAll("[data-rate]").forEach(b=>b.classList.toggle("on",+b.dataset.rate===getRate())); }
 const TRY_TEXT="She picked a daisy in the garden.";
+// round 5: only when the app wrote down errors (common.js wqErrors): how many, a button to copy them (to send them), a button to clear them
+function errorsBoxHtml(){
+ const n=wqErrors.list().length; if(!n) return "";
+ return `<section class="vbox errbox"><h4>${wqIcon("alert",20)}שגיאות באפליקציה</h4>
+  <p class="tip">נשמרו ${n} שגיאות. אפשר להעתיק ולשלוח.</p>
+  <div class="tools"><button type="button" id="errCopy">העתקה</button><button type="button" id="errClear">ניקוי</button></div></section>`;
+}
 function settingsHtml(){
  return `<div class="achead"><h3 id="stgT">הגדרות</h3><button type="button" class="acx" id="stgClose" aria-label="סגירה" title="סגירה">${wqIcon("x",20)}</button></div>
  <section class="vbox"><h4>${wqIcon("sound",20)}קול והגייה</h4>
@@ -331,6 +338,7 @@ function settingsHtml(){
   <p class="tip">לקול טבעי יותר באייפון: הגדרות ← נגישות ← תוכן מדובר ← קולות ← English, והורדת קול Enhanced או Premium (למשל Ava).</p>
  </section>
  ${backupBoxHtml()}
+ ${errorsBoxHtml()}
  <div class="resetbox"><h4>${wqIcon("undo",20)}חזרה לברירת מחדל</h4>
   <p class="tip">זה מוחק הכול ומחזיר את 10 מילות ברירת המחדל. אי אפשר לבטל.</p>
   <button type="button" id="awDefault">${wqIcon("undo",20)}חזרה לברירת מחדל</button></div>`;
@@ -348,6 +356,7 @@ function openSettings(){
  d.innerHTML=`<div class="bkpanel" role="dialog" aria-modal="true" aria-labelledby="stgT" tabindex="-1">${settingsHtml()}</div>`;
  document.body.appendChild(d);
  fillVoices(); markRate(); wireBackupBox();
+ if($("errCopy")){ $("errCopy").onclick=()=>copyText(wqErrors.text()); $("errClear").onclick=()=>{ wqErrors.clear(); const b=document.querySelector(".stgsheet .errbox"); if(b) b.remove(); toast("נוקה"); }; }
  $("awDefault").onclick=()=>{
   if(confirm("לחזור לברירת המחדל?\nזה מוחק הכול ומחזיר את 10 מילות ברירת המחדל. אי אפשר לבטל.")) resetToDefault();
  };

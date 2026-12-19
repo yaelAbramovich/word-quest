@@ -30,10 +30,9 @@ const center=(p,sel)=>p.evaluate(s=>{ const e=document.querySelector(s); if(!e) 
   await p.click("#cdStart");
   for(let i=0;i<60;i++){ if(await p.$(".cdsum")) break; if(!(await p.$("#cdShow"))) break; await p.click("#cdShow"); await p.waitForSelector("#cdAns:not([hidden])"); await p.click(i<3?"#cdNo":i<5?"#cdMid":"#cdOk"); await p.waitForTimeout(20); }
   await p.waitForSelector(".cdsum");
-  // 4: the finished line
-  const mid=await p.evaluate(()=>{ const b=document.getElementById("cdBody").getBoundingClientRect(), mid=(b.left+b.right)/2, c=s=>{ const e=document.querySelector(s); if(!e) return null; const r=e.getBoundingClientRect(); return (r.left+r.right)/2; };
-   return {body:mid,chip:c("#cdBody .qchip.win"),count:c("#cdBody .cdtop .qcount"),chipText:(document.querySelector("#cdBody .qchip.win")||{textContent:""}).textContent.trim(),countText:(document.querySelector("#cdBody .cdtop .qcount")||{textContent:""}).textContent.trim()}; });
-  check("4. the finished line of the cards round: `סיימת את הסבב` and `ידעת x מתוך y` are both centered in the middle of the card",mid.chip!==null&&mid.count!==null&&near(mid.chip,mid.body,1.5)&&near(mid.count,mid.body,1.5)&&mid.chipText==="סיימת את הסבב"&&/^ידעת \d+ מתוך \d+$/.test(mid.countText),JSON.stringify(mid));
+  // 4: the finished line (round 5: only the count line is left, the sentence `סיימת את הסבב` is gone)
+  const mid=await p.evaluate(()=>{ const b=document.getElementById("cdBody").getBoundingClientRect(), mid=(b.left+b.right)/2, e=document.querySelector("#cdBody .cdtop .qcount"), r=e&&e.getBoundingClientRect(); return {body:mid,count:r?(r.left+r.right)/2:null,countText:e?e.textContent.trim():"",chips:document.querySelectorAll("#cdBody .qchip").length,sentence:document.getElementById("cdBody").textContent.includes("סיימת את הסבב")}; });
+  check("4. the finished line of the cards round is only `ידעת x מתוך y`, centered in the middle of the card (round 5: no `סיימת את הסבב` sentence)",mid.count!==null&&near(mid.count,mid.body,1.5)&&/^ידעת \d+ מתוך \d+$/.test(mid.countText)&&mid.chips===0&&!mid.sentence,JSON.stringify(mid));
   // 2: the direction button
   const row=()=>p.evaluate(()=>{ const d=document.getElementById("cdDir"), r=d&&d.closest(".tools"); return {display:r?getComputedStyle(r).display:null,h:d?Math.round(d.getBoundingClientRect().height):null}; });
   const s0=await row();
