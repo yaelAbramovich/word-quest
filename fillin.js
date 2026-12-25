@@ -77,7 +77,7 @@
  function rowHtml(i,r){
   if(!on()) return "";
   const a=r.ai||null, has=String(r.en||"").trim()!=="", busy=!!(a&&a.state==="working");
-  let h=`<div class="aibox" data-aibox="${i}"><button type="button" class="aibtn" data-ai="${i}"${has?"":" hidden"}${busy?` disabled aria-busy="true"`:""}>${busy?wqIcon("hourglass",20)+T.working:wqIcon("sparkles",20)+T.button}</button>`;
+  let h=`<div class="aibox" data-aibox="${i}"><button type="button" class="aibtn" data-ai="${i}"${busy?` disabled aria-busy="true"`:has?"":" disabled"}>${busy?wqIcon("hourglass",20)+T.working:wqIcon("sparkles",20)+T.button}</button>`;
   if(a&&a.state==="filled") h+=`<div class="acmsg ok aistat" role="status"><span>${markText(a.msg)}</span><button type="button" class="aireport" data-aireport="${i}">${wqIcon("flag",20)}${T.report}</button></div>`;
   if(a&&a.state==="dym") h+=`<div class="aidym" role="alert"><div class="aidq">${dymQ(a.suggestion)}</div><div class="aidn">${T.dymNote}</div><div class="aidb"><button type="button" class="aiyes" data-aiyes="${i}">${T.yes}</button><button type="button" class="aino" data-aino="${i}">${T.no}</button></div></div>`;
   if(a&&a.state==="error") h+=`<p class="acmsg err" role="alert">${escHtml(a.msg)}</p>`;
@@ -157,7 +157,7 @@
    const t=e.target; if(!t.dataset||t.dataset.f!=="en") return;
    const i=+t.dataset.i, r=rows()[i]; if(!r) return;
    if(r.ai&&r.ai.state!=="working"){ r.ai=null; redraw(); return; }   // another word: the old note under the button no longer applies
-   const b=root.querySelector(`.aibtn[data-ai="${i}"]`); if(b) b.hidden=!t.value.trim();
+   const b=root.querySelector(`.aibtn[data-ai="${i}"]`); if(b&&!r.ai) b.disabled=!t.value.trim();   // always visible; locked while the English field is empty (r.ai is only "working" here: that lock stays)
   });
   root.addEventListener("click",(e)=>{
    let b;

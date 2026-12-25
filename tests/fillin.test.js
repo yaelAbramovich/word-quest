@@ -58,12 +58,23 @@ const press=async(p,w,i=0)=>{ await p.fill(sel(i,"en"),w); await p.click(btnSel(
  {
   const {a,p,ctl}=await setup();
   let b=await btn(p);
-  check("on a Firebase address the row has the button, hidden while the English field is empty",b.has&&b.hidden===true,JSON.stringify(b));
+  const seen=()=>p.evaluate(()=>{ const x=document.querySelector("#awRows .aibtn"); if(!x) return null; const r=x.getBoundingClientRect(), s=getComputedStyle(x); return {w:Math.round(r.width),h:Math.round(r.height),display:s.display,visibility:s.visibility}; });
+  check("on a Firebase address the row shows the AI button from the start (visible, with its Hebrew label), but locked while the English field is empty",b.has&&b.hidden===false&&b.disabled===true&&b.busy===null&&b.text==="מילוי עם AI",JSON.stringify(b));
+  let sn=await seen();
+  check("... and it really is on screen: it takes room in the row (full width, at least 44 px tall), not hidden by the style sheet",!!sn&&sn.display!=="none"&&sn.visibility==="visible"&&sn.w>150&&sn.h>=44,JSON.stringify(sn));
+  await p.click(btnSel(0),{force:true}).catch(()=>{}); await p.waitForTimeout(300);
+  check("pressing the locked button does nothing: no request, no sign-in window",ctl.calls.length===0&&!(await p.$(".acctsheet")),String(ctl.calls.length));
+  await p.fill(sel(0,"en"),"   "); b=await btn(p);
+  check("spaces alone do not unlock it",b.hidden===false&&b.disabled===true,JSON.stringify(b));
   await p.fill(sel(0,"en"),"quiver"); b=await btn(p);
-  check("it shows as soon as an English word is typed, with its Hebrew label",b.hidden===false&&b.text==="מילוי עם AI"&&b.disabled===false,JSON.stringify(b));
+  check("it unlocks as soon as an English word is typed (same button, same Hebrew label)",b.hidden===false&&b.text==="מילוי עם AI"&&b.disabled===false,JSON.stringify(b));
   await p.fill(sel(0,"en"),""); b=await btn(p);
-  check("... and hides again when the word is cleared",b.hidden===true);
-  await p.fill(sel(0,"en"),"quiver");
+  check("... and locks again (still visible) when the word is cleared",b.hidden===false&&b.disabled===true,JSON.stringify(b));
+  await p.click("#awRow"); b=await btn(p,1);
+  check("a second row added with + has its own visible, locked button, and the first row's button is not affected",b.has&&b.hidden===false&&b.disabled===true&&(await btn(p,0)).disabled===true,JSON.stringify(b));
+  await p.fill(sel(1,"en"),"swirl");
+  check("typing in the second row unlocks only the second row's button",(await btn(p,1)).disabled===false&&(await btn(p,0)).disabled===true);
+  await p.click(`#awRows [data-del="1"]`); await p.fill(sel(0,"en"),"quiver");
   let release; ctl.gate=new Promise((r)=>{ release=r; });
   await p.click(btnSel(0)); await p.waitForFunction(()=>document.querySelector("#awRows .aibtn")&&document.querySelector("#awRows .aibtn").disabled,null,{timeout:6000});
   b=await btn(p);
@@ -79,7 +90,7 @@ const press=async(p,w,i=0)=>{ await p.fill(sel(i,"en"),w); await p.click(btnSel(
   check("the request goes to the Tel Aviv server, as a POST, with the person's sign-in proof, asking for this one word",c.url===SERVER&&c.method==="POST"&&c.auth==="Bearer tok-mom@example.com"&&JSON.stringify(c.body)==='{"data":{"job":"word","word":"quiver"}}',JSON.stringify(c));
   check("the 'wrong answer' button appears next to the status",await p.evaluate(()=>!!document.querySelector("#awRows .aistat .aireport"))&&await text(p,"#awRows .aireport")==="יש טעות?");
   await p.fill(sel(0,"en"),"quivering");
-  check("typing a different word removes the old status (it no longer applies), and the button is back",await gone(p,"#awRows .aistat")&&(await btn(p)).hidden===false&&(await btn(p)).text==="מילוי עם AI");
+  check("typing a different word removes the old status (it no longer applies), and the button is back",await gone(p,"#awRows .aistat")&&(await btn(p)).hidden===false&&(await btn(p)).disabled===false&&(await btn(p)).text==="מילוי עם AI");
   check("no page errors (the button)",a.errors.length===0,a.errors.join("|")); await a.close();
  }
 
