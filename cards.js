@@ -58,22 +58,30 @@ function grade(kind){
 }
 // round 4: a group from the words of this round that were not known / almost known, to play with them in the games (the list at the top of every game has it).
 // The app keeps ONE group: with no group a new one is made (named by the day); with a group the new words are ADDED to it (nothing is replaced).
+// 27 December: a removed (done) word that was marked not known is not known after all, so it goes in too and comes back to the active words (a group holds active words only).
+// The button says so before it is pressed, the confirmation after: the number on the button is always the number of words that were not known.
 const dayName=()=>{ const d=new Date(); return `לא ידעתי · ${d.getDate()}.${d.getMonth()+1}`; };
+const backHint=n=>n===1?"מילה אחת מהן הוסרה קודם ותחזור למילים הפעילות.":`${n} מהן הוסרו קודם ויחזרו למילים הפעילות.`;
+const backNote=n=>n===1?"מילה אחת חזרה מהמילים שהוסרו.":`${n} מילים חזרו מהמילים שהוסרו.`;
 function groupBlock(names){
- if(grpMade) return `<div class="cdgrp" role="status"><p class="tip cdgrpok"><span class="mk" aria-hidden="true">✓</span> ${grpMade.added?`נוספו ${grpMade.n} מילים לקבוצה ״${escHtml(grpMade.name)}״`:`נוצרה קבוצה ״${escHtml(grpMade.name)}״ (${grpMade.n} מילים)`}. אפשר לבחור בה ברשימה שבראש כל משחק.</p></div>`;
+ if(grpMade) return `<div class="cdgrp" role="status"><p class="tip cdgrpok"><span class="mk" aria-hidden="true">✓</span> ${grpMade.added?`נוספו ${grpMade.n} מילים לקבוצה ״${escHtml(grpMade.name)}״`:`נוצרה קבוצה ״${escHtml(grpMade.name)}״ (${grpMade.n} מילים)`}.${grpMade.back?` ${backNote(grpMade.back)}`:""} אפשר לבחור בה ברשימה שבראש כל משחק.</p></div>`;
  const fresh=group?names.filter(n=>!group.words.includes(n)):names;
  if(fresh.length<(group?1:GROUP_MIN)) return "";
- return `<div class="cdgrp cdrep"><button type="button" id="cdGrp">${wqIcon("target",20)}${group?`הוספה לקבוצה ״${escHtml(group.name)}״ (${fresh.length} מילים)`:`יצירת קבוצה מ־${fresh.length} המילים`}</button></div>`;
+ const back=fresh.filter(n=>hidden.has(n)).length;
+ return `<div class="cdgrp cdrep"><button type="button" id="cdGrp">${wqIcon("target",20)}${group?`הוספה לקבוצה ״${escHtml(group.name)}״ (${fresh.length} מילים)`:`יצירת קבוצה מ־${fresh.length} המילים`}</button>${back?`<p class="tip cdgrphint">${backHint(back)}</p>`:""}</div>`;
 }
-// the group option appears in the list at the top of this game at once (that list was drawn before there was a group)
+// the list at the top of this game is drawn again at once (that list was drawn before there was a group, and before removed words came back):
+// the group option appears, and every count in it is the new one
 function syncGroupOption(){
  const s=document.getElementById("scopeSel"); if(!s||!group) return;
  let o=s.querySelector('option[value="group"]'); if(!o){ o=document.createElement("option"); o.value="group"; s.appendChild(o); }
- const d=document.createElement("div"); d.innerHTML=scopeLabel("group","cards"); o.textContent=d.textContent;
+ for(const x of s.options){ const d=document.createElement("div"); d.innerHTML=scopeLabel(x.value,"cards"); x.textContent=d.textContent; }
 }
 function makeGroup(names){
- if(group){ const add=names.filter(n=>!group.words.includes(n)); group.words=[...group.words,...add]; saveGroup(); grpMade={name:group.name,n:add.length,added:true}; }
- else { group={name:dayName().slice(0,30),words:names.slice()}; saveGroup(); grpMade={name:group.name,n:names.length,added:false}; }
+ const back=names.filter(n=>hidden.has(n));
+ back.forEach(restoreWord);   // a removed word that was not known comes back to the active words (common.js)
+ if(group){ const add=names.filter(n=>!group.words.includes(n)); group.words=[...group.words,...add]; saveGroup(); grpMade={name:group.name,n:add.length,added:true,back:back.filter(n=>add.includes(n)).length}; }
+ else { group={name:dayName().slice(0,30),words:names.slice()}; saveGroup(); grpMade={name:group.name,n:names.length,added:false,back:back.length}; }
  syncGroupOption();
 }
 function summary(again){   // again: coming back from a story, so no second celebration
@@ -81,7 +89,7 @@ function summary(again){   // again: coming back from a story, so no second cele
  const missedSel=getScope("cards")==="missed", left=missedSel?pool().length:0;
  if(!again) celebrate();   // round 5: only the confetti, no cheer-up sentence
  const pct=all.length?Math.round(ok.length/all.length*100):0;   // the bar shows the share of the round you knew
- const missed=[...no,...mid].map(x=>x.w), grpNames=missed.filter(n=>words.some(x=>x.w===n)), story=missed.length&&window.wqStory&&wqStory.available()?wqStory.summaryHtml(missed):"";   // the story button (only for a signed-in-capable address): the words marked "no" first, then "almost"
+ const missed=[...no,...mid].map(x=>x.w), grpNames=missed.filter(n=>allWords.some(x=>x.w===n)), story=missed.length&&window.wqStory&&wqStory.available()?wqStory.summaryHtml(missed):"";   // the story button (only for a signed-in-capable address): the words marked "no" first, then "almost"
  $("cdBody").innerHTML=`<div class="qtop cdtop"><span class="qcount">ידעת ${ok.length} מתוך ${all.length}</span></div>
  <div class="qprogress" role="progressbar" aria-label="ידיעה בסבב" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="width:${pct}%"></div></div>
  <div class="cdsum"><div class="ok"><b>${ok.length}</b><span><i class="mk" aria-hidden="true">✓</i>ידעתי</span></div><div class="mid"><b>${mid.length}</b><span><i class="mk" aria-hidden="true">≈</i>כמעט</span></div><div class="no"><b>${no.length}</b><span><i class="mk" aria-hidden="true">✕</i>לא ידעתי</span></div></div>

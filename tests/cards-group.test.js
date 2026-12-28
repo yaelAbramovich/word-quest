@@ -1,7 +1,9 @@
 const {openApp,check,done,wordNames}=require("./helpers");
 // Flashcards, round 4 (owner's idea): at the end of a round a button makes a GROUP from the words that were not known / almost known, to play with them in the games.
 //  - 4 words or more (the minimum of a group): "יצירת קבוצה מ־n המילים"; fewer: no button. The group is named by the day; the list at the top of every game has it at once.
-//  - with a group already: the new words are ADDED to it (name and old words stay); nothing is replaced. Removed (done) words never go in.
+//  - with a group already: the new words are ADDED to it (name and old words stay); nothing is replaced.
+//  - 27 December: a removed (done) word that was marked not known is NOT known after all: the group takes it, and it comes back to the active words (the button says so before, the confirmation after).
+//    (Before this the group left those words out: 14 not known gave "יצירת קבוצה מ־8 המילים".)
 const J=JSON.stringify;
 const sameSet=(a,b)=>a.length===b.length&&[...a].sort().join("|")===[...b].sort().join("|");
 (async()=>{
@@ -13,6 +15,8 @@ const sameSet=(a,b)=>a.length===b.length&&[...a].sort().join("|")===[...b].sort(
    await p.click(no.includes(w)?"#cdNo":mid.includes(w)?"#cdMid":"#cdOk"); await p.waitForTimeout(25); }
   await p.waitForSelector(".cdsum");
  }
+ const hiddenNow=(p)=>p.evaluate(()=>JSON.parse(localStorage.getItem("wqHidden")||"[]"));
+ const hintOf=(p)=>p.evaluate(()=>{ const e=document.querySelector(".cdgrp .cdgrphint"); return e?e.textContent.replace(/\s+/g," ").trim():null; });
  const grpState=(p)=>p.evaluate(()=>({g:JSON.parse(localStorage.getItem("wqGroup")||"null"),btn:(document.getElementById("cdGrp")||{textContent:null}).textContent&&document.getElementById("cdGrp").textContent.trim(),ok:(document.querySelector(".cdgrpok")||{textContent:null}).textContent,opt:(()=>{ const o=document.querySelector('#scopeSel option[value="group"]'); return o?o.textContent:null; })()}));
 
  // ---- A. no group yet: 5 not known + 2 almost = 7 words ----
@@ -59,7 +63,7 @@ const sameSet=(a,b)=>a.length===b.length&&[...a].sort().join("|")===[...b].sort(
   check("C4. no page errors",app.errors.length===0,app.errors.join("|"));
   await app.close();
  }
- // ---- D. every missed word is in the group already: no button; removed words never go in ----
+ // ---- D. every missed word is in the group already: no button ----
  {
   const grp=names.slice(0,5);
   const app=await openApp({removed:[names[8]],storage:{wqGroup:{name:"כולן",words:grp}}}); const p=app.page; p.setDefaultTimeout(6000);
@@ -67,13 +71,63 @@ const sameSet=(a,b)=>a.length===b.length&&[...a].sort().join("|")===[...b].sort(
   let s=await grpState(p);
   check("D1. when all the missed words are in the group already there is no button",s.btn===null,J(s.btn));
   await app.close();
+ }
+ // ---- D2. a removed (done) word marked not known: the group takes it and it comes back to the active words ----
+ {
   const app2=await openApp({removed:[names[8]]}); const q=app2.page; q.setDefaultTimeout(6000);
   await play(q,[names[8],names[0],names[1],names[2],names[3]],[]);   // the removed word is among the not known ones
-  s=await grpState(q);
-  check("D2. a removed (done) word that was marked not known is NOT put in the group: 4 words, not 5",s.btn==="יצירת קבוצה מ־4 המילים",J(s.btn));
+  let s=await grpState(q);
+  check("D2. a removed word that was marked not known is counted: 5 words, not 4",s.btn==="יצירת קבוצה מ־5 המילים",J(s.btn));
+  check("D3. ... and the button says before pressing that one of them was removed and will come back",await hintOf(q)==="מילה אחת מהן הוסרה קודם ותחזור למילים הפעילות.",J(await hintOf(q)));
   await q.click("#cdGrp"); s=await grpState(q);
-  check("D3. ... the group holds the 4 active words",!!s.g&&sameSet(s.g.words,[names[0],names[1],names[2],names[3]]),J(s.g));
+  check("D4. ... the group holds all 5 words, the removed word too",!!s.g&&sameSet(s.g.words,[names[8],names[0],names[1],names[2],names[3]]),J(s.g));
+  check("D5. ... the word is not removed any more (it is an active word again)",!(await hiddenNow(q)).includes(names[8]),J(await hiddenNow(q)));
+  check("D6. ... the confirmation says 5 words and that one word came back from the removed words",s.ok.includes("(5 מילים)")&&s.ok.includes("מילה אחת חזרה מהמילים שהוסרו."),J(s.ok));
+  await q.selectOption("#scopeSel","group"); await q.waitForSelector("#cdStart"); await q.click("#cdStart"); await q.waitForSelector("#cdShow");
+  const counter=(await q.textContent(".qcount.cdleft")).trim();
+  check("D7. a round of the group has all 5 cards (the returned word plays too)",counter==="1/5",counter);
+  check("D8. no page errors",app2.errors.length===0,app2.errors.join("|"));
   await app2.close();
+ }
+ // ---- E. the owner's case (27 December): 14 words not known, 6 of them removed words: the group has 14, the same number as the "לא ידעתי" button ----
+ {
+  const no=names.slice(0,14), gone=names.slice(0,6);
+  const app=await openApp({removed:gone}); const p=app.page; p.setDefaultTimeout(6000);
+  await play(p,no,[]);
+  const rep=(await p.textContent("#cdRepNo")).trim();
+  let s=await grpState(p);
+  check("E1. the practice button says 14 and the group button says 14 too (not 8)",rep.includes("(14)")&&s.btn==="יצירת קבוצה מ־14 המילים",rep+" | "+s.btn);
+  check("E2. the hint says that 6 of them were removed and will come back",await hintOf(p)==="6 מהן הוסרו קודם ויחזרו למילים הפעילות.",J(await hintOf(p)));
+  await p.click("#cdGrp"); s=await grpState(p);
+  check("E3. the group holds exactly the 14 words",!!s.g&&sameSet(s.g.words,no),J(s.g&&s.g.words.length));
+  check("E4. the 6 removed words are active again (nothing is left in the removed list)",(await hiddenNow(p)).length===0,J(await hiddenNow(p)));
+  check("E5. the confirmation says 14 words and that 6 words came back",s.ok.includes("(14 מילים)")&&s.ok.includes("6 מילים חזרו מהמילים שהוסרו."),J(s.ok));
+  check("E6. the list at the top of the game shows the group with 14",!!s.opt&&s.opt.includes("(14)"),J(s.opt));
+  check("E7. no page errors",app.errors.length===0,app.errors.join("|"));
+  await app.close();
+ }
+ // ---- F. a group exists and some new words are removed words: they are added and come back ----
+ {
+  const old=names.slice(10,14), gone=[names[8],names[9]];
+  const app=await openApp({removed:gone,storage:{wqGroup:{name:"קבוצה שלי",words:old}}}); const p=app.page; p.setDefaultTimeout(6000);
+  await play(p,[names[0],names[8],names[9],old[0]],[]);   // old[0] is in the group already
+  let s=await grpState(p);
+  check("F1. the add button counts the removed words that are not in the group: 3",s.btn==="הוספה לקבוצה ״קבוצה שלי״ (3 מילים)",J(s.btn));
+  check("F2. the hint says 2 of them were removed and will come back",await hintOf(p)==="2 מהן הוסרו קודם ויחזרו למילים הפעילות.",J(await hintOf(p)));
+  await p.click("#cdGrp"); s=await grpState(p);
+  check("F3. the 3 words are added after the old 4; the name stays",s.g.name==="קבוצה שלי"&&sameSet(s.g.words,[...old,names[0],names[8],names[9]]),J(s.g));
+  check("F4. the two removed words are active again",(await hiddenNow(p)).length===0,J(await hiddenNow(p)));
+  check("F5. the confirmation says 3 words were added and 2 came back",/נוספו 3 מילים לקבוצה ״קבוצה שלי״/.test(s.ok)&&s.ok.includes("2 מילים חזרו מהמילים שהוסרו."),J(s.ok));
+  await app.close();
+ }
+ // ---- G. no removed word among them: no hint at all ----
+ {
+  const app=await openApp(); const p=app.page; p.setDefaultTimeout(6000);
+  await play(p,names.slice(0,5),[]);
+  check("G1. when no removed word is among them the button has no hint",(await grpState(p)).btn==="יצירת קבוצה מ־5 המילים"&&(await hintOf(p))===null,J(await hintOf(p)));
+  await p.click("#cdGrp");
+  check("G2. ... and the confirmation does not mention removed words",!((await grpState(p)).ok||"").includes("שהוסרו"),"");
+  await app.close();
  }
  done();
 })().catch(e=>{ check("the cards-group test itself crashed",false,String(e&&e.stack||e)); done(); });

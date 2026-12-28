@@ -478,6 +478,7 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 .cdgrp{margin-top:12px}   /* round 4: the group made from the words of the round */
 .cdgrp.cdrep{grid-template-columns:1fr}
 .cdgrp .cdgrpok{margin:0}
+.cdgrp .cdgrphint{margin:0}   /* 27 December: under the button, how many of the words come back from the removed ones */
 .cdmore{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:56px;border:0;border-radius:var(--stw-radius-md);background:var(--stw-button);color:var(--stw-on-button);font-size:17px;font-weight:600;padding:0 16px}
 .tools:has(#cdDir):has(+ #cdBody .story){display:none}   /* round 2: the direction button means nothing inside a story, so the row is gone while a story is open (it comes back with the summary) */
 .tools.top #cdDir{height:40px;min-height:40px;font-size:13.5px;padding:0 8px}   /* the direction button: one slim row, 40 px */
@@ -755,6 +756,7 @@ button:disabled:not(.answer):not(.key){background:var(--stw-track);border-color:
 .stwords{display:flex;flex-wrap:wrap;gap:6px;margin:0}
 .stword,.stw{display:inline-flex;align-items:center;gap:6px;background:var(--stw-chip);border-radius:var(--stw-radius-pill);padding:5px 12px;font-size:13px;color:var(--stw-ink);overflow-wrap:anywhere}
 .stword b,.stw{font-weight:600}
+.stword b{flex:none;max-width:100%}   /* the English word keeps its own width (a phrase wraps only between words); only the Hebrew next to it gives way. 27 Dec: "skim" was cut into "ski" and "m" */
 .story .tools{margin:0}
 .story .tools button{flex:1;width:auto;min-height:44px;gap:6px;padding:8px 6px;font-size:14px;font-weight:500;white-space:nowrap}
 /* round 2: the saved stories (24 hours) listed on the flashcards start screen, and the notes on the story screen */
