@@ -70,10 +70,17 @@ async function lookup(key, deps) {
 }
 
 // Ask the AI, check the answer in code, and ask once more (telling it what was wrong) if the check fails.
+// A word is asked up to 2 times, a story up to 3 (27 December: at high effort 7 of 8 test stories passed within two tries, all 8 within three).
+// A story gets a next try only if the tries so far took less than 40 s: a try at high effort takes about 12 s, and the call is stopped at 90 s,
+// so a slow hour ends with the usual "try again" message (and the use given back) instead of a call that is cut off.
+const TRIES = { word: 2, story: 3 };
+const NO_NEW_TRY_AFTER_MS = 40000;
 async function askChecked(kind, input, deps) {
   let cost = 0, feedback = "";
   const failedNames = [];
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  const t0 = +deps.now();
+  for (let attempt = 1; attempt <= TRIES[kind]; attempt++) {
+    if (attempt > 1 && +deps.now() - t0 > NO_NEW_TRY_AFTER_MS) break;
     const r = await deps.claude[kind](input, feedback);
     cost += r.usage.cost;
     const chk = kind === "word" ? checkWord(input, r.data) : checkStory(input.words, r.data);

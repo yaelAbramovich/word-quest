@@ -182,9 +182,9 @@ const ask=(m,uid,w)=>run(m,as(uid,"word",{word:w}));
   const HE_NAME="Every Hebrew sentence is Hebrew only and not empty";
   const f=mk((k,input)=>emptyHe(input));
   const e=await fails(f,as("u1","story",{words:["bark"]}));
-  check("a story with an empty Hebrew sentence fails the checks twice and is never shown, and the use is given back",!!e&&e.code==="failed"&&e.message===MSG.failed&&f.claude.calls.length===2&&dn(f,"usage/u1_"+DAY).stories===0,String(e&&e.code));
+  check("a story with an empty Hebrew sentence fails the checks three times and is never shown, and the use is given back",!!e&&e.code==="failed"&&e.message===MSG.failed&&f.claude.calls.length===3&&dn(f,"usage/u1_"+DAY).stories===0,String(e&&e.code));
   check("... the second try is told which check failed, the first is not told anything",String(f.claude.calls[1]&&f.claude.calls[1].feedback).includes(HE_NAME)&&!f.claude.calls[0].feedback,String(f.claude.calls[1]&&f.claude.calls[1].feedback));
-  check("... both tries are counted as cost, and nothing is saved",near(dn(f,"usage/u1_"+DAY).costUsd,2*COST)&&![...f.data.keys()].some((k)=>k.startsWith("dictionary/")),JSON.stringify(doc(f,"usage/u1_"+DAY)));
+  check("... all three tries are counted as cost, and nothing is saved",near(dn(f,"usage/u1_"+DAY).costUsd,3*COST)&&![...f.data.keys()].some((k)=>k.startsWith("dictionary/")),JSON.stringify(doc(f,"usage/u1_"+DAY)));
   const g=mk((k,input,fb,n)=>n===1?emptyHe(input):goodStory(input.words));
   const r=await safe(run(g,as("u1","story",{words:["bark"]})));
   check("a story that fails once but passes on the second try is shown: 2 AI calls, 1 use counted, 2 tries of cost",!!r.story&&Array.isArray(r.story.sentences)&&r.story.sentences.every((s)=>s.he!=="")&&g.claude.calls.length===2&&dn(g,"usage/u1_"+DAY).stories===1&&near(dn(g,"usage/u1_"+DAY).costUsd,2*COST),r.error?String(r.error.message):JSON.stringify(doc(g,"usage/u1_"+DAY)));
@@ -194,17 +194,17 @@ const ask=(m,uid,w)=>run(m,as(uid,"word",{word:w}));
    const mixed=(input)=>{ const g=goodStory(input.words); return {...g,sentences:g.sentences.map((s,j)=>(j===3?{...s,he:s.he+" וזנבו מwags"}:s))}; };
    const mx=mk((k,input)=>mixed(input));
    const em=await fails(mx,as("u1","story",{words:["bark"]}));
-   check("a story whose Hebrew line has English letters inside (the garbled 'wags' line) fails twice, is never shown, and the use is given back",!!em&&em.code==="failed"&&mx.claude.calls.length===2&&dn(mx,"usage/u1_"+DAY).stories===0&&String(mx.claude.calls[1]&&mx.claude.calls[1].feedback).includes(HE_NAME),String(em&&em.code));
+   check("a story whose Hebrew line has English letters inside (the garbled 'wags' line) fails three times, is never shown, and the use is given back",!!em&&em.code==="failed"&&mx.claude.calls.length===3&&dn(mx,"usage/u1_"+DAY).stories===0&&String(mx.claude.calls[1]&&mx.claude.calls[1].feedback).includes(HE_NAME),String(em&&em.code));
   }
   const old=mk((k,input)=>{ const x=goodStory(input.words); return {title:x.title,story_en:x.sentences.map((s)=>s.en).join(" "),story_he:x.sentences.map((s)=>s.he).join(" ")}; });
   const eo=await fails(old,as("u1","story",{words:["bark"]}));
-  check("an answer in the old shape (one English text, one Hebrew text) is never shown: it fails the checks twice and the use is given back",!!eo&&eo.code==="failed"&&old.claude.calls.length===2&&dn(old,"usage/u1_"+DAY).stories===0,String(eo&&eo.code));
+  check("an answer in the old shape (one English text, one Hebrew text) is never shown: it fails the checks three times and the use is given back",!!eo&&eo.code==="failed"&&old.claude.calls.length===3&&dn(old,"usage/u1_"+DAY).stories===0,String(eo&&eo.code));
   {
    // a story that leaves out a word: the second try is told WHICH word, and the log gets the names of the failed checks only
    const lacking=(input)=>goodStory(input.words.map((w)=>(w==="feeble"?"tired":w)));
    const h=mk((k,input)=>lacking(input));
    const eh=await fails(h,as("u1","story",{words:["daisy chain","feeble"]}));
-   check("a story that leaves out a word fails twice and is never shown",!!eh&&eh.code==="failed"&&h.claude.calls.length===2&&dn(h,"usage/u1_"+DAY).stories===0,String(eh&&eh.code));
+   check("a story that leaves out a word fails three times and is never shown",!!eh&&eh.code==="failed"&&h.claude.calls.length===3&&dn(h,"usage/u1_"+DAY).stories===0,String(eh&&eh.code));
    const fb=String(h.claude.calls[1]&&h.claude.calls[1].feedback);
    check("... the second try is told the check AND which word is missing",fb.includes("Uses every group word")&&fb.includes("missing: feeble"),fb);
    check("... the server log gets one line with the names of the failed checks, and no word and no story text",h.logs.length===1&&h.logs[0].startsWith("the story failed the checks:")&&h.logs[0].includes("Uses every group word")&&!/feeble|daisy|tired|Tom/.test(h.logs[0]),h.logs.join("|"));
@@ -216,6 +216,25 @@ const ask=(m,uid,w)=>run(m,as(uid,"word",{word:w}));
    const sh=mk((k,input)=>tiny(input));
    const es=await fails(sh,as("u1","story",{words:["bark"]}));
    const L=sh.logs[0]||"";
+   // 27 December: a story gets up to THREE tries (a word still two). The probe: at "high" effort 5 of 8 stories passed at once, 7 within two tries, all 8 within three.
+   {
+    const third=mk((k,input,fb,n)=>(n<3?tiny(input):goodStory(input.words)));
+    const r3=await safe(run(third,as("u1","story",{words:["bark"]})));
+    check("a story that fails twice and passes on the third try is shown: 3 AI calls, 1 use counted, 3 tries of cost, nothing in the log",!!r3.story&&third.claude.calls.length===3&&dn(third,"usage/u1_"+DAY).stories===1&&near(dn(third,"usage/u1_"+DAY).costUsd,3*COST)&&third.logs.length===0,r3.error?String(r3.error.code):JSON.stringify(doc(third,"usage/u1_"+DAY)));
+    check("... the third try is told what was wrong with the second",String(third.claude.calls[2]&&third.claude.calls[2].feedback).includes("Story is 70 to 140 words")&&!third.claude.calls[0].feedback,String(third.claude.calls[2]&&third.claude.calls[2].feedback));
+    check("... the server log of a story that fails three times has the three tries in one line",sh.logs.length===1&&L.split(" | ").length===3,L);
+    // a word is still asked at most twice
+    const w2=mk((k,input)=>goodWord(input,{sentences:[]}));
+    const ew=await fails(w2,as("u1","word",{word:"quiver"}));
+    check("a word that fails the checks is still asked only twice (the third try is for stories)",!!ew&&ew.code==="failed"&&w2.claude.calls.length===2,String(ew&&ew.code)+" "+w2.claude.calls.length);
+    // a slow request: every try takes 25 s of the clock; after two (50 s) there is no room for a third (the function is stopped at 90 s)
+    let slow; slow=mk((k,input)=>{ slow.clock.t=new Date(slow.clock.t.getTime()+25000); return tiny(input); });
+    const es2=await fails(slow,as("u1","story",{words:["bark"]}));
+    check("after two slow tries (25 s each) there is no third try: the call stops with the usual message and the use is given back",!!es2&&es2.code==="failed"&&es2.message===MSG.failed&&slow.claude.calls.length===2&&dn(slow,"usage/u1_"+DAY).stories===0,String(es2&&es2.code)+" "+slow.claude.calls.length);
+    let quick; quick=mk((k,input,fb,n)=>{ quick.clock.t=new Date(quick.clock.t.getTime()+15000); return n<3?tiny(input):goodStory(input.words); });
+    const rq=await safe(run(quick,as("u1","story",{words:["bark"]})));
+    check("two tries of 15 s each leave room: the third try is made and its story is shown",!!rq.story&&quick.claude.calls.length===3,rq.error?String(rq.error.code):"");
+   }
    check("a story that is too short is refused, and the log line says how long it was (words and sentences), without any story text",!!es&&es.code==="failed"&&sh.logs.length===1&&/Story is 70 to 140 words \(\d+ words\)/.test(L)&&L.includes("Has 6 to 25 sentences (5 sentences)")&&!/Tom|bark/.test(L),L);
   }
  }

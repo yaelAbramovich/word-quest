@@ -14,8 +14,10 @@ const MODELS = {
 };
 // The most the AI may write in one answer (the hard ceiling for the cost of one press).
 const MAX_TOKENS = { word: 1500, story: 6000 };   // a story: 6000 (was 3000): the answer is about 600 tokens, the rest is room, so a longer think can never cut it short
-// How hard the model thinks. A word is simple (low). A story broke often on 19 December 2026 (4-sentence stories, Hebrew cut off, words missing) at low effort: now medium.
-const EFFORT = { word: "low", story: "medium" };
+// How hard the model thinks. A word is simple (low). A story broke often on 19 December 2026 (4-sentence stories, Hebrew cut off, words missing) at low effort,
+// and still on 27 December at medium (tiny stories of 13 to 40 words; 3 of 6 tries in the server log). scripts/story-probe.js, 8 groups of 6 words: medium wrote 2 tiny
+// stories in 12 tries, high none in 12; stories that passed within two tries: medium 6 of 8, high 7 of 8; within three: medium 6, high 8. Sonnet 5.5's own default is high.
+const EFFORT = { word: "low", story: "high" };
 
 // Used when the settings record config/limits does not say otherwise. Per person, per day (midnight Israel time).
 const DEFAULT_LIMITS = {
