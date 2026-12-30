@@ -434,3 +434,24 @@ window.addEventListener("load",()=>{
  }catch(e){}
  showTab(t);
 });
+
+// ---- a big English word (a flashcard, a quiz question) is never cut in the middle (28 December 2026) ----
+// If the whole word does not fit in its box, its letters get smaller (2 px at a time, down to 14 px) until it does. Only a word that is still too wide at 14 px may be cut.
+// A phrase with spaces may still wrap between its words. A normal word keeps the size of the stylesheet. It runs right after every change of the page, after a resize and when the font arrives.
+function fitWord(el){
+ el.style.fontSize=""; el.style.overflowWrap="";
+ if(!el.clientWidth) return;   // not on the screen (its tab is closed)
+ el.style.overflowWrap="normal";
+ let s=parseFloat(getComputedStyle(el).fontSize);
+ while(el.scrollWidth>el.clientWidth+1&&s>14){ s-=2; el.style.fontSize=s+"px"; }
+ if(el.scrollWidth>el.clientWidth+1) el.style.overflowWrap="anywhere";
+}
+function fitWords(){ document.querySelectorAll(".word:not(.he)").forEach(fitWord); }
+{
+ // a change of the page is seen BEFORE the screen is drawn (an observer runs right after the change), so the word never shows too wide, not even for one frame.
+ // fitWord changes only a style, never the content, so it cannot start this again.
+ new MutationObserver(fitWords).observe(document.body,{childList:true,subtree:true});
+ window.addEventListener("resize",fitWords);
+ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitWords);
+ fitWords();
+}

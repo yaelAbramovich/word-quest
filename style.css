@@ -619,9 +619,9 @@ header{display:flex;align-items:center;justify-content:space-between;min-height:
 /* word cards (Words tab): white cards with the card border */
 .cl li.wc{display:block;background:var(--stw-surface);border:1px solid var(--stw-track);border-radius:var(--stw-radius-lg);padding:8px 12px;margin:0 0 8px}
 .cl li.wc.ingrp{background:var(--stw-blush-soft)}
-.wc-top{display:flex;align-items:center;gap:8px}
-.wc-top b{font-size:16px;color:var(--stw-ink);flex:none;max-width:55%;overflow-wrap:anywhere}
-.cl li .wc-he{flex:1;min-width:0;color:var(--stw-text-muted);font-size:13px;overflow-wrap:anywhere}
+.wc-top{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}   /* 28 Dec: a very long word keeps its width; if the meaning has less than 8em left, it goes under the word */
+.wc-top b{font-size:16px;color:var(--stw-ink);flex:none;max-width:100%;overflow-wrap:anywhere}
+.cl li .wc-he{flex:1 1 8em;min-width:0;color:var(--stw-text-muted);font-size:13px;overflow-wrap:anywhere}
 .wc-he::before{content:"— ";color:var(--stw-ink-muted)}
 .wc .st2{margin-top:4px}
 .wc .togs{margin-top:6px}

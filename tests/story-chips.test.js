@@ -17,22 +17,7 @@ const WORDS=[
  ["incomprehensibilities","דברים שאי אפשר להבין, מורכבויות, חידות, תעלומות, דברים סתומים"],   // a very long single word
 ];
 const NAMES=WORDS.map((x)=>x[0]);
-// every English word (letters only) that sits on more than one line, anywhere on the page
-const SCAN=`()=>{
- const out=[], seen=new Set(), walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
- for(let n;(n=walker.nextNode());){
-  const el=n.parentElement; if(!el||el.closest("[hidden],script,style")||!n.nodeValue.trim()) continue;
-  const cs=getComputedStyle(el); if(cs.display==="none"||cs.visibility==="hidden") continue;
-  const re=/[A-Za-z][A-Za-z'’-]*/g; let m;
-  while((m=re.exec(n.nodeValue))){
-   const r=document.createRange(); r.setStart(n,m.index); r.setEnd(n,m.index+m[0].length);
-   const rs=[...r.getClientRects()].filter((x)=>x.width>0&&x.height>0), lines=new Set(rs.map((x)=>Math.round(x.top/4)));
-   if(lines.size>1){ const k=m[0]+"|"+el.className; if(!seen.has(k)){ seen.add(k); out.push(m[0]+" ("+(el.className||el.tagName)+", box "+Math.round(el.getBoundingClientRect().width)+" px)"); } }
-  }
- }
- return out;
-}`;
-const scan=(p)=>p.evaluate("("+SCAN+")()");
+const {scan}=require("./split-words");   // every English word (letters only) that sits on more than one line
 const story=(words)=>({title:"The Long Letter",sentences:words.map((w,i)=>({en:`Tom saw a ${w} near the old gate number ${i+1}.`,he:`טום ראה משהו ליד השער הישן מספר ${i+1}.`})).concat([{en:"What a funny and wonderful day it was!",he:"איזה יום מצחיק ונפלא זה היה!"}])});
 
 (async()=>{
