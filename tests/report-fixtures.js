@@ -18,7 +18,7 @@ incidents.push(I(dd(18),"unexpected","u3",1,"15:40","15:40","db exploded"));
 incidents.push(I(dd(18),"story-missing-words","u1",1,"15:02","15:02","Uses every group word"),I(dd(18),"story-missing-words","u2",1,"16:40","16:40","Uses every group word"));
 incidents.push(I(dd(18),"ai-busy","u1",4,"14:10","14:30","529 Overloaded"),I(dd(18),"ai-busy","u2",4,"14:20","14:52","529 Overloaded"),I(dd(18),"ai-busy","u3",3,"14:15","14:40","529 Overloaded"),I(dd(18),"ai-busy","u4",2,"14:25","14:45","529 Overloaded"),I(dd(18),"ai-busy","u5",1,"14:35","14:35","529 Overloaded"));
 incidents.push(I(dd(21),"story-missing-words","u1",2,"15:02","18:40","Uses every group word"),I(dd(21),"no-sign-in",null,1,"16:05","16:05"),I(dd(21),"daily-limit","u2",1,"16:20","16:20","stories"),I(dd(21),"daily-limit","u3",1,"16:31","16:31","stories"));
-const people={u1:{email:"dana.k@gmail.com"},u2:{email:"noam77@gmail.com"},u3:{email:"tal_b@gmail.com"},u4:{email:"mia@gmail.com"},u5:{email:"yoav@gmail.com"}};
+const people={u1:{email:"dana.k@example.com"},u2:{email:"noam77@example.com"},u3:{email:"tal_b@example.com"},u4:{email:"mia@example.com"},u5:{email:"yoav@example.com"}};
 const limits={wordsPerDay:30,storiesPerDay:5,reportsPerDay:5};
 
 module.exports={COST,ERR,WORDS,WORDS_OWN,dd,at,I,usage,incidents,people,limits};

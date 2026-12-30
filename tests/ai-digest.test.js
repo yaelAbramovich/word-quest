@@ -22,7 +22,7 @@ const bad=(kind,n,detail,uid)=>({day:D,kind,uid:uid===undefined?"u1":uid,count:n
 (async()=>{
  // ---- the small helpers ----
  check("money: the usual way ($0.21), zero ($0.00), under half a cent (<$0.01), bad numbers become $0.00",money(0.21)==="$0.21"&&money(2.2301)==="$2.23"&&money(12.5)==="$12.50"&&money(0)==="$0.00"&&money(0.0049)==="<$0.01"&&money(0.006)==="$0.01"&&money(0.0092)==="$0.01"&&money(NaN)==="$0.00"&&money(undefined)==="$0.00"&&money(-3)==="$0.00");
- check("a name from an email: only the part before the @, as typed",nameFromEmail("dana.k@gmail.com")==="dana.k"&&nameFromEmail("Noam77@Example.COM")==="Noam77"&&nameFromEmail("a@b")==="a"&&nameFromEmail("a@b@c.com")==="a");
+ check("a name from an email: only the part before the @, as typed",nameFromEmail("dana.k@example.com")==="dana.k"&&nameFromEmail("Noam77@Example.COM")==="Noam77"&&nameFromEmail("a@b")==="a"&&nameFromEmail("a@b@c.com")==="a");
  check("... a name longer than 16 characters is cut to 16 (15 letters and '…'); exactly 16 stays",nameFromEmail("abcdefghijklmnopqrstuvwxyz@x.com")==="abcdefghijklmno…"&&nameFromEmail("abcdefghijklmnop@x.com")==="abcdefghijklmnop"&&nameFromEmail("abcdefghijklmnopq@x.com")==="abcdefghijklmno…");
  check("... no email, or something that is not text, gives no name",nameFromEmail("")===""&&nameFromEmail(undefined)===""&&nameFromEmail(7)===""&&nameFromEmail("@x.com")==="");
  check("times are Israel times: one minute, a range, and summer time (UTC+3)",timeRange(at(D,"15:40"),at(D,"15:40"))==="15:40"&&timeRange(at(D,"15:02"),at(D,"18:40"))==="15:02 to 18:40"&&timeRange(new Date("2026-07-16T12:02:00Z"),new Date("2026-07-16T12:02:30Z"))==="15:02"&&timeRange(new Date("2026-12-16T13:02:00Z"),new Date("2026-12-16T13:02:00Z"))==="15:02");

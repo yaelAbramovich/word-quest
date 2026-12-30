@@ -98,7 +98,7 @@ const fails=async(w)=>{ try{ await run(w); return null; }catch(e){ return e; } }
  {
   const w=world({config:{to:OWNER,dryRun:false},lookUp:async()=>{ throw new Error("permission denied: secret details"); }}); const r=await run(w);
   check("if the names cannot be looked up the report is STILL sent, with 'Unknown user', and the log says so without the error's details",r.status==="sent"&&w.sent[0].html.includes("Unknown user")&&w.logs.some((l)=>/could not look up the names/.test(l))&&!w.logs.some((l)=>/secret details/.test(l)),w.logs.join(" | "));
-  const d=world({config:{to:OWNER,dryRun:false},peopleMap:{u1:{email:"dana.k@gmail.com"},u2:{deleted:true},u3:{}}}); await run(d);
+  const d=world({config:{to:OWNER,dryRun:false},peopleMap:{u1:{email:"dana.k@example.com"},u2:{deleted:true},u3:{}}}); await run(d);
   check("a deleted account is 'Deleted user' and an account with no email is 'No email'",d.sent[0].html.includes("Deleted user")&&d.sent[0].html.includes("No email")&&d.sent[0].html.includes("dana.k"));
  }
 
