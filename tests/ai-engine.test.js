@@ -30,12 +30,12 @@ const ask=(m,uid,w)=>run(m,as(uid,"word",{word:w}));
  {
   const m=mk(); const e=await fails(m,{uid:undefined,job:"word",data:{job:"word",word:"quiver"}});
   check("someone who is not signed in is refused, in Hebrew",!!e&&e.code==="unauthenticated"&&e.message===MSG.signIn,String(e&&e.code));
-  check("... and nothing happens: no AI call, nothing stored",m.claude.calls.length===0&&m.data.size===0);
+  check("... and nothing happens: no AI call, no count, no cost; the only thing stored is the note that someone called without a sign-in (daily report, step 2)",m.claude.calls.length===0&&m.data.size===1&&[...m.data.keys()].every((k)=>k.startsWith("incidents/")&&k.includes("_no-sign-in_")),[...m.data.keys()].join());
   const e2=await fails(m,as("u1","dance",{}));
   check("an unknown job is refused",!!e2&&e2.code==="invalid-input"&&e2.message===MSG.badJob);
-  const bads=["","a/b",5,null,"x".repeat(41),"קיבוץ"];
+  const bads=["","a/b",5,null,"x".repeat(41),"קיבוץ"], storedBefore=m.data.size;   // (this world already holds the one note from the call without a sign-in above)
   const res=[]; for(const b of bads) res.push(await fails(m,as("u1","word",{word:b})));
-  check("a bad word is refused, in Hebrew, before anything is counted or asked",res.every((e)=>e&&e.code==="invalid-input"&&e.message===MSG.badWord)&&m.claude.calls.length===0&&m.data.size===0);
+  check("a bad word is refused, in Hebrew, before anything is counted or asked or written down",res.every((e)=>e&&e.code==="invalid-input"&&e.message===MSG.badWord)&&m.claude.calls.length===0&&m.data.size===storedBefore);
  }
 
  // ---- a new word: the AI is asked, the answer is checked, saved, counted ----

@@ -81,12 +81,34 @@ const rejects=async(p)=>{ try{ await p; return null; }catch(e){ return e; } };
  check("the cost formula: 1,000,000 tokens in and out of Haiku = $0.10 + $0.50",Math.abs(dollars(rules.MODELS.word,{input_tokens:1e6,output_tokens:1e6})-0.6)<1e-12);
 
  // ---- the server's own settings (what will be deployed) ----
+ // index.js is loaded here for real, but the test must stay offline: while it loads, the real database and the real Anthropic client are replaced by stand-ins
+ // (a fake Firestore that can be told to fail once, and a client that only counts how often it is made).
+ const Module=require("module"), realLoad=Module._load, {makeFakeFirestore}=require("./fake-firestore");
+ const fake=makeFakeFirestore(); let aiClients=0, failTransactions=0;
+ const firestore={...fake.firestore,runTransaction:(fn)=>(failTransactions>0?(failTransactions--,Promise.reject(new Error("db exploded"))):fake.firestore.runTransaction(fn))};
+ Module._load=function(request,...rest){
+  if(request==="firebase-admin/firestore") return {getFirestore:()=>firestore,FieldValue:fake.FieldValue};
+  if(request==="@anthropic-ai/sdk") return function Anthropic(){ aiClients++; };
+  return realLoad.call(this,request,...rest);
+ };
  const idx=require("../functions/index.js"), ep=idx.askAI.__endpoint;
+ Module._load=realLoad;
  check("the server is one callable function in Tel Aviv (2nd generation)",typeof idx.askAI==="function"&&!!ep.callableTrigger&&ep.platform==="gcfv2"&&JSON.stringify(ep.region)==='["me-west1"]',JSON.stringify([ep.platform,ep.region]));
  check("it can use the Anthropic key from Secret Manager, and nothing else secret",JSON.stringify(ep.secretEnvironmentVariables)==='[{"key":"ANTHROPIC_API_KEY"}]',JSON.stringify(ep.secretEnvironmentVariables));
  check("at most 3 copies run at once, a call may take up to 90 seconds, 256 MB of memory",ep.maxInstances===3&&ep.timeoutSeconds===90&&ep.availableMemoryMb===256,JSON.stringify([ep.maxInstances,ep.timeoutSeconds,ep.availableMemoryMb]));
  const e=await rejects(idx.askAI.run({data:{job:"word",word:"quiver"},auth:undefined,rawRequest:{}}));
- check("a call without a sign-in is refused straight away (in Hebrew), before the database or the key are touched",!!e&&e.code==="unauthenticated"&&e.httpErrorCode.status===401&&e.message.includes("להתחבר"),e&&e.code);
+ check("a call without a sign-in is refused straight away, in Hebrew, as before",!!e&&e.code==="unauthenticated"&&e.httpErrorCode.status===401&&e.message.includes("להתחבר"),e&&e.code);
+ check("... the AI key is never read for it (no AI client is made), and the only thing written is one note for the daily report",aiClients===0&&fake.data.size===1&&[...fake.data.keys()][0].endsWith("_no-sign-in_none"),[...fake.data.keys()].join()+" AI clients: "+aiClients);
+ {
+  // an unexpected break inside the server (here: the database fails once): the person gets the usual Hebrew message, and the break is written down for the report
+  const asU1={data:{job:"word",word:"quiver"},auth:{uid:"u1",token:{email:"u1@example.com"}},rawRequest:{}};
+  const realErr=console.error; console.error=()=>{};
+  failTransactions=1; const ex=await rejects(idx.askAI.run(asU1)); console.error=realErr;
+  const note=[...fake.data].find(([k])=>k.includes("_unexpected_u1"));
+  check("an unexpected break gives the person the usual Hebrew 'try again' (an internal error), never the real message",!!ex&&ex.code==="internal"&&ex.message.includes("לא הצלחנו")&&!/exploded/.test(ex.message),ex&&ex.code+" "+ex.message);
+  check("... and it is written down as 'unexpected' for that person (an id, not an email), with the short message",!!note&&note[1].kind==="unexpected"&&note[1].uid==="u1"&&note[1].detail==="db exploded"&&note[1].count===1&&!JSON.stringify(note[1]).includes("@"),JSON.stringify(note&&note[1]));
+  check("... and the AI key was still not read (the break came before any AI call)",aiClients===0);
+ }
  const src=fs.readFileSync(path.join(__dirname,"..","functions","index.js"),"utf8");
  check("only the two project addresses may call it from a web page",/cors: \["https:\/\/slay-the-word\.web\.app", "https:\/\/slay-the-word\.firebaseapp\.com"\]/.test(src));
  check("no key or token is written in any server file",!/sk-ant|AIza|ya29\.|-----BEGIN/.test(["index.js","src/engine.js","src/db.js","src/claude.js","src/rules.js","src/checks.js","src/validate.js","package.json"].map((f)=>fs.readFileSync(path.join(__dirname,"..","functions",f),"utf8")).join("\n")));

@@ -8,6 +8,7 @@
 const rules = require("./rules");
 const { checkWord, checkStory } = require("./checks");
 const v = require("./validate");
+const inc = require("./incidents");
 
 class AppError extends Error {
   constructor(code, message, details) { super(message); this.code = code; this.details = details || null; }
@@ -44,13 +45,29 @@ async function getLimits(db) {
   return L;
 }
 
+// Write a problem down for the daily report (see incidents.js and db.js). Best effort: it never throws and never changes what the person sees.
+// The person is only an id (never an email); the detail is a short text from our own code or from the AI's error message, never a word or a story.
+async function note(kind, uid, detail, deps) {
+  try {
+    if (!deps || !deps.db || typeof deps.db.addIncident !== "function") return;
+    await deps.db.addIncident({ day: dayOf(deps.now()), kind, uid: uid || null, detail: inc.cut(detail, 150), at: deps.now() });
+  } catch (e) { /* best effort */ }
+}
+// Something nobody planned for broke inside the server (index.js calls this from its last-resort handler).
+async function noteUnexpected(req, deps, e) {
+  await note("unexpected", req && req.uid, inc.cut(e && typeof e === "object" && e.message !== undefined ? e.message : e, 100), deps);
+}
+
 // Count one use (a press that really costs something) BEFORE the work, atomically, so quick double presses cannot pass the limit.
 async function reserve(kind, uid, day, deps) {
   const L = await getLimits(deps.db);
   const perPerson = { words: L.wordsPerDay, stories: L.storiesPerDay, reports: L.reportsPerDay }[kind];
   const all = { words: L.allWordsPerDay, stories: L.allStoriesPerDay, reports: null }[kind];
   const r = await deps.db.reserve(kind, uid, day, perPerson, all);
-  if (!r.ok) throw new AppError("limit-reached", r.why === "all" ? MSG.limitAll : MSG.limit[kind], { kind, why: r.why, limit: r.limit });
+  if (!r.ok) {
+    await note(r.why === "all" ? "daily-limit-all" : "daily-limit", uid, kind, deps);   // the detail says which limit: words, stories or reports
+    throw new AppError("limit-reached", r.why === "all" ? MSG.limitAll : MSG.limit[kind], { kind, why: r.why, limit: r.limit });
+  }
   return { kind, used: r.used, limit: r.limit };
 }
 
@@ -76,15 +93,24 @@ async function lookup(key, deps) {
 const TRIES = { word: 2, story: 3 };
 const NO_NEW_TRY_AFTER_MS = 40000;
 async function askChecked(kind, input, deps) {
-  let cost = 0, feedback = "";
-  const failedNames = [];
+  let cost = 0, wasted = 0, feedback = "";   // wasted: the part of the cost spent on tries that failed our checks
+  const failedNames = [], failedChecks = [];
   const t0 = +deps.now();
   for (let attempt = 1; attempt <= TRIES[kind]; attempt++) {
     if (attempt > 1 && +deps.now() - t0 > NO_NEW_TRY_AFTER_MS) break;
-    const r = await deps.claude[kind](input, feedback);
+    let r;
+    try { r = await deps.claude[kind](input, feedback); }
+    catch (x) {
+      // the AI call itself broke (for example "529 Overloaded"): the tries before it already cost money and were wasted, so that cost travels with the error
+      const err = x instanceof Error ? x : new Error(String(x));
+      err.cost = cost; err.wasted = cost;
+      throw err;
+    }
     cost += r.usage.cost;
     const chk = kind === "word" ? checkWord(input, r.data) : checkStory(input.words, r.data);
-    if (chk.ok) return { data: r.data, cost };
+    if (chk.ok) return { data: r.data, cost, wasted };
+    wasted += r.usage.cost;
+    for (const c of chk.checks) if (!c.pass && !failedChecks.includes(c.name)) failedChecks.push(c.name);   // the NAMES of the failed checks, for the daily report
     // for the log: the check names with their numbers; "missing: ..." is logged as a COUNT only (the words themselves hold the person's vocabulary)
     const meta = r.stop && r.usage && Number.isFinite(r.usage.output) ? `[${r.stop}, ${r.usage.output} tokens] ` : "";   // numbers and a word like end_turn: how the AI stopped, how long it wrote
     failedNames.push(meta + chk.checks.filter((c) => !c.pass).map((c) => (c.detail && !/^missing:/.test(c.detail) ? `${c.name} (${c.detail})` : /^missing:/.test(c.detail || "") ? `${c.name} (${c.detail.replace(/^missing:\s*/, "").split(",").length} of ${Array.isArray(input.words) ? input.words.length : "?"} words missing)` : c.name)).join("; "));
@@ -94,15 +120,18 @@ async function askChecked(kind, input, deps) {
   // for a story: the NAMES of the checks that failed, in both tries (no words and no text of the story), so a failing story can be understood later
   if (kind === "story" && deps.log) deps.log("the story failed the checks: " + failedNames.join(" | "));
   const e = new AppError("failed", MSG.failed);
-  e.cost = cost;
+  e.cost = cost; e.wasted = wasted; e.failedChecks = failedChecks;
   throw e;
 }
 
-// What happens to the count and the cost when asking the AI went wrong.
+// What happens to the count and the cost when asking the AI went wrong, and the problem is written down for the daily report.
+// kind: "words" or "stories". e: our own "failed the checks" error (it carries the names of the failed checks), or whatever the AI call threw.
 async function giveUp(kind, uid, day, deps, e) {
   await release(kind, uid, day, deps);
   if (!(e instanceof AppError) && deps.log) deps.log("the AI call failed:", e && e.message);   // the message only: never the words, prompts or answers
-  if (e && e.cost) { try { await deps.db.addCost(uid, day, e.cost); } catch (x) { /* best effort */ } }
+  if (e && e.cost) { try { await deps.db.addCost(uid, day, e.cost, { kind, wasted: e.wasted === undefined ? e.cost : e.wasted }); } catch (x) { /* best effort */ } }
+  if (e instanceof AppError) await note(inc.classifyChecks(kind === "words" ? "word" : "story", e.failedChecks), uid, (e.failedChecks || []).join("; "), deps);
+  else await note(inc.classifyAiFailure(e), uid, inc.cut(e && e.message, 100), deps);
   return e instanceof AppError ? e : new AppError("failed", MSG.failed);
 }
 
@@ -116,7 +145,7 @@ async function word(req, deps) {
   const usage = await reserve("words", req.uid, day, deps);
   let res;
   try { res = await askChecked("word", key, deps); } catch (e) { throw await giveUp("words", req.uid, day, deps, e); }
-  try { await deps.db.addCost(req.uid, day, res.cost); } catch (e) { /* best effort */ }
+  try { await deps.db.addCost(req.uid, day, res.cost, { kind: "words", wasted: res.wasted }); } catch (e) { /* best effort */ }
   try {
     await deps.db.putDictionary(key, { word: key, answer: res.data, model: rules.MODELS.word.id, rulesVersion: rules.RULES_VERSION, createdAt: deps.now() });
   } catch (e) { /* the person still gets the answer; it is just not saved this time */ }
@@ -133,7 +162,7 @@ async function story(req, deps) {
   const usage = await reserve("stories", req.uid, day, deps);
   let res;
   try { res = await askChecked("story", { words, topic }, deps); } catch (e) { throw await giveUp("stories", req.uid, day, deps, e); }
-  try { await deps.db.addCost(req.uid, day, res.cost); } catch (e) { /* best effort */ }
+  try { await deps.db.addCost(req.uid, day, res.cost, { kind: "stories", wasted: res.wasted }); } catch (e) { /* best effort */ }
   return { source: "ai", story: res.data, usage };
 }
 
@@ -158,11 +187,14 @@ async function report(req, deps) {
 }
 
 async function handle(req, deps) {
-  if (!req || !req.uid) throw new AppError("unauthenticated", MSG.signIn);
+  if (!req || !req.uid) {
+    await note("no-sign-in", null, "", deps);   // written down for the daily report; nothing else happens (no count, no AI call)
+    throw new AppError("unauthenticated", MSG.signIn);
+  }
   if (req.job === "word") return word(req, deps);
   if (req.job === "story") return story(req, deps);
   if (req.job === "report") return report(req, deps);
   throw new AppError("invalid-input", MSG.badJob);
 }
 
-module.exports = { handle, AppError, MSG, dayOf, getLimits };
+module.exports = { handle, AppError, MSG, dayOf, getLimits, noteUnexpected };
