@@ -53,6 +53,11 @@ function makeDb(firestore, FieldValue) {
     async addCost(uid, day, usd) {
       await col("usage").doc(uid + "_" + day).set({ uid, day, costUsd: FieldValue.increment(usd) }, { merge: true });
     },
+    // All the usage records of the days from..to (both included), for the daily report. Only the "usage" collection, never the words.
+    async usageBetween(from, to) {
+      const s = await col("usage").where("day", ">=", from).where("day", "<=", to).get();
+      return s.docs.map((d) => d.data());
+    },
     // One open request per person and word: "created", or "exists" when the last one is still waiting for the owner.
     addSuggestion(s) {
       const ref = col("suggestions").doc(s.uid + "__" + s.word);
