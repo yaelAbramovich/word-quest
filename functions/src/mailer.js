@@ -58,4 +58,6 @@ function makeMailer(nodemailer, cfg) {
   };
 }
 
-module.exports = { makeMailer, buildMessage };
+const isAddress = (a) => typeof a === "string" && ADDRESS.test(a);
+
+module.exports = { makeMailer, buildMessage, isAddress };

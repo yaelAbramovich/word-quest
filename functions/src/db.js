@@ -8,6 +8,8 @@
 //                                  (see incidents.js; a call with no person has uid null and the name part "none"; it holds no word, no text and no email)
 //   suggestions/{uid}__{word}      "this answer is wrong" requests { uid, email, word, note, shownTranslation, status, createdAt }
 //   config/limits                  the limit numbers (optional; edited in the console)
+//   config/report                  the daily report's settings, typed by the owner in the console: { to, from?, dryRun?, alertUsd? }
+//   reportRuns/{day}               one note per report day: { day, status, at, errors, subject } (no names, no addresses)
 // Nobody outside the server can read or write any of it (firestore.rules says no to everybody; the server's own access ignores the rules).
 
 const incidents = require("./incidents");
@@ -76,6 +78,25 @@ function makeDb(firestore, FieldValue) {
     async incidentsBetween(from, to) {
       const s = await col("incidents").where("day", ">=", from).where("day", "<=", to).get();
       return s.docs.map((d) => d.data());
+    },
+    // Remove the problem records of the days BEFORE `day` (at most `limit` in one go, a safety limit). Gives back how many were removed.
+    async deleteIncidentsBefore(day, limit) {
+      const s = await col("incidents").where("day", "<", day).get(), docs = s.docs.slice(0, typeof limit === "number" ? limit : 500);
+      for (const d of docs) await d.ref.delete();
+      return docs.length;
+    },
+    // The daily report's settings (the document config/report, typed by the owner in the console): { to, from?, dryRun?, alertUsd? }, or null.
+    async getReportConfig() {
+      const s = await col("config").doc("report").get();
+      return s.exists ? s.data() : null;
+    },
+    // One note per report day (reportRuns/{day}): { day, status: "sent" | "dry-run", at, errors, subject }. It stops a retry from sending a second email.
+    async getReportRun(day) {
+      const s = await col("reportRuns").doc(day).get();
+      return s.exists ? s.data() : null;
+    },
+    async putReportRun(day, rec) {
+      await col("reportRuns").doc(day).set({ day, ...rec });
     },
     // All the usage records of the days from..to (both included), for the daily report. Only the "usage" collection, never the words.
     async usageBetween(from, to) {

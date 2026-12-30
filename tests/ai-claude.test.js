@@ -86,9 +86,16 @@ const rejects=async(p)=>{ try{ await p; return null; }catch(e){ return e; } };
  const Module=require("module"), realLoad=Module._load, {makeFakeFirestore}=require("./fake-firestore");
  const fake=makeFakeFirestore(); let aiClients=0, failTransactions=0;
  const firestore={...fake.firestore,runTransaction:(fn)=>(failTransactions>0?(failTransactions--,Promise.reject(new Error("db exploded"))):fake.firestore.runTransaction(fn))};
+ // also stand-ins for Gmail (nodemailer: it writes down every transport made and every mail sent; the in-memory "stream" transport builds a message and sends nothing)
+ // and for Firebase Authentication (every id is a person with the email <id>@example.com)
+ const sentMails=[], transports=[];
+ const fakeNodemailer={createTransport:(o)=>{ transports.push(o); return {sendMail:async(m)=>{ if(o.streamTransport) return {message:Buffer.from("raw message")}; sentMails.push({...m,_host:o.host}); return {messageId:"<x@y>"}; }}; }};
+ const fakeAuth={getUsers:async(ids)=>({users:ids.map((x)=>({uid:x.uid,email:x.uid+"@example.com"})),notFound:[]})};
  Module._load=function(request,...rest){
   if(request==="firebase-admin/firestore") return {getFirestore:()=>firestore,FieldValue:fake.FieldValue};
   if(request==="@anthropic-ai/sdk") return function Anthropic(){ aiClients++; };
+  if(request==="nodemailer") return fakeNodemailer;
+  if(request==="firebase-admin/auth") return {getAuth:()=>fakeAuth};
   return realLoad.call(this,request,...rest);
  };
  const idx=require("../functions/index.js"), ep=idx.askAI.__endpoint;
@@ -109,8 +116,33 @@ const rejects=async(p)=>{ try{ await p; return null; }catch(e){ return e; } };
   check("... and it is written down as 'unexpected' for that person (an id, not an email), with the short message",!!note&&note[1].kind==="unexpected"&&note[1].uid==="u1"&&note[1].detail==="db exploded"&&note[1].count===1&&!JSON.stringify(note[1]).includes("@"),JSON.stringify(note&&note[1]));
   check("... and the AI key was still not read (the break came before any AI call)",aiClients===0);
  }
+ {
+  // ---- the daily report: the second function, connected to the clock ----
+  const ep2=idx.dailyReport&&idx.dailyReport.__endpoint;
+  check("the daily report is a scheduled function in Tel Aviv (2nd generation): every day at 08:00, Israel time",!!ep2&&typeof idx.dailyReport.run==="function"&&ep2.platform==="gcfv2"&&JSON.stringify(ep2.region)==='["me-west1"]'&&!!ep2.scheduleTrigger&&ep2.scheduleTrigger.schedule==="0 8 * * *"&&ep2.scheduleTrigger.timeZone==="Asia/Jerusalem",JSON.stringify(ep2&&[ep2.platform,ep2.region,ep2.scheduleTrigger]));
+  check("... it can use the Gmail app password from Secret Manager and nothing else secret (never the AI key)",!!ep2&&JSON.stringify(ep2.secretEnvironmentVariables)==='[{"key":"GMAIL_APP_PASSWORD"}]',JSON.stringify(ep2&&ep2.secretEnvironmentVariables));
+  check("... if it fails it is tried again at most twice, one copy at a time, up to 2 minutes, 256 MB",!!ep2&&ep2.scheduleTrigger.retryConfig&&ep2.scheduleTrigger.retryConfig.retryCount===2&&ep2.maxInstances===1&&ep2.timeoutSeconds===120&&ep2.availableMemoryMb===256,JSON.stringify(ep2&&[ep2.scheduleTrigger,ep2.maxInstances,ep2.timeoutSeconds,ep2.availableMemoryMb]));
+  process.env.GMAIL_APP_PASSWORD="test-app-password";
+  fake.data.set("config/report",{to:"owner@example.com",dryRun:false});
+  const clientsBefore=aiClients;
+  let ranErr=null; try{ await idx.dailyReport.run({}); }catch(e){ ranErr=e; }
+  const mail=sentMails[0], smtp=transports.find((o)=>o.host);
+  check("one run reads the settings from the database, builds yesterday's report and sends ONE email through Gmail (smtp.gmail.com, port 465, secure) with the app password from the secret",!ranErr&&sentMails.length===1&&mail.to==="owner@example.com"&&/^\[OK\] Slay the Word · /.test(mail.subject)&&!!smtp&&smtp.host==="smtp.gmail.com"&&smtp.port===465&&smtp.secure===true&&smtp.auth.user==="owner@example.com"&&smtp.auth.pass==="test-app-password",String(ranErr&&ranErr.stack).split("\n").slice(0,3).join(" / ")+" "+JSON.stringify(smtp));
+  check("... it is sent as 'Slay the Word reports', and the AI key was never read",!!mail&&/Slay the Word reports/.test(mail.from)&&aiClients===clientsBefore);
+  const runs=[...fake.data.keys()].filter((k)=>k.startsWith("reportRuns/"));
+  check("... the run is noted for that day as 'sent'",runs.length===1&&fake.data.get(runs[0]).status==="sent",runs.join());
+  await idx.dailyReport.run({});
+  check("a second run on the same day sends nothing more",sentMails.length===1);
+  fake.data.delete(runs[0]); fake.data.set("config/report",{to:"owner@example.com"});   // no 'dryRun: false': only a check
+  await idx.dailyReport.run({});
+  check("without 'dryRun: false' a run only checks: nothing more is sent, no connection to Gmail is opened (only the in-memory transport), the run is noted as 'dry-run'",sentMails.length===1&&transports.filter((o)=>o.host).length===1&&transports.some((o)=>o.streamTransport===true)&&fake.data.get(runs[0]).status==="dry-run",JSON.stringify(transports.map((o)=>o.host||"stream")));
+  fake.data.delete("config/report");
+  const noCfg=await rejects(idx.dailyReport.run({}));
+  check("without settings a run fails with a message that points at config/report (so the log shows it and the scheduler tries again)",!!noCfg&&/config\/report/.test(noCfg.message),String(noCfg&&noCfg.message));
+  delete process.env.GMAIL_APP_PASSWORD;
+ }
  const src=fs.readFileSync(path.join(__dirname,"..","functions","index.js"),"utf8");
  check("only the two project addresses may call it from a web page",/cors: \["https:\/\/slay-the-word\.web\.app", "https:\/\/slay-the-word\.firebaseapp\.com"\]/.test(src));
- check("no key or token is written in any server file",!/sk-ant|AIza|ya29\.|-----BEGIN/.test(["index.js","src/engine.js","src/db.js","src/claude.js","src/rules.js","src/checks.js","src/validate.js","package.json"].map((f)=>fs.readFileSync(path.join(__dirname,"..","functions",f),"utf8")).join("\n")));
+ check("no key or token is written in any server file",!/sk-ant|AIza|ya29\.|-----BEGIN/.test(["index.js","src/engine.js","src/db.js","src/claude.js","src/rules.js","src/checks.js","src/validate.js","src/incidents.js","src/report.js","src/digest.js","src/email.js","src/mailer.js","src/dailyjob.js","package.json"].map((f)=>fs.readFileSync(path.join(__dirname,"..","functions",f),"utf8")).join("\n")));
  done();
 })().catch((e)=>{ check("the test ran to the end without a crash",false,e&&e.stack?String(e.stack).split("\n").slice(0,3).join(" / "):String(e)); done(); });
