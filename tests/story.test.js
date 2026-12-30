@@ -457,10 +457,10 @@ const reqWords=(ctl,i)=>ctl.calls[i]?ctl.calls[i].body.data.words:null;
  {
   const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
   const vers=[...html.matchAll(/(?:src|href)="[^"]+\?v=(\d+)"/g)].map((m)=>m[1]);
-  check("L. index.html carries ?v=73 on all 15 files (the stylesheet, 13 scripts and the new story.js), and no other number",vers.length===15&&vers.every((v)=>v==="73"),vers.join());
+  check("L. index.html carries ?v=74 on all 15 files (the stylesheet, 13 scripts and the new story.js), and no other number",vers.length===15&&vers.every((v)=>v==="74"),vers.join());
   const order=[...html.matchAll(/<script src="([^"?]+)/g)].map((m)=>m[1]);
   check("L. story.js is loaded after fillin.js and before addwords.js",order.includes("story.js")&&order.indexOf("story.js")>order.indexOf("fillin.js")&&order.indexOf("story.js")<order.indexOf("addwords.js"),order.join());
-  check("L. the story.js script line says ?v=73",/<script src="story\.js\?v=73"><\/script>/.test(html),"");
+  check("L. the story.js script line says ?v=74",/<script src="story\.js\?v=74"><\/script>/.test(html),"");
   const {referencedFiles}=require("../scripts/stage-site");
   check("L. the staging script publishes story.js",referencedFiles(root).includes("story.js"),"");
  }
