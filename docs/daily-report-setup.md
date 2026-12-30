@@ -30,7 +30,9 @@ It asks for the value. Paste the 16 letters (you will not see them), press Enter
 
 ## 3. Type your settings in the database (Firebase console)
 
-Firebase console → **Firestore Database** → collection **config** (it already exists) → **Add document**, Document ID **`report`**, fields:
+Firebase console → **Firestore Database**. The collection **config** does not exist yet (the server creates its own collections by itself, but this one you create by hand):
+press **Start collection**, Collection ID **`config`**, **Next**. If `config` is already there, open it and press **Add document**.
+Then Document ID **`report`**, with these fields:
 
 | Field | Type | Value |
 |---|---|---|
