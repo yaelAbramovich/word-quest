@@ -19,7 +19,7 @@ const read=f=>{ try{ return fs.readFileSync(path.join(root,f),"utf8"); }catch(e)
  check("the database rules say no to everybody: exactly one rule, and it is \"allow read, write: if false\"",(rules.match(/allow /g)||[]).length===1&&/allow read, write: if false;/.test(rules)&&!!cfg&&cfg.firestore&&cfg.firestore.rules==="firestore.rules",rules.replace(/\s+/g," ").slice(0,200));
  let pkg=null; try{ pkg=JSON.parse(read("functions/package.json")); }catch(e){}
  const deps=pkg&&pkg.dependencies||{};
- check("the server runs on Node 24 and has exactly the four packages it needs",!!pkg&&pkg.engines&&pkg.engines.node==="24"&&Object.keys(deps).sort().join()==="@anthropic-ai/sdk,firebase-admin,firebase-functions,zod"&&pkg.main==="index.js",JSON.stringify(pkg&&[pkg.engines,Object.keys(deps)]));
+ check("the server runs on Node 24 and has exactly the five packages it needs (the fifth, nodemailer, sends the daily report email)",!!pkg&&pkg.engines&&pkg.engines.node==="24"&&Object.keys(deps).sort().join()==="@anthropic-ai/sdk,firebase-admin,firebase-functions,nodemailer,zod"&&pkg.main==="index.js",JSON.stringify(pkg&&[pkg.engines,Object.keys(deps)]));
  check("every package version is exact (no ^, ~, * or latest), so a deploy can never pick up a surprise update",!!pkg&&Object.values(deps).every((v)=>/^\d+\.\d+\.\d+$/.test(v)),JSON.stringify(deps));
  check("the packages are locked (functions/package-lock.json is committed)",fs.existsSync(path.join(root,"functions","package-lock.json")));
  check("the default project is slay-the-word",!!rc&&rc.projects&&rc.projects.default==="slay-the-word");
