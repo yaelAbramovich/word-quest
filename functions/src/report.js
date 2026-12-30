@@ -12,11 +12,23 @@ function needDay(day) {
   return day;
 }
 
-// "2026-12-16" -> "2026-12-15". The date math is done on the text in UTC, so winter and summer time cannot move a day.
-function previousDay(day) {
+// "2026-12-16", -13 -> "2026-12-03". The date math is done on the text in UTC, so winter and summer time cannot move a day.
+function shiftDay(day, n) {
   const d = new Date(needDay(day) + "T00:00:00Z");
-  d.setUTCDate(d.getUTCDate() - 1);
+  d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
+}
+
+// "2026-12-16" -> "2026-12-15".
+function previousDay(day) {
+  return shiftDay(day, -1);
+}
+
+// The first day the daily report must read: the start of the month (for "this month") or 13 days back (for the 14-day charts), whichever is earlier.
+function windowStart(day) {
+  const monthStart = needDay(day).slice(0, 8) + "01";
+  const back = shiftDay(day, -13);
+  return back < monthStart ? back : monthStart;
 }
 
 // The first day to read from the database: the start of the month, or the day before when that is earlier (on the 1st).
@@ -60,4 +72,4 @@ function costSummary(rows, day, opts) {
   };
 }
 
-module.exports = { costSummary, previousDay, rangeStart };
+module.exports = { costSummary, previousDay, rangeStart, shiftDay, windowStart };
